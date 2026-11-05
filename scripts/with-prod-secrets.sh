@@ -15,17 +15,19 @@ TOKEN="$(jq -n --arg a "$CID" --arg b "$CSEC" '{clientId:$a,clientSecret:$b}' \
 SECRETS="$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" \
   | curl -fsS -K - "http://127.0.0.1:8070/api/v3/secrets/raw?environment=prod&secretPath=%2F&workspaceId=$PID")"  # pragma: allowlist secret
 get() { jq -er --arg k "$1" '.secrets[]|select(.secretKey==$k).secretValue' <<<"$SECRETS"; }
-unset TOKEN CSEC
+# Runtime config (S3_BUCKET…) moved from AWS Secrets Manager (bom/prod/app, deleted) to Infisical /bom-runtime.
+RT_URL="http://127.0.0.1:8070/api/v3/secrets/raw?environment=prod&secretPath=%2Fbom-runtime&workspaceId=$PID"  # pragma: allowlist secret
+getrt() { printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" | curl -fsS -K - "$RT_URL" \
+  | jq -er --arg k "$1" '.secrets[]|select(.secretKey==$k).secretValue'; }
 case "$MODE" in
   aws)
     export AWS_ACCESS_KEY_ID="$(get AWS_KEY)" AWS_SECRET_ACCESS_KEY="$(get AWS_SECRET)" AWS_REGION=us-west-2 AWS_DEFAULT_REGION=us-west-2
-    APP="$(~/.local/bin/aws secretsmanager get-secret-value --secret-id bom/prod/app --query SecretString --output text)"
-    export S3_BUCKET="$(jq -er .S3_BUCKET <<<"$APP")"; unset APP ;;
+    export S3_BUCKET="$(getrt S3_BUCKET)" ;;
   ssh)
     export PROD_HOST="$(get HOST)"
     export PROD_KEY_FILE="$XDG_RUNTIME_DIR/prod_key"
     umask 077; get SSH > "$PROD_KEY_FILE"; chmod 600 "$PROD_KEY_FILE" ;;
   *) echo "mode must be aws or ssh" >&2; exit 2 ;;
 esac
-unset SECRETS
+unset SECRETS TOKEN CSEC
 exec "$@"
