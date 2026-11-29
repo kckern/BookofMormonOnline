@@ -144,6 +144,31 @@ describe("MapStoryTile", () => {
     expect(screen.getAllByText(/Bountiful/).length).toBeGreaterThan(0);
   });
 
+  // Overhaul 2026-11-28: the tile opens as a still — scene 1 highlighted on the
+  // whole-journey map, the story's premise and route in the header — and never
+  // starts moving on its own. Play is the reader's choice.
+  test("opens paused on scene 1 with the premise and route above the map", () => {
+    const { container } = renderTile();
+    expect(mapState("playing")).toBe("false");
+    expect(mapState("complete")).toBe("false");
+    expect(mapState("step")).toBe("0");
+    expect(screen.getByLabelText("Play journey")).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(mapState("step")).toBe("0");
+    const header = container.querySelector(".mapStoryHeader");
+    expect(within(header).getByText("From Jerusalem to the promised land")).toBeTruthy();
+    expect(within(header).getByText("Jerusalem → Bountiful")).toBeTruthy();
+    // the premise is said once (header), not again on the complete card; the
+    // footer no longer repeats the route under the beat card
+    expect(container.querySelector(".mapStoryFooterRoute")).toBeNull();
+    expect(container.querySelector(".mapStoryBeatSizer .mapStoryComplete .mapStoryDesc")).toBeNull();
+  });
+
+  test("a story without a description has no empty dek", () => {
+    const { container } = renderTile({ ...data, description: "" });
+    expect(container.querySelector(".mapStoryDek")).toBeNull();
+  });
+
   test("paces each move for readability and gives content-rich beats more dwell", () => {
     const rich = playbackTiming({ description: "Eight years in the wilderness", ref: "1 Nephi 17:4" });
     const plain = playbackTiming({});
@@ -194,8 +219,9 @@ describe("MapStoryTile", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  test("autoplay advances through each move and holds on completion instead of looping", () => {
+  test("Play advances through each move and holds on completion instead of looping", () => {
     renderTile();
+    fireEvent.click(screen.getByLabelText("Play journey"));
     const stepOne = playbackTiming(data.moves[0]).stepMs;
     const stepTwo = playbackTiming(data.moves[1]).stepMs;
 
@@ -212,8 +238,10 @@ describe("MapStoryTile", () => {
     expect(mapState("step")).toBe("1");
   });
 
-  test("pause freezes automatic progression and play resumes it", () => {
+  test("play starts progression and pause freezes it where it is", () => {
     renderTile();
+    fireEvent.click(screen.getByLabelText("Play journey"));
+    expect(mapState("playing")).toBe("true");
     fireEvent.click(screen.getByLabelText("Pause journey"));
     act(() => { vi.advanceTimersByTime(60000); });
     expect(mapState("step")).toBe("0");
@@ -224,6 +252,7 @@ describe("MapStoryTile", () => {
 
   test("keyboard entry pauses automatic updates", () => {
     renderTile();
+    fireEvent.click(screen.getByLabelText("Play journey"));
     fireEvent.keyDown(screen.getByTestId("map-story-tile"), { key: "Tab" });
     expect(screen.getByLabelText("Play journey")).toBeTruthy();
     expect(mapState("playing")).toBe("false");
@@ -304,15 +333,15 @@ describe("MapStoryTile", () => {
     expect(within(container.querySelector(".mapStoryBeatLive")).getByText("story resumes elsewhere")).toBeTruthy();
   });
 
-  test("reduced motion opens on a complete static route without automatic churn", () => {
+  test("reduced motion opens on the same still as everyone, without easing or churn", () => {
     reduceMotion = true;
     renderTile();
     expect(mapState("animate")).toBe("false");
     expect(mapState("playing")).toBe("false");
-    expect(mapState("complete")).toBe("true");
-    expect(screen.getByLabelText("Journey move").value).toBe(String(data.moves.length));
+    expect(mapState("complete")).toBe("false");
+    expect(screen.getByLabelText("Journey move").value).toBe("1");
     act(() => { vi.advanceTimersByTime(60000); });
-    expect(mapState("complete")).toBe("true");
+    expect(mapState("step")).toBe("0");
   });
 
   test("shows start and end place thumbnails in the active move card", () => {
@@ -348,7 +377,7 @@ describe("MapStoryTile — Task 10h regressions", () => {
     const attrs = [...container.querySelectorAll("*")].flatMap((el) =>
       ["aria-label", "title", "aria-valuetext"].map((a) => el.getAttribute(a) || ""));
     expect(container.textContent + attrs.join(" ")).not.toMatch(/mapstory_|view_more|\bexplore\b/);
-    expect(screen.getByLabelText("Pause journey")).toBeTruthy();
+    expect(screen.getByLabelText("Play journey")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(60000); });
     expect(container.textContent).not.toMatch(/mapstory_/);
     expect(container.textContent).toMatch(/2 moves · 3 places/);
@@ -393,8 +422,9 @@ describe("MapStoryTile — Task 10h regressions", () => {
     expect(container.textContent).toBe(before);
   });
 
-  test("autoplay stops while the tab is hidden and resumes when it is visible again", () => {
+  test("playback stops while the tab is hidden and resumes when it is visible again", () => {
     renderTile();
+    fireEvent.click(screen.getByLabelText("Play journey"));
     expect(mapState("playing")).toBe("true");
     Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
     act(() => { document.dispatchEvent(new Event("visibilitychange")); });
@@ -406,13 +436,14 @@ describe("MapStoryTile — Task 10h regressions", () => {
     expect(mapState("playing")).toBe("true");
   });
 
-  test("autoplay stops while the tile is offscreen", () => {
+  test("playback stops while the tile is offscreen", () => {
     let cb;
     const prev = global.IntersectionObserver;
     global.IntersectionObserver = class { constructor(fn) { cb = fn; } observe() {} disconnect() {} };
     try {
       renderTile();
       act(() => cb([{ isIntersecting: true, intersectionRatio: 1 }]));
+      fireEvent.click(screen.getByLabelText("Play journey"));
       expect(mapState("playing")).toBe("true");
       act(() => cb([{ isIntersecting: false, intersectionRatio: 0 }]));
       expect(mapState("playing")).toBe("false");
@@ -466,8 +497,9 @@ describe("MapStoryTile — story audit fixes (2026-10-16)", () => {
     expect(rule(".mapStoryTile .mapStoryDesc")).not.toMatch(/line-clamp/);
   });
 
-  test("clicking inside the beat card (Read more, ref) pauses autoplay", () => {
+  test("clicking inside the beat card (Read more, ref) pauses playback", () => {
     const { container } = renderTile();
+    fireEvent.click(screen.getByLabelText("Play journey"));
     act(() => { vi.advanceTimersByTime(10); });
     fireEvent.click(container.querySelector(".mapStoryStage"));
     expect(mapState("playing")).toBe("false");
@@ -559,11 +591,11 @@ describe("MapStoryTile — blind story audit (2026-10-16)", () => {
   });
 
   // C1: under reduced motion Play/Replay looked live but did nothing.
-  test("C1: reduced motion — Replay steps through the moves with hard cuts", () => {
+  test("C1: reduced motion — Play steps through the moves with hard cuts", () => {
     reduceMotion = true;
     renderTile();
-    expect(mapState("complete")).toBe("true");
-    fireEvent.click(screen.getByLabelText("Replay journey"));
+    expect(mapState("complete")).toBe("false");
+    fireEvent.click(screen.getByLabelText("Play journey"));
     expect(mapState("step")).toBe("0");
     expect(mapState("animate")).toBe("false");
     expect(mapState("playing")).toBe("true");
@@ -572,12 +604,12 @@ describe("MapStoryTile — blind story audit (2026-10-16)", () => {
     expect(mapState("step")).toBe("1");
   });
 
-  test("C1: reduced motion never autoplays on its own", () => {
+  test("C1: reduced motion never plays on its own", () => {
     reduceMotion = true;
     renderTile();
     act(() => { vi.advanceTimersByTime(60000); });
     expect(mapState("playing")).toBe("false");
-    expect(mapState("complete")).toBe("true");
+    expect(mapState("step")).toBe("0");
   });
 
   test("C1: the Inner camera respects reduced motion (frames without easing)", () => {

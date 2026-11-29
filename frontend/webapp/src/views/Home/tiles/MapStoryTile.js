@@ -125,8 +125,13 @@ export default function MapStoryTile({ data }) {
   const storyHref = `/map/internal/story/${data?.slug}`;
   const reducedInitially = prefersReducedMotion();
   const [step, setStep] = useState(0);
-  const [paused, setPaused] = useState(reducedInitially);
-  const [complete, setComplete] = useState(reducedInitially);
+  // The tile opens as a still: scene 1 highlighted on the whole-journey map,
+  // premise and route in the header. Nothing moves until the reader presses
+  // Play (overhaul 2026-11-28: autoplay-on-scroll made the first frame a
+  // tight, context-free hop and needed six pause rules to stay out of the way
+  // of reading; the one-glance test is the first frame, not the playback).
+  const [paused, setPaused] = useState(true);
+  const [complete, setComplete] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(reducedInitially);
   const [visible, setVisible] = useState(false);
   const [mapMounted, setMapMounted] = useState(false);
@@ -143,11 +148,10 @@ export default function MapStoryTile({ data }) {
   const destination = moves.length
     ? (moves[moves.length - 1].endName || moves[moves.length - 1].end)
     : labelOr("mapstory_destination", "Destination");
-  // Autoplay runs only while the tile is on screen, the tab is visible and the
-  // map is alive (audit J2/M2/A6).
-  // Reduced motion never STARTS playback (the tile opens paused on the whole
-  // journey), but an explicit Play steps through the moves with hard cuts —
-  // the map gets animate=false (audit C1: Play used to look live and do nothing).
+  // Playback runs only while the tile is on screen, the tab is visible and the
+  // map is alive (audit J2/M2/A6). Under reduced motion an explicit Play steps
+  // through the moves with hard cuts — the map gets animate=false (audit C1:
+  // Play used to look live and do nothing).
   const playing = visible && !pageHidden && mapMounted && !mapFailed && !paused && !complete
     && moves.length >= 2;
   // A failed map shows the static route + whole-journey summary, never a
@@ -166,10 +170,7 @@ export default function MapStoryTile({ data }) {
     if (!media) return undefined;
     const updatePreference = (event) => {
       setReducedMotion(event.matches);
-      if (event.matches) {
-        setPaused(true);
-        setComplete(true);
-      }
+      if (event.matches) setPaused(true);
     };
     if (typeof media.addEventListener === "function") media.addEventListener("change", updatePreference);
     else if (typeof media.addListener === "function") media.addListener(updatePreference);
@@ -262,6 +263,7 @@ export default function MapStoryTile({ data }) {
     .join(", ");
   const route = routeText(origin, destination);
   const cast = journeyTravelers(moves);
+  const premise = String(data?.description || "").trim();
   const summary = [
     labelOr("mapstory_summary", "$1. A journey of $2 moves across $3 places: $4.", [title, moves.length, stops.length, route]),
     showComplete
@@ -279,12 +281,18 @@ export default function MapStoryTile({ data }) {
         if (event.key === "Tab") setPaused(true);
       }}
     >
+      {/* The header answers the five-second questions on its own: which
+          story, what it is about (the story's own description, once), where
+          it runs and how long it is. The beat card below is then free to be
+          just the current scene. */}
       <div className="mapStoryHeader">
-        <div className="mapStoryHeaderCopy">
-          <h3 className="tileHeading"><Link to="/map">{mapLabel}</Link></h3>
-          <Link to={storyHref} className="mapStoryTitle">{title}</Link>
-        </div>
-        <span className="mapStoryCounts">{countsText}</span>
+        <h3 className="tileHeading"><Link to="/map">{mapLabel}</Link></h3>
+        <Link to={storyHref} className="mapStoryTitle">{title}</Link>
+        {premise ? <p className="mapStoryDek">{premise}</p> : null}
+        <p className="mapStoryMeta">
+          <span className="mapStoryRoute">{route}</span>
+          <span className="mapStoryCounts">{countsText}</span>
+        </p>
       </div>
 
       <p id={summaryId} className="mapStoryTextEquivalent">{summary}</p>
@@ -403,15 +411,11 @@ export default function MapStoryTile({ data }) {
           </div>
         ))}
         <div className="mapStoryBeatSizer" aria-hidden="true" inert>
-          <MapStoryCompleteCard heading={route} description={data.description} travelers={cast} />
+          <MapStoryCompleteCard heading={route} travelers={cast} />
         </div>
         <div className="mapStoryBeatLive">
           {showComplete ? (
-            <MapStoryCompleteCard
-              heading={route}
-              description={data.description}
-              travelers={cast}
-            />
+            <MapStoryCompleteCard heading={route} travelers={cast} />
           ) : (
             <MapStoryMoveCard
               key={step}
@@ -423,12 +427,9 @@ export default function MapStoryTile({ data }) {
       </div>
 
       <div className="mapStoryFooter">
-        {/* The complete card already names the route; don't say it twice. */}
-        <span className="mapStoryFooterMeta">
-          {showComplete ? null : <span className="mapStoryFooterRoute">{route}</span>}
-          {/* H6: the artwork is the FARMS model the full map uses. */}
-          <span className="mapStoryCredit">{labelOr("mapstory_credit", "Map: FARMS internal model")}</span>
-        </span>
+        {/* The header names the route; the foot is only the artwork credit
+            (H6: the FARMS model the full map uses) and the handoff. */}
+        <span className="mapStoryCredit">{labelOr("mapstory_credit", "Map: FARMS internal model")}</span>
         <TileDeepLink to={storyHref} always verb="explore" className="mapTileCta" />
       </div>
     </div>

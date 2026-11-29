@@ -80,18 +80,17 @@ export function MapStoryMoveCard({ move, step, sizer = false }) {
   );
 }
 
-/** Whole-journey summary: the route as its heading, then the story's description. */
-export function MapStoryCompleteCard({ heading, description, travelers }) {
+/**
+ * Whole-journey summary: the route as its heading and the whole cast. The
+ * story's description is the tile header's dek now, so it is not repeated here
+ * (overhaul 2026-11-28).
+ */
+export function MapStoryCompleteCard({ heading, travelers }) {
   return (
     <section className="mapStoryBeat mapStoryComplete">
       <div className="mapStoryCompleteMark" aria-hidden="true">✓</div>
       <div className="mapStoryBeatBody">
         <div className="mapStoryCompleteHeading">{heading}</div>
-        {/* 3 lines like the beats: the complete card is a stage sizer too, and
-            a 5-line clamp set an oversized, hollow reserve for every move. */}
-        {description ? (
-          <ExpandableText className="mapStoryDesc" lines={3} fade>{description}</ExpandableText>
-        ) : null}
         {/* The whole journey's cast, as the beats' foot line (blind story
             audit 2026-10-20 A1: the complete card had no foot, only slack). */}
         {travelers ? (

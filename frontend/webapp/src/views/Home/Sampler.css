@@ -2623,15 +2623,38 @@ html[data-theme="dark"] .notesTile .notesCover { border-color: #444; }
 
 /* ---- map-story tile: semantic journey player ---- */
 .mapStoryTile { gap: 0; }
-.mapStoryHeader {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.65rem;
-}
-.mapStoryHeaderCopy { min-width: 0; }
+/* Header = the five-second read: eyebrow, title, the story's premise (dek),
+   then route + length in the meta voice (overhaul 2026-11-28; the counts used
+   to sit alone at the right and the route was a footer line under the card). */
+.mapStoryHeader { min-width: 0; margin-bottom: 0.65rem; }
 .mapStoryTile .tileHeading { margin-bottom: 0.18rem; }
+.mapStoryDek {
+  display: -webkit-box;
+  margin: 0.3rem 0 0;
+  overflow: hidden;
+  overflow: clip;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #555;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.mapStoryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  margin: 0.3rem 0 0;
+  min-width: 0;
+}
+.mapStoryRoute {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tile-meta);
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .mapStoryTitle {
   display: block;
   overflow: hidden;
@@ -3128,10 +3151,8 @@ html[data-theme="dark"] .mapStoryStage .mapStoryTravelerText { border-top-color:
   white-space: nowrap;
 }
 .mapStoryFooter .mapTileCta { flex: 0 0 auto; margin-top: 0; }
-/* Route over the artwork credit (H6), both in the meta voice. */
-.mapStoryFooter > .mapStoryFooterMeta { display: flex; flex-direction: column; gap: 0.1rem; }
-.mapStoryFooterMeta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mapStoryFooterMeta .mapStoryCredit { font-size: 0.6rem; font-weight: 500; opacity: 0.85; }
+/* The artwork credit (H6), in the meta voice. */
+.mapStoryFooter > .mapStoryCredit { font-size: 0.6rem; font-weight: 500; opacity: 0.85; }
 .mapStoryTextEquivalent {
   position: absolute !important;
   width: 1px !important;
@@ -3146,13 +3167,17 @@ html[data-theme="dark"] .mapStoryStage .mapStoryTravelerText { border-top-color:
 
 html[data-theme="dark"] .mapStoryTitle { color: #f0f0f0; }
 html[data-theme="dark"] .mapStoryTitle:hover { color: #fff; }
+html[data-theme="dark"] .mapStoryDek { color: #c4c4c4; }
 html[data-theme="dark"] .mapStoryCounts,
+html[data-theme="dark"] .mapStoryRoute,
 html[data-theme="dark"] .mapStoryLegend,
 html[data-theme="dark"] .mapStoryInteractionHint,
 html[data-theme="dark"] .mapStoryArrow,
 html[data-theme="dark"] .mapStoryFooter > span { color: #a3a3a3; }
 html[data-theme="dark"] .mapStoryMoveState { color: #e0e0e0; }
-html[data-theme="dark"] .mapStoryTile .mapTileFrame { border-color: #444; background: #2a2f2b; }
+/* The frame stays the art's sea in dark mode too: the whole-journey camera
+   often shows the art's edge, and a dark gutter there read as a broken map. */
+html[data-theme="dark"] .mapStoryTile .mapTileFrame { border-color: #444; }
 html[data-theme="dark"] .mapStoryMapShade { background: radial-gradient(circle at 50% 42%, transparent 52%, rgba(4, 8, 5, 0.3)); }
 html[data-theme="dark"] .mapStoryFallback { color: #e0e0e0; background: linear-gradient(145deg, #323a34, #262b27); }
 html[data-theme="dark"] .mapStoryBeat { border-color: #3a3a3a; background: #262626; }
@@ -3186,8 +3211,7 @@ html[data-theme="dark"] .mapStoryScrubber::-moz-range-track { background: #4a4a4
 
 @media only screen and (max-width: 480px) {
   .mapStoryTile .mapTileFrame { height: 270px; }
-  .mapStoryHeader { align-items: flex-start; }
-  .mapStoryCounts { margin-top: 0.1rem; font-size: 0.62rem; }
+  .mapStoryCounts { font-size: 0.62rem; }
   .mapStoryLegend { display: none; }
   /* transport keeps a full 44px target; the scrubber absorbs the squeeze */
   .mapStoryControlButton { min-width: 44px; }

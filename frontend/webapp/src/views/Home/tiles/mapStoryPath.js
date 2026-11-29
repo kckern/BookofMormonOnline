@@ -89,7 +89,9 @@ export const TRAILING_WINDOW = 3;
  *   - active:  the leg being traveled now (full color)
  *   - recent:  a visited leg still inside the trailing window (fades with age)
  *   - old:     a visited leg past the trailing window (faint route context)
- *   - future:  not yet reached (hidden until the playhead arrives)
+ *   - future:  not yet reached (faint context: the first frame is the whole
+ *              journey, so the shape of the story must be visible before any
+ *              playback — overhaul 2026-11-28; it used to be hidden)
  *   - visited: the completed-frame state where the whole journey is shown
  */
 export const legVisibility = (index, step, complete = false, trailingWindow = TRAILING_WINDOW) => {
@@ -102,7 +104,7 @@ export const legVisibility = (index, step, complete = false, trailingWindow = TR
     const opacity = 0.72 - (age - 1) * (0.72 - 0.28) / span;
     return { role: "recent", opacity };
   }
-  return { role: "future", opacity: 0 };
+  return { role: "future", opacity: 0.22 };
 };
 
 /**
@@ -118,3 +120,12 @@ export const framedLegIndices = (step, complete, total, tail = 1) => {
   for (let i = start; i <= end; i += 1) indices.push(i);
   return indices;
 };
+
+/**
+ * What the camera frames. Browsing (the tile as it opens, a scrub, Prev/Next)
+ * keeps the whole journey in view so the active leg reads against the shape of
+ * the story; only live playback tightens onto the active leg + one trailing leg
+ * so each hop reads large. The completed frame is the whole journey either way.
+ */
+export const cameraLegIndices = ({ step, complete, total, playing, tail = 1 }) =>
+  framedLegIndices(step, complete || !playing, total, tail);

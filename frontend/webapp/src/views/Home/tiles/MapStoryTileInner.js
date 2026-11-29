@@ -13,7 +13,7 @@ import * as OlProj from "ol/proj";
 import { boundingExtent } from "ol/extent";
 import * as Interaction from "ol/interaction";
 import "ol/ol.css";
-import { framedLegIndices, legVisibility, legsOf, stopsOf } from "./mapStoryPath";
+import { cameraLegIndices, legVisibility, legsOf, stopsOf } from "./mapStoryPath";
 import { buildStoryOverlay, livePosition, storyStepForStop, travelerPosition } from "./mapStoryLayout";
 import TileImage from "./_ds/TileImage";
 import labelOr from "./_ds/labelOr";
@@ -203,7 +203,7 @@ export default function MapStoryTileInner({
   const selectedPeople = (currentMove?.people || []).filter((person) => person?.slug).slice(0, 2);
   const overflowPeople = Math.max(0, (currentMove?.people || []).filter((person) => person?.slug).length - 2);
 
-  layoutStateRef.current = { moves, stops, step, complete };
+  layoutStateRef.current = { moves, stops, step, complete, playing };
   const partyWidthFor = () => (selectedPeople.length
     ? 36 + Math.max(0, selectedPeople.length - 1) * 25 + (overflowPeople > 0 ? 18 : 0)
     : 36);
@@ -247,7 +247,10 @@ export default function MapStoryTileInner({
       previousLabels,
       width: target.clientWidth,
       height: target.clientHeight,
-      clusterRadius: target.clientWidth < 360 ? 52 : 46,
+      // No "N places" pills: on the whole-journey frame the places still to
+      // come are plain small dots, the shape of the story rather than a count
+      // of it (overhaul 2026-11-28). Only coincident stops still group.
+      clusterRadius: 0,
       reservedRects: reservedControlRects(target, mapMovedRef.current),
     });
     overlayRef.current = nextOverlay;
@@ -533,10 +536,17 @@ export default function MapStoryTileInner({
     const frameStory = (withAnimation) => frameLegs(allIndices, withAnimation);
     const frameStep = (withAnimation) => {
       const state = layoutStateRef.current;
-      // The camera intentionally frames tighter (active leg + 1 trailing) than the
-      // drawn trailing window (TRAILING_WINDOW = 3 fading legs) so each hop reads
-      // large while recent context stays faintly visible around the edges.
-      frameLegs(framedLegIndices(state.step, state.complete, legs.length, 1), withAnimation);
+      // Browsing keeps the whole journey in frame (the tile opens on it, and a
+      // scrub or Prev/Next reads against it). Only live playback frames tighter
+      // (active leg + 1 trailing) than the drawn trailing window (TRAILING_WINDOW
+      // = 3 fading legs) so each hop reads large while recent context stays
+      // faintly visible around the edges.
+      frameLegs(cameraLegIndices({
+        step: state.step,
+        complete: state.complete,
+        total: legs.length,
+        playing: state.playing,
+      }), withAnimation);
     };
     fitStoryRef.current = (withAnimation = true) => frameStory(withAnimation);
     frameStepRef.current = frameStep;
@@ -622,9 +632,13 @@ export default function MapStoryTileInner({
 
     baseFeatures.forEach((feature, index) => {
       const vis = legVisibility(index, step, complete);
-      // Only long-past legs remain as faint route context. Future legs are hidden
-      // until reached; active/recent/visited legs are drawn in color above.
-      feature.setStyle(vis.role === "old" ? routeStyle(legs[index].detached, vis.opacity) : EMPTY_STYLE);
+      // Long-past and not-yet-reached legs are faint route context — the shape
+      // of the whole journey; active/recent/visited legs are drawn in color above.
+      feature.setStyle(
+        vis.role === "old" || vis.role === "future"
+          ? routeStyle(legs[index].detached, vis.opacity)
+          : EMPTY_STYLE,
+      );
     });
 
     updateLayoutRef.current();
@@ -669,9 +683,11 @@ export default function MapStoryTileInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, animate, complete, step, travelMs, legs]);
 
-  // Re-frame the camera on the active move so each hop is right-sized, unless the
-  // user has taken manual control of the map. The build effect frames the first
-  // move synchronously, so the first run here is skipped.
+  // Re-frame the camera on the active move so each hop is right-sized during
+  // playback, and back out to the whole journey when playback stops or the
+  // reader scrubs — unless the user has taken manual control of the map. The
+  // build effect frames the first still synchronously, so the first run here
+  // is skipped.
   useEffect(() => {
     if (!mapRef.current) return;
     if (!didMountRef.current) {
@@ -682,7 +698,7 @@ export default function MapStoryTileInner({
     // Reduced motion: hard cuts, no camera easing (audit C1).
     frameStepRef.current(animate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, complete]);
+  }, [step, complete, playing]);
 
   const recenter = (event) => {
     event.stopPropagation();

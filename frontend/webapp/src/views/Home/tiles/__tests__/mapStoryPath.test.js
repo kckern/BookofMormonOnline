@@ -1,4 +1,4 @@
-import { framedLegIndices, legVisibility, legsOf, stopsOf, stopStateAt } from "../mapStoryPath";
+import { cameraLegIndices, framedLegIndices, legVisibility, legsOf, stopsOf, stopStateAt } from "../mapStoryPath";
 
 // Modelled on the real Alma 2 "Amlicite War" rows: zarahemla is revisited, and
 // move 3 starts at hill-amnihu although move 2 ended at valley-of-gideon.
@@ -120,12 +120,36 @@ describe("legVisibility", () => {
     expect(legVisibility(0, 5, false, 3)).toEqual({ role: "old", opacity: 0.16 });
   });
 
-  test("hides future legs until the playhead reaches them", () => {
-    expect(legVisibility(4, 2)).toEqual({ role: "future", opacity: 0 });
+  // Overhaul 2026-11-28: the first frame is the whole journey, so the legs
+  // still to come are faint context (the shape of the story), never hidden.
+  test("keeps future legs as faint context, fainter than the trailing tail", () => {
+    expect(legVisibility(4, 2)).toMatchObject({ role: "future" });
+    expect(legVisibility(4, 2).opacity).toBeGreaterThan(0);
+    expect(legVisibility(4, 2).opacity).toBeLessThan(legVisibility(0, 2, false, 3).opacity);
   });
 
   test("shows the whole journey as visited context on the completed frame", () => {
     expect(legVisibility(0, 3, true)).toEqual({ role: "visited", opacity: 0.6 });
+  });
+});
+
+describe("cameraLegIndices", () => {
+  test("frames the whole journey while the reader browses (not playing)", () => {
+    expect(cameraLegIndices({ step: 2, complete: false, total: 5, playing: false })).toEqual([0, 1, 2, 3, 4]);
+    expect(cameraLegIndices({ step: 0, complete: false, total: 3, playing: false })).toEqual([0, 1, 2]);
+  });
+
+  test("tightens to the active leg plus one trailing leg only during playback", () => {
+    expect(cameraLegIndices({ step: 2, complete: false, total: 5, playing: true })).toEqual([1, 2]);
+    expect(cameraLegIndices({ step: 0, complete: false, total: 5, playing: true })).toEqual([0]);
+  });
+
+  test("the completed frame is the whole journey either way", () => {
+    expect(cameraLegIndices({ step: 4, complete: true, total: 5, playing: true })).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  test("an empty story frames nothing", () => {
+    expect(cameraLegIndices({ step: 0, complete: false, total: 0, playing: false })).toEqual([]);
   });
 });
 
