@@ -1,6 +1,7 @@
 import type { SearchContentArgs, SearchHit, ContentType } from './types.js';
 import { embedOne } from './embed.js';
 import { getQdrant, collectionName } from './qdrant.js';
+import { getSearchConfig } from './config.js';
 import { textToSparse } from './sparse.js';
 import { TtlCache } from './guard.js';
 
@@ -31,7 +32,9 @@ export interface QueryVectors {
 // and scanners repeat misses; remember each query's vector for a few minutes.
 const queryEmbedCache = new TtlCache<number[]>(10 * 60 * 1000, 500);
 async function cachedEmbedOne(query: string): Promise<number[]> {
-  const key = query.trim().toLowerCase();
+  // The vector depends on the provider and its dimension, not just the text.
+  const cfg = getSearchConfig();
+  const key = `${cfg.embedProvider}:${cfg.embedDim}:${query.trim().toLowerCase()}`;
   const hit = queryEmbedCache.get(key);
   if (hit) return hit;
   const vec = await embedOne(query);

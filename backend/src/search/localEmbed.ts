@@ -29,11 +29,13 @@ async function defaultLoader(): Promise<Extractor> {
   const tf = await import(/* @vite-ignore */ spec);
   tf.env.allowRemoteModels = false; // prod never fetches from Hugging Face
   tf.env.localModelPath = process.env['SEARCH_MODEL_DIR'] || path.resolve(process.cwd(), 'models');
-  // One intra-op thread so a burst of searches cannot starve Next/CRA on a 2-vCPU box.
+  // One intra-op thread by default so a burst of searches cannot starve Next/CRA on a 2-vCPU box.
+  // The one-time reindex on the homeserver raises it (SEARCH_EMBED_THREADS=8).
+  const threads = Number(process.env['SEARCH_EMBED_THREADS']);
   return (await tf.pipeline('feature-extraction', MODEL_ID, {
     dtype: 'q8',
     device: 'cpu',
-    session_options: { intraOpNumThreads: 1 },
+    session_options: { intraOpNumThreads: Number.isInteger(threads) && threads > 0 ? threads : 1 },
   })) as Extractor;
 }
 

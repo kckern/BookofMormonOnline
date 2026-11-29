@@ -2,18 +2,37 @@ import 'dotenv/config';
 import { getDb, closeDb } from '../src/data/db.js';
 import { reindexVerses, reindexType } from '../src/search/indexer.js';
 import { TYPE_CONFIGS } from '../src/search/adapters.js';
+import { collectionName, getQdrant } from '../src/search/qdrant.js';
+
+// Reindex the active collection (SEARCH_COLLECTION, default bom_content_v2) with the active embedder.
+//   --types=verse,person,place   only these types (default: all)
+// Writes only to Qdrant; the database is read-only here. Prints per-type point counts at the end.
+const only = process.argv.find((a) => a.startsWith('--types='))?.split('=')[1]?.split(',').filter(Boolean);
+const wants = (type: string): boolean => !only || only.includes(type);
 
 async function main() {
   const db = getDb();
+  const started = Date.now();
   try {
-    const verses = await reindexVerses(db);
-    // eslint-disable-next-line no-console
-    console.log(`Reindexed ${verses} verses.`);
+    if (wants('verse')) {
+      const verses = await reindexVerses(db);
+      // eslint-disable-next-line no-console
+      console.log(`Reindexed ${verses} verses. (${Math.round((Date.now() - started) / 1000)}s)`);
+    }
     for (const { cfg, load } of TYPE_CONFIGS) {
+      if (!wants(cfg.type)) continue;
       const n = await reindexType(db, cfg, load);
       // eslint-disable-next-line no-console
-      console.log(`Reindexed ${n} ${cfg.type} points.`);
+      console.log(`Reindexed ${n} ${cfg.type} points. (${Math.round((Date.now() - started) / 1000)}s)`);
     }
+    const q = getQdrant();
+    const types = ['verse', 'commentary', 'narration', 'event', 'person', 'place', 'page', 'matter', 'corpus'];
+    const counts: Record<string, number> = {};
+    for (const type of types) {
+      counts[type] = (await q.count(collectionName(), { filter: { must: [{ key: 'type', match: { value: type } }] }, exact: true })).count;
+    }
+    // eslint-disable-next-line no-console
+    console.log(`collection ${collectionName()} per-type points:`, JSON.stringify(counts));
   } finally {
     await closeDb();
   }
