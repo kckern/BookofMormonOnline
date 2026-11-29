@@ -52,3 +52,7 @@ Known residuals: witness-page rail and heatmap shifts; the hub's "coming soon" c
 ## The `Unexpected token '<'` console error
 
 Reproduced on `/about` as well as every History page, so it is not History code. Verified in this session: the dev server answers the obfuscated analytics-proxy script path with `200 text/html` (the SPA fallback) — the Clicky anti-adblock proxy path is served by the Next front door in prod and has no equivalent on the Vite dev server. (An earlier audit note reached the same attribution; I confirmed the response type myself.) It does not occur through the Next proxy; not checked against a prod build.
+
+## Follow-up (witness pages)
+
+Cause of the remaining witness-page shift: (1) the fallback face matched widths but not line boxes (1.02/0.97em vs the real 1.17em) — fixed with ascent/descent/line-gap overrides, which took the witness index to 0.000; (2) the rail's facts `line-height` (1.5) arrives with a lazily injected stylesheet on the Vite dev server (rows 31→37px) — a dev-server artifact not verified against a bundled build; (3) Scripture is now preloaded. Repeatable check: `scripts/history-audit/layout-check.mjs`.

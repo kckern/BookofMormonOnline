@@ -363,7 +363,7 @@ Carried from the 11-28 plan (its §6 list of seven stands); new ones raised by t
 
 ## 7. Implementation status (2026-11-29)
 
-Decided by KC 2026-11-29: keep the heatmap (no LifeStrip). Open decisions taken at the spec's recommended defaults, pending KC veto: Identicon removed; token scope `.hx`; person-page sort unchanged; Reception year URL stays canonical (`/history/reception/:year`, rendered by `FilterBar required`).
+Decided by KC 2026-11-29: keep the heatmap (no LifeStrip). Remaining decisions were adopted at the spec's recommended defaults and stand unless KC objects (they are cheap to reverse): Identicon removed; token scope `.hx`; person-page sort unchanged; Reception year URL stays canonical (`/history/reception/:year`, rendered by `FilterBar required`).
 
 Built in `views/History/ds/`: `Quote`, `DocumentContext`, `CardGrid`, `SectionHeader`, `JumpBar`, `Chip`, `EmptyState`, `PageHeader`, `FilterBar` (chips with counts, removable active-filter chip, query-param state in the archive feed: `?narrative= / ?place= / ?voice=`), `CardSkeleton`, `formatDate`; plus `history-tokens.css`.
 
@@ -377,3 +377,5 @@ Built in `views/History/ds/`: `Quote`, `DocumentContext`, `CardGrid`, `SectionHe
 | 5 SSR parity | Done for this scope: SSR `/history/lost-116-pages` now groups by narrative (with the declared gap) like the app; `lib/historyNarratives.ts` + `lib/historyCollections.ts` mirror the app tables and `test/unit/history-parity.test.ts` fails on drift (narratives; collections ⊆ sections registry). History route tests pass. `describe()` already uses event-year ranges. Per-language sitemaps are out of scope for this spec (already tracked separately; they ship only with the usual crawl verification). |
 
 Pre-hydration: `frontend/webapp/index.html` paints an app-shell (header/sidebar/bottom bar) inside `#root`; sidebar guest progress shift fixed. See `docs/audits/2026-11-29-history-lost-pages-space-and-layout-shift.md`.
+
+Regression check: `node scripts/history-audit/layout-check.mjs` (all History pages × desktop/phone, CLS ≤ 0.1, no horizontal scroll, grid columns follow item count, document popup walk). Latest run: all pass; worst CLS 0.087 (witness page, phone — dev-server lazy CSS makes the rail facts' line-height arrive late; Roboto Condensed fallback now matches the real face's widths and line box exactly).
