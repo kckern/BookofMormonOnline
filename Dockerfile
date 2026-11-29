@@ -26,7 +26,10 @@ ENV REACT_APP_CLICKY_SITE_ID=$REACT_APP_CLICKY_SITE_ID \
     CLICKY_BEACON_PATH=$CLICKY_BEACON_PATH
 RUN cd backend && npm run build && npm prune --omit=dev
 RUN cd frontend/webapp && GENERATE_SOURCEMAP=false npm run build
-RUN cd frontend/next && npm run build
+# Dev-only tooling must not ship: prune, then drop Playwright, which npm keeps because
+# next lists @playwright/test as an optional peer. next.config is .mjs so typescript is not needed at runtime.
+RUN cd frontend/next && npm run build && npm prune --omit=dev \
+    && rm -rf node_modules/playwright node_modules/playwright-core node_modules/@playwright
 
 FROM node:${NODE_VERSION}-alpine AS runtime
 WORKDIR /app

@@ -1,6 +1,7 @@
-import type { NextConfig } from 'next'
-
-const config: NextConfig = {
+// .mjs, not .ts: Next must load this at runtime, and a .ts config forces typescript
+// (a dev dependency) to stay in the production image.
+/** @type {import('next').NextConfig} */
+const config = {
   // Allow the GraphQL backend (same host) during SSR fetch
   experimental: {},
 
