@@ -396,3 +396,10 @@
 @media (max-width: 699px) {
     .single-witnesses .witness-life-heatmap-skeleton { height: 425px; }
 }
+
+/* The heatmap measures its cell size after first render (402px → 425px on phone), which
+   pushed the cards below it. Hold the skeleton's height as a floor so mount is shift-free. */
+.single-witnesses .witness-life-heatmap { min-height: 302px; }
+@media (max-width: 699px) {
+    .single-witnesses .witness-life-heatmap { min-height: 425px; }
+}

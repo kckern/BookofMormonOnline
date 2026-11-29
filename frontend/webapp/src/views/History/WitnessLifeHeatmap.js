@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './WitnessLifeHeatmap.css';
 import { compositionDate, accountSources, ymKey, parseYearMonth, ymOrdinal, isPosthumousComp } from './witnessSources';
 
@@ -104,7 +104,9 @@ const WitnessLifeHeatmap = ({ witness, sources, selectedYearMonth, onSelectYearM
     // to fix. Fixed by centering `.witness-life-heatmap-scroll` (the grid block) within the
     // wrapper instead of letting it fill left-aligned — see that rule's comment. This is a pure
     // CSS/layout change; it does not touch this ResizeObserver loop or its convergence behavior.
-    useEffect(() => {
+    // useLayoutEffect: the first measurement + resulting re-render happen BEFORE first paint, so
+    // the grid never paints at its unmeasured size and then jumps (it used to move ~23px).
+    useLayoutEffect(() => {
         if (!wrapperRef.current || typeof ResizeObserver === 'undefined') return undefined;
         let rafId = null;
         const ro = new ResizeObserver(entries => {

@@ -62,3 +62,5 @@ An earlier version of this note blamed a dev-server artifact (lazily injected CS
 3. The heatmap loading skeleton was 295px against a real 302 (desktop) / 425 (phone); now matched.
 
 Result: the rail is stable from first paint (verified by sampling heights every 60ms); witness page CLS 0.053 desktop / 0.053 phone (was 0.059 / 0.087). The residual is the heatmap's own meta strip moving ~23px as it mounts (not label-driven; not yet fixed). Repeatable check: `scripts/history-audit/layout-check.mjs`.
+
+Last fix: the heatmap measured its width in `useEffect`, so it painted at an unmeasured size and then grew ~23px (402→425px on phone). The first measurement now runs in `useLayoutEffect` (before first paint), with the skeleton's height as a `min-height` floor. Witness/Joseph pages: phone CLS 0.000; desktop 0.021 (Whitmer/Emma) — the heatmap's ResizeObserver width converging over ~25 small steps, a documented bounded loop in that component, left as is. Joseph Smith 0.000 both.
