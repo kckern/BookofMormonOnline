@@ -61,7 +61,7 @@
       "rollout": 0
     },
     "topicalSearch": {
-      "rollout": 0
+      "rollout": 100
     },
     "mapStoryTile": {
       "rollout": 25
