@@ -12,13 +12,20 @@ describe("singleColumnOrder (phone / narrow layout)", () => {
     expect(order.slice(3, 7)).toEqual(["text", "art", "community", "contents"]);
   });
 
-  test("keeps every variable tile in its shuffled order and ends with the map story", () => {
+  test("keeps every variable tile in its shuffled order, with the map story among them, not at the tail", () => {
     const order = singleColumnOrder(variable);
     expect(order.filter((k) => variable.includes(k))).toEqual(variable);
-    expect(order.at(-1)).toBe("mapstory");
+    expect(order.at(-1)).not.toBe("mapstory");
   });
 
-  test("with fewer than three variable tiles, contents still lands before the map story", () => {
+  test("puts the map story a few tiles in, right after contents and one more tile", () => {
+    const order = singleColumnOrder(variable);
+    // readingplan, people, section, text, art, community, contents, commentary, MAPSTORY, ...
+    expect(order.indexOf("mapstory")).toBe(order.indexOf("contents") + 2);
+    expect(order.indexOf("mapstory")).toBeLessThan(10); // ~5 screens, not 12
+  });
+
+  test("with few variable tiles, the map story still lands after contents", () => {
     expect(singleColumnOrder(["text"])).toEqual(["readingplan", "people", "section", "text", "contents", "mapstory"]);
   });
 });

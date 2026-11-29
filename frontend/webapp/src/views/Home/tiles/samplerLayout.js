@@ -5,14 +5,19 @@
  * on a phone put the whole rail (reading plan, narration, contents, plus every
  * balancer reserve) above People, ~5 screens down. One curated column instead:
  * reading plan, People, narration, then the shuffled variable tiles with
- * contents a few tiles in, and the map story as the feature tail.
+ * contents a few tiles in, and the map story just after it.
  */
 const CONTENTS_AFTER = 3;
+
+// The map story used to be the tail: ~12 screens down on a phone, so a staged
+// rollout measured almost nobody. It now sits right after contents and one more tile.
+const MAPSTORY_AFTER_CONTENTS = 1;
 
 export function singleColumnOrder(variableKeys) {
   const vars = [...variableKeys];
   vars.splice(Math.min(CONTENTS_AFTER, vars.length), 0, "contents");
-  return ["readingplan", "people", "section", ...vars, "mapstory"];
+  vars.splice(Math.min(vars.indexOf("contents") + 1 + MAPSTORY_AFTER_CONTENTS, vars.length), 0, "mapstory");
+  return ["readingplan", "people", "section", ...vars];
 }
 
 /**
