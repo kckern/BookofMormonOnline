@@ -1,6 +1,6 @@
 # Notification guardrails: wiring plan
 
-Status: module built, NOT wired. Written 2026-11-28. Spec: `docs/specs/2026-08-06-notifications-architecture.md` §6.
+Status: WIRED ON DEV (not deployed to prod), 2026-11-28, using the recommended defaults below. Backfill not run. Spec: `docs/specs/2026-08-06-notifications-architecture.md` §6.
 
 ## What exists
 
@@ -15,7 +15,16 @@ type-checked, no DB). `coalesceNotifications(items, tiers = TIERS)` takes the fi
 - High-tier types (reply, mention) and any unknown future type are never folded or capped.
 - Tiers live in one `TIERS` table, so tuning needs no change to the merge.
 
-Nothing calls it yet, so production behaviour is unchanged.
+## What is wired (dev only; prod unchanged until the next prod push)
+
+- `getNotifications` runs the merged feed through `coalesceNotifications`, then the 50-item cap. `notifications(all: true)` lifts the per-type cap (the "+N more" expand); `notificationOverflow` returns how many items the caps hide.
+- `Notification` gained additive `count`, `actors`, `member_ids`. Old clients are unaffected.
+- `markNotificationRead` resolves the folded group server-side and marks every member id. `getUnreadNotificationCount` counts folded groups, so the badge matches the list.
+- Frontend: `foldIncomingNotification` (8 tests) folds a later same-target reaction into the existing bell item with no new item and no extra badge; the bell shows "+N more" that loads the uncapped list.
+
+Tested: 11 + 8 unit tests, the existing notification suite under the real service env, full webapp suite (2,411 passed). NOT tested: the mark-read write path and live push end to end, because dev is read-only (`SANDBOX=1`).
+
+Label `notifications_more` ("+$1 more") has no `labels` row yet, so every language shows the English fallback until KC approves and applies a row.
 
 ## Defaults chosen (the spec left these open; change in `TIERS`)
 
@@ -28,7 +37,7 @@ Nothing calls it yet, so production behaviour is unchanged.
 
 Window: all-time within the existing 30-day lookback (no rolling sub-window).
 
-## Wiring (each step ships separately and is reversible)
+## Wiring steps (1-5, all applied on dev; each is reversible)
 
 1. **Read path.** In `getNotifications`, run the merged list through `coalesceNotifications` and
    return `items`. Add additive GraphQL fields to `Notification`: `count: Int`, `actors:
@@ -39,17 +48,18 @@ Window: all-time within the existing 30-day lookback (no rolling sub-window).
    message_id)`; do not trust a client-supplied id list.
 3. **Unread badge.** `getUnreadNotificationCount` must count the same units the list shows
    (folded groups), or the badge and the list disagree. Decision below.
-4. **Live push.** First event on a target pushes as today. A later same-target low-tier event emits a
-   new `notification_updated` socket event carrying `{id, count, actors, text}` for the existing item
-   (patch in place, no re-buzz). High tier always pushes.
-5. **Frontend.** `MessengerController.js` handles `notification_updated` by patching the cached item,
-   and the bell renders `count`/`actors` and the overflow row.
+4. **Live push (done client-side).** The first event on a target pushes as today. The frontend folds a
+   later same-target reaction into the existing bell item (`foldIncomingNotification`) instead of
+   prepending another, so no new socket event or contract change was needed. The next fetch is
+   authoritative either way. High tier always gets its own item.
+5. **Frontend (done).** The bell renders the server-built text ("Bo and 2 others reacted…") and a
+   "+N more" row for capped items.
 
-## Decisions needed from KC
+## Decisions (defaults applied; change `TIERS` or revert the commit to undo)
 
 1. **Caps:** reaction 5 and invite 5 acceptable, or different numbers?
-2. **Badge unit:** count folded groups (recommended: matches what the bell shows) or underlying events?
-3. **"+X more":** expand inline (recommended) or navigate to a full notifications page?
+2. **Badge unit:** folded groups (applied: matches what the bell shows) or underlying events?
+3. **"+X more":** expand inline (applied) or navigate to a full notifications page?
 4. **Backfill:** `backend/scripts/backfill-notifications.ts` (all users, idempotent) is still held for you
    to run as a rollout. It writes real rows to production, so I have not run it.
 

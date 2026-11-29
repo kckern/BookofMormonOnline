@@ -29,6 +29,7 @@ export const noopController = (userId) => ({
   fireStudyGroupAction: () => {},
   loadUnreadDMs: () => Promise.resolve({}),
   loadNotifications: () => Promise.resolve([]),
+  loadNotificationOverflow: () => Promise.resolve(0),
   loadNotificationUnreadCount: () => Promise.resolve(0),
   subscribePublicChannel: () => Promise.resolve(false),
   unsubscribePublicChannel: () => Promise.resolve(false),

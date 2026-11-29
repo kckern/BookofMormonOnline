@@ -1054,10 +1054,13 @@ export type Note = {
 export type Notification = {
   __typename?: 'Notification';
   actor?: Maybe<MessengerUser>;
+  actors?: Maybe<Array<Maybe<MessengerUser>>>;
   channel_url?: Maybe<Scalars['String']['output']>;
+  count?: Maybe<Scalars['Int']['output']>;
   created_at?: Maybe<Scalars['Float']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   is_read?: Maybe<Scalars['Boolean']['output']>;
+  member_ids?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   message_id?: Maybe<Scalars['String']['output']>;
   text?: Maybe<Scalars['String']['output']>;
   type?: Maybe<Scalars['String']['output']>;
@@ -1297,6 +1300,7 @@ export type Query = {
   moregroups?: Maybe<Array<Maybe<HomeGroup>>>;
   mybookmark?: Maybe<Bookmark>;
   notesForRef?: Maybe<Array<Maybe<Note>>>;
+  notificationOverflow?: Maybe<Scalars['Int']['output']>;
   notificationUnreadCount?: Maybe<Scalars['Int']['output']>;
   notifications?: Maybe<Array<Maybe<Notification>>>;
   page?: Maybe<Array<Maybe<Page>>>;
@@ -1561,6 +1565,11 @@ export type QueryMybookmarkArgs = {
 export type QueryNotesForRefArgs = {
   source: Scalars['String']['input'];
   verse_id: Scalars['Int']['input'];
+};
+
+
+export type QueryNotificationsArgs = {
+  all?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -3319,10 +3328,13 @@ export type NoteResolvers<ContextType = AppContext, ParentType extends Resolvers
 
 export type NotificationResolvers<ContextType = AppContext, ParentType extends ResolversParentTypes['Notification'] = ResolversParentTypes['Notification']> = {
   actor?: Resolver<Maybe<ResolversTypes['MessengerUser']>, ParentType, ContextType>;
+  actors?: Resolver<Maybe<Array<Maybe<ResolversTypes['MessengerUser']>>>, ParentType, ContextType>;
   channel_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  count?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   created_at?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType>;
   id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   is_read?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+  member_ids?: Resolver<Maybe<Array<Maybe<ResolversTypes['String']>>>, ParentType, ContextType>;
   message_id?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   text?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   type?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -3550,8 +3562,9 @@ export type QueryResolvers<ContextType = AppContext, ParentType extends Resolver
   moregroups?: Resolver<Maybe<Array<Maybe<ResolversTypes['HomeGroup']>>>, ParentType, ContextType, Partial<QueryMoregroupsArgs>>;
   mybookmark?: Resolver<Maybe<ResolversTypes['Bookmark']>, ParentType, ContextType, Partial<QueryMybookmarkArgs>>;
   notesForRef?: Resolver<Maybe<Array<Maybe<ResolversTypes['Note']>>>, ParentType, ContextType, RequireFields<QueryNotesForRefArgs, 'source' | 'verse_id'>>;
+  notificationOverflow?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   notificationUnreadCount?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
-  notifications?: Resolver<Maybe<Array<Maybe<ResolversTypes['Notification']>>>, ParentType, ContextType>;
+  notifications?: Resolver<Maybe<Array<Maybe<ResolversTypes['Notification']>>>, ParentType, ContextType, Partial<QueryNotificationsArgs>>;
   page?: Resolver<Maybe<Array<Maybe<ResolversTypes['Page']>>>, ParentType, ContextType, Partial<QueryPageArgs>>;
   pagecomments?: Resolver<Maybe<ResolversTypes['MessengerPageComments']>, ParentType, ContextType, Partial<QueryPagecommentsArgs>>;
   pageprogress?: Resolver<Maybe<Array<Maybe<ResolversTypes['ProgressScore']>>>, ParentType, ContextType, Partial<QueryPageprogressArgs>>;

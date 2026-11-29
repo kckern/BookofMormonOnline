@@ -5,6 +5,7 @@ import { determineLanguage, tokenImage } from "./Utils.js";
 import { analytics, GOALS } from "./analytics/index.js";
 import { history } from "./routeHistory.js";
 import { setPopDocTitle } from "src/views/_Common/PopUp.js";
+import { foldIncomingNotification } from "./notificationFold";
 
 // Feature flag for using new Messenger system
 // OFF = messaging disabled (no data migrated yet)
@@ -141,6 +142,7 @@ export const appInit = () => {
       isNotificationOpen: false,
       items: [],
       unreadCount: 0,
+      overflow: 0, // items hidden by the per-type caps ("+N more")
       loading: false,
     },
     editor: {
@@ -647,7 +649,23 @@ export const appFunctions = {
       appController.messenger.loadNotifications().then((items) => {
         appController.functions.setNotifications(items);
       });
+      appController.messenger.loadNotificationOverflow?.().then((n) => {
+        appController.functions.setNotificationOverflow(n);
+      });
     }
+    return appController;
+  },
+  setNotificationOverflow: (appController, input) => {
+    appController.states.notification.overflow = Number(input.val) || 0;
+    return appController;
+  },
+  // "+N more": replace the capped list with the uncapped one (folding still applies).
+  showAllNotifications: (appController) => {
+    appController.states.notification.loading = true;
+    appController.messenger?.loadNotifications?.(true).then((items) => {
+      appController.functions.setNotifications(items);
+      appController.functions.setNotificationOverflow(0);
+    });
     return appController;
   },
   setNotifications: (appController, input) => {
@@ -667,9 +685,11 @@ export const appFunctions = {
     if (!notif || !notif.id) return appController;
     const items = appController.states.notification.items || [];
     if (items.some((n) => n.id === notif.id)) return appController; // dedupe
-    appController.states.notification.items = [notif, ...items];
+    // Same-target low-value events update their item in place (no new bell item).
+    const folded = foldIncomingNotification(items, notif);
+    appController.states.notification.items = folded.items;
     appController.states.notification.unreadCount =
-      (appController.states.notification.unreadCount || 0) + (notif.is_read ? 0 : 1);
+      (appController.states.notification.unreadCount || 0) + folded.unreadDelta;
     return appController;
   },
   // Mark a single notification read in place (badge -1).

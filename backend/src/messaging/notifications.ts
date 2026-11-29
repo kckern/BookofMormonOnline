@@ -34,6 +34,7 @@ import { getUser, getUsers } from './users.js';
 import { getUserMetadata, updateUserMetadata } from './users.js';
 import { notify } from '../notifications/notify.js';
 import { rowToDTO } from '../notifications/store.js';
+import { coalesceNotifications, UNCAPPED, type CoalescedNotification } from '../notifications/coalesce.js';
 
 // The derived feed emits the first three. The bom_notification table can also
 // hold richer, non-derived types (see the taxonomy in
@@ -114,7 +115,22 @@ async function getReadState(db: Kysely<DB>, userId: string): Promise<ReadState> 
 export async function getNotifications(
   db: Kysely<DB>,
   userId: string,
-): Promise<NotificationDTO[]> {
+  opts: { all?: boolean } = {},
+): Promise<CoalescedNotification[]> {
+  const merged = await loadMergedFeed(db, userId);
+  // Quality guardrails (spec §6): fold same-target reactions, cap low-value
+  // types (`all` lifts the cap: the bell's "+X more"). Runs on the full merged
+  // list, then the hard cap, so a folded item's count is not truncated.
+  return coalesceNotifications(merged, opts.all ? UNCAPPED : undefined).items.slice(0, MAX_NOTIFICATIONS);
+}
+
+/** How many items the per-type caps are hiding right now (the bell's "+X more"). */
+export async function getNotificationOverflow(db: Kysely<DB>, userId: string): Promise<number> {
+  const { overflow } = coalesceNotifications(await loadMergedFeed(db, userId));
+  return Object.values(overflow).reduce((a, b) => a + b, 0);
+}
+
+async function loadMergedFeed(db: Kysely<DB>, userId: string): Promise<NotificationDTO[]> {
   const since = lookbackDate();
 
   // 1) Top-level message ids the user authored (within lookback) — the targets
@@ -254,9 +270,7 @@ export async function getNotifications(
     }
     // else: stored-only row of a derived-backed type → source gone → suppress.
   }
-  return [...byId.values()]
-    .sort((a, b) => b.created_at - a.created_at)
-    .slice(0, MAX_NOTIFICATIONS);
+  return [...byId.values()].sort((a, b) => b.created_at - a.created_at);
 }
 
 /** Count unread notifications (drives the bell badge). */
@@ -271,7 +285,8 @@ export async function getUnreadNotificationCount(
 // ─── mark read ──────────────────────────────────────────────────────────────────
 
 /**
- * Mark a single notification id read by adding it to the metadata readIds set.
+ * Mark a notification read by adding its id to the metadata readIds set. When the
+ * id belongs to a folded bell item, every event folded into it is marked.
  * Prunes ids older than the watermark on write so the array stays bounded.
  */
 export async function markNotificationRead(
@@ -280,13 +295,18 @@ export async function markNotificationRead(
   notificationId: string,
 ): Promise<boolean> {
   if (!notificationId) return false;
-  // Stamp the durable row first (before the fast-path check so it runs even
-  // when metadata already has the id but the row was never stamped).
+  // A folded bell item stands for several events; reading it reads them all.
+  // Resolve the group server-side (never trust a client-supplied id list).
+  const feed = await getNotifications(db, userId);
+  const group = feed.find((n) => n.id === notificationId || n.member_ids.includes(notificationId));
+  const ids = group ? group.member_ids : [notificationId];
+  // Stamp the durable rows first (before the fast-path check so it runs even
+  // when metadata already has the ids but the rows were never stamped).
   await db
     .updateTable('bom_notification')
     .set({ read_at: new Date() })
     .where('user_id', '=', userId)
-    .where('dedupe_key', '=', notificationId)
+    .where('dedupe_key', 'in', ids)
     .where('read_at', 'is', null)
     .executeTakeFirst();
   // Metadata fallback — keep writing for compatibility with derived-only /
@@ -295,8 +315,9 @@ export async function markNotificationRead(
   const existing = Array.isArray(meta['notificationsRead'])
     ? (meta['notificationsRead'] as unknown[]).filter((x): x is string => typeof x === 'string')
     : [];
-  if (existing.includes(notificationId)) return true;
-  meta['notificationsRead'] = [...existing, notificationId];
+  const fresh = ids.filter((id) => !existing.includes(id));
+  if (!fresh.length) return true;
+  meta['notificationsRead'] = [...existing, ...fresh];
   return updateUserMetadata(db, userId, meta);
 }
 

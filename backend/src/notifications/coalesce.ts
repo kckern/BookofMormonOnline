@@ -28,6 +28,11 @@ export const TIERS: Record<string, TierConfig> = {
   invite: { priority: 'low', coalesce: false, cap: 5 },
 };
 
+/** The same tiers with the per-type cap lifted (the "show all" view). Folding still applies. */
+export const UNCAPPED: Record<string, TierConfig> = Object.fromEntries(
+  Object.entries(TIERS).map(([type, tier]) => [type, { ...tier, cap: Infinity }]),
+);
+
 // A type we have no tier for is a future producer's: never hide it.
 const HIGH: TierConfig = { priority: 'high', coalesce: false, cap: Infinity };
 

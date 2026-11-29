@@ -194,6 +194,23 @@
     color: #777;
     text-align: center;
 }
+.NotificationList-more{
+    text-align: center;
+    list-style: none;
+}
+.NotificationList-moreBtn{
+    background: none;
+    border: 0;
+    padding: .75ex 1em;
+    color: #555;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.NotificationList-moreBtn:hover,
+.NotificationList-moreBtn:focus-visible{
+    color: #000;
+}
 
 
 .heading-bar.mobile 

@@ -15,6 +15,7 @@ import logo from "src/views/_Common/svg/logo.svg";
 import logoDark from "src/views/_Common/svg/logo-dark.svg";
 import green from "src/views/User/svg/green.svg";
 import yellow from "src/views/User/svg/yellow.svg";
+import labelOr from "src/views/Home/tiles/_ds/labelOr";
 
 // Feature flag - messaging disabled until Phase 5 data migration
 const USE_MESSENGER = isMessengerNavigationEnabled();
@@ -198,7 +199,7 @@ function Notifications() {
 
 function NotificationList() {
   const appController = useAppController();
-  const { items = [], loading } = appController.states.notification;
+  const { items = [], loading, overflow = 0 } = appController.states.notification;
   const hasUnread = items.some((n) => !n.is_read);
 
   // Esc closes the dropdown (keyboard operability).
@@ -270,6 +271,17 @@ function NotificationList() {
             </li>
           ))
         )}
+        {overflow > 0 && items.length > 0 ? (
+          <li className="NotificationList-more">
+            <button
+              type="button"
+              className="NotificationList-moreBtn"
+              onClick={() => appController.functions.showAllNotifications()}
+            >
+              {labelOr("notifications_more", "+$1 more", [overflow])}
+            </button>
+          </li>
+        ) : null}
       </ul>
     </div>
   );

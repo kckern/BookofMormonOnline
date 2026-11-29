@@ -26,6 +26,7 @@ import { getMessages, getMessage, getThread } from '../../messaging/messages.js'
 import { getPageComments } from '../../messaging/pagecomments.js';
 import {
   getNotifications,
+  getNotificationOverflow,
   getUnreadNotificationCount,
   markNotificationRead,
   markAllNotificationsRead,
@@ -328,10 +329,17 @@ export const messengerResolvers: Resolvers = {
      * reactions on their messages, plus pending group invites). Auth-only: an
      * unauthenticated caller gets an empty list. See notifications.ts.
      */
-    notifications: async (_root, _args, ctx: AppContext) => {
+    notifications: async (_root, args: { all?: boolean | null }, ctx: AppContext) => {
       const userId = await resolveActingUserId(ctx);
       if (!userId) return [];
-      return getNotifications(ctx.db, userId);
+      return getNotifications(ctx.db, userId, { all: !!args.all });
+    },
+
+    /** notificationOverflow — items the per-type caps hide (drives "+X more"). */
+    notificationOverflow: async (_root, _args, ctx: AppContext) => {
+      const userId = await resolveActingUserId(ctx);
+      if (!userId) return 0;
+      return getNotificationOverflow(ctx.db, userId);
     },
 
     /**

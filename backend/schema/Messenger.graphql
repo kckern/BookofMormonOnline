@@ -10,8 +10,11 @@ extend type Query {
   messengerThreadMessages(parentMessageId: String): [MessengerMessage]
   messengerUnreadDMs(userId: String): [MessengerUnreadDM]
   pagecomments(channelUrl: String, pageSlug: String): MessengerPageComments
-  notifications: [Notification]
+  # all: true lifts the per-type caps (the bell's "+X more").
+  notifications(all: Boolean): [Notification]
   notificationUnreadCount: Int
+  # Items the per-type caps are hiding.
+  notificationOverflow: Int
 }
 
 extend type Mutation {
@@ -123,4 +126,10 @@ type Notification {
   text: String
   created_at: Float
   is_read: Boolean
+  # Same-target low-value events folded into this one item (1 = nothing folded).
+  count: Int
+  # Distinct actors across the folded events, newest first.
+  actors: [MessengerUser]
+  # Ids of every folded event; marking the item read marks them all (resolved server-side).
+  member_ids: [String]
 }

@@ -880,10 +880,10 @@ export default class MessengerController {
   // Derived per-user notification feed (replies/reactions on the user's
   // messages + pending group invites). Auth is via the Bearer token, so no
   // userId arg is needed (the resolver uses the acting user).
-  async loadNotifications() {
+  async loadNotifications(all = false) {
     try {
       const query = `query {
-        notifications {
+        notifications${all ? "(all: true)" : ""} {
           id
           type
           channel_url
@@ -891,7 +891,10 @@ export default class MessengerController {
           text
           created_at
           is_read
+          count
+          member_ids
           actor { user_id nickname profile_url is_bot }
+          actors { user_id nickname profile_url is_bot }
         }
       }`;
       const result = await this.gqlRequest(query);
@@ -899,6 +902,17 @@ export default class MessengerController {
     } catch (error) {
       console.error('Messenger: loadNotifications error', error);
       return [];
+    }
+  }
+
+  // Items the per-type caps are hiding (drives the bell's "+N more").
+  async loadNotificationOverflow() {
+    try {
+      const result = await this.gqlRequest(`query { notificationOverflow }`);
+      return result?.notificationOverflow || 0;
+    } catch (error) {
+      console.error('Messenger: loadNotificationOverflow error', error);
+      return 0;
     }
   }
 
