@@ -117,7 +117,7 @@ export async function getNotifications(
   userId: string,
   opts: { all?: boolean } = {},
 ): Promise<CoalescedNotification[]> {
-  const merged = await loadMergedFeed(db, userId);
+  const merged = await getUnfoldedNotifications(db, userId);
   // Quality guardrails (spec §6): fold same-target reactions, cap low-value
   // types (`all` lifts the cap: the bell's "+X more"). Runs on the full merged
   // list, then the hard cap, so a folded item's count is not truncated.
@@ -126,11 +126,16 @@ export async function getNotifications(
 
 /** How many items the per-type caps are hiding right now (the bell's "+X more"). */
 export async function getNotificationOverflow(db: Kysely<DB>, userId: string): Promise<number> {
-  const { overflow } = coalesceNotifications(await loadMergedFeed(db, userId));
+  const { overflow } = coalesceNotifications(await getUnfoldedNotifications(db, userId));
   return Object.values(overflow).reduce((a, b) => a + b, 0);
 }
 
-async function loadMergedFeed(db: Kysely<DB>, userId: string): Promise<NotificationDTO[]> {
+/**
+ * The merged feed (derived arm + durable rows) with NO folding or caps: one item
+ * per event. Anything that persists or counts events (the backfill) must use this,
+ * not getNotifications(), which hands back folded, capped bell items.
+ */
+export async function getUnfoldedNotifications(db: Kysely<DB>, userId: string): Promise<NotificationDTO[]> {
   const since = lookbackDate();
 
   // 1) Top-level message ids the user authored (within lookback) — the targets

@@ -12,7 +12,7 @@ import { nanoid } from 'nanoid';
 import { Kysely, MysqlDialect, type MysqlDialectConfig } from 'kysely';
 import { createPool } from 'mysql2';
 import type { DB } from '../../codegen/db.js';
-import { getNotifications, markNotificationRead, pushNotificationForEvent } from '../../src/messaging/notifications.js';
+import { getNotifications, getUnfoldedNotifications, markNotificationRead, pushNotificationForEvent } from '../../src/messaging/notifications.js';
 import { persistNotification } from '../../src/notifications/store.js';
 import { backfillUser } from '../../scripts/backfill-notifications.js';
 
@@ -255,5 +255,51 @@ describe('backfill', () => {
     const row = rows.find((r) => r.dedupe_key === `reply:${replyId}`);
     expect(row).toBeDefined();
     expect(row!.actor_id).toBe(actor); // guards against nulling actor_id (UserDTO.user_id, not .id)
+  });
+});
+
+
+describe('guardrails: folded reactions', () => {
+  /** me authors a message; three other people react to it. */
+  async function threeReactions() {
+    const me = await mkUser('Me');
+    const actors = [await mkUser('Ann'), await mkUser('Bo'), await mkUser('Cy')];
+    const ch = await mkChannel('Folded', [me, ...actors]);
+    const parent = await mkMessage(ch, me, 'my comment');
+    for (const a of actors) {
+      await db.insertInto('messenger_reactions')
+        .values({ message_id: parent, user_id: a, reaction_key: 'like', created_at: new Date() }).execute();
+    }
+    return { me, parent };
+  }
+
+  itWrite('three reactions on one message are one bell item with a count of 3', async () => {
+    const { me, parent } = await threeReactions();
+    const items = (await getNotifications(db, me)).filter((n) => n.type === 'reaction' && n.message_id === parent);
+    expect(items).toHaveLength(1);
+    expect(items[0]!.count).toBe(3);
+    expect(items[0]!.member_ids).toHaveLength(3);
+    expect(items[0]!.text).toMatch(/and 2 others reacted to your message/);
+  });
+
+  itWrite('marking the folded item read marks every folded event, and the badge follows', async () => {
+    const { me, parent } = await threeReactions();
+    const [item] = (await getNotifications(db, me)).filter((n) => n.type === 'reaction' && n.message_id === parent);
+    expect(item!.is_read).toBe(false);
+    await markNotificationRead(db, me, item!.id);
+
+    const events = (await getUnfoldedNotifications(db, me)).filter((n) => n.type === 'reaction' && n.message_id === parent);
+    expect(events).toHaveLength(3);
+    expect(events.every((e) => e.is_read)).toBe(true);
+    const [after] = (await getNotifications(db, me)).filter((n) => n.type === 'reaction' && n.message_id === parent);
+    expect(after!.is_read).toBe(true);
+  });
+
+  itWrite('backfill stores one row per event, never one row for the folded group', async () => {
+    const { me } = await threeReactions();
+    await backfillUser(db, me);
+    const rows = await db.selectFrom('bom_notification').select('dedupe_key').where('user_id', '=', me).execute();
+    const reactionRows = rows.filter((r) => r.dedupe_key.startsWith('reaction:'));
+    expect(reactionRows).toHaveLength(3);
   });
 });
