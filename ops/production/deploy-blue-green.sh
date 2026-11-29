@@ -424,6 +424,7 @@ docker run -d \
   --mount "type=bind,src=$SECRETS_DIR,dst=/run/secrets,readonly" \
   -e BOM_REQUIRE_SECRETS=1 \
   -e SANDBOX=0 -e NODE_ENV=production -e BOT_SCHEDULER_ENABLED=true -e LOG_LEVEL=info \
+  -e BOT_LLM_DAILY_LIMIT=40 -e BOT_LLM_HOURLY_LIMIT=15 \
   -e PORT=5005 -e APP_BASE_URL=https://bookofmormon.online -e AWS_REGION=us-west-2 \
   -e "SOCKET_CORS_ORIGIN=$SOCKET_CORS_ORIGIN" \
   --network "$NETWORK" \
