@@ -213,6 +213,7 @@ export async function resolvePassageBlock(
 
 export type RefType =
   | 'verse'
+  | 'highlight'
   | 'text'
   | 'legacy_text'
   | 'commentary'
@@ -258,4 +259,52 @@ export async function resolveReference(
     return { ...ref, display: (d as Record<string, unknown> | null) ?? {} };
   }
   return { ...ref, display: {} };
+}
+
+// ─── Legacy → content_refs (the live write path) ─────────────────────────────
+
+// custom_type values that are a post kind, not a page slug.
+const NON_ANCHOR = new Set(['', 'comment', 'formatted_comment']);
+
+/**
+ * Derive anchor + references from the legacy post shape (link + highlights),
+ * with exactly the rules scripts/backfill-content-refs.mjs used, so a post made
+ * today looks like a backfilled one. This is what lets clients that still send
+ * only `link`/`highlights` populate `content_refs` without changing.
+ *
+ * `liftVerse` resolves a legacy (slug, ordinal) to verse ids; injected so this
+ * stays pure and unit-testable (production passes legacyRefToVerseIds).
+ * A text link that cannot be lifted is kept as `legacy_text`, never dropped.
+ */
+export async function legacyToContentRefs(
+  p: {
+    customType?: string | null;
+    message?: string | null;
+    link?: { type?: string | null; target?: string | null; aux?: string | null } | null;
+    highlights?: string[];
+  },
+  liftVerse: (slug: string, ordinal: number) => Promise<number[]>,
+): Promise<{ anchor: string | null; references: Reference[] }> {
+  const customType = p.customType ?? '';
+  const anchor = customType && !NON_ANCHOR.has(customType) ? customType : null;
+  const role: RefRole = p.message === '•' ? 'highlight' : 'subject';
+  const references: Reference[] = [];
+  const link = p.link;
+  if (link?.type) {
+    const target = link.target ?? '';
+    if (link.type === 'text') {
+      const ordinal = Number(target);
+      const [verseId] = await liftVerse(customType, ordinal);
+      references.push(
+        verseId
+          ? { type: 'verse', id: verseId, slug: customType, ordinal, role }
+          : { type: 'legacy_text', slug: customType, ordinal, role },
+      );
+    } else if (link.type === 'com') references.push({ type: 'commentary', id: Number(target), role });
+    else if (link.type === 'img') references.push({ type: 'image', id: Number(target), role });
+    else if (link.type === 'section') references.push({ type: 'section', id: target, slug: customType, role });
+    else if (link.type === 'fax') references.push({ type: 'fax', id: target, aux: link.aux ?? undefined, role });
+  }
+  for (const text of p.highlights ?? []) references.push({ type: 'highlight', role: 'highlight', span: { text } });
+  return { anchor, references };
 }

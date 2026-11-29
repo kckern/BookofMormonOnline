@@ -22,7 +22,7 @@ import { nanoid } from 'nanoid';
 import type { DB } from '../../codegen/db.js';
 import type { MessageDTO, UserDTO, HighlightDTO } from './dto.js';
 import { getUsers } from './users.js';
-import type { Reference } from './contentRefs.js';
+import { legacyRefToVerseIds, legacyToContentRefs, type Reference } from './contentRefs.js';
 
 /**
  * Max length (characters) of a stored message body. The column is TEXT (65535
@@ -67,6 +67,61 @@ export function insertRefFields(p: {
     anchor: p.anchor ?? null,
     content_refs: p.references ? JSON.stringify(p.references) : null,
   };
+}
+
+/**
+ * Re-derive anchor + content_refs from a message's legacy link/highlights, so
+ * clients that still send only `link`/`highlights` populate the new model. Only
+ * called when the caller did not supply `references` itself. Overwrites only
+ * when something is derived, so a post's explicit references (bots) are never
+ * wiped by an edit.
+ */
+async function refreshContentRefs(db: Kysely<DB>, messageId: string): Promise<void> {
+  const row = await db
+    .selectFrom('messenger_messages')
+    .select(['custom_type', 'message', 'link_type', 'link_target', 'link_aux'])
+    .where('message_id', '=', messageId)
+    .executeTakeFirst();
+  if (!row) return;
+  const hl = await db
+    .selectFrom('messenger_highlights')
+    .select('text')
+    .where('message_id', '=', messageId)
+    .orderBy('ordinal')
+    .execute();
+  const { anchor, references } = await legacyToContentRefs(
+    {
+      customType: row.custom_type,
+      message: row.message,
+      link: { type: row.link_type, target: row.link_target, aux: row.link_aux },
+      highlights: hl.map((h) => h.text),
+    },
+    (slug, ordinal) => legacyRefToVerseIds(db, slug, ordinal),
+  );
+  if (!references.length) {
+    // Nothing derived (e.g. every highlight was cleared): drop stale highlight refs
+    // only, so a post's other (explicit) references are left alone.
+    const cur = await db
+      .selectFrom('messenger_messages')
+      .select('content_refs')
+      .where('message_id', '=', messageId)
+      .executeTakeFirst();
+    const raw = cur?.content_refs;
+    const existing = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Reference[] | null;
+    if (!Array.isArray(existing) || !existing.some((r) => r.role === 'highlight')) return;
+    const kept = existing.filter((r) => r.role !== 'highlight');
+    await db
+      .updateTable('messenger_messages')
+      .set({ content_refs: kept.length ? JSON.stringify(kept) : null })
+      .where('message_id', '=', messageId)
+      .execute();
+    return;
+  }
+  await db
+    .updateTable('messenger_messages')
+    .set({ content_refs: JSON.stringify(references), ...(anchor ? { anchor } : {}) })
+    .where('message_id', '=', messageId)
+    .execute();
 }
 
 // ─── Data assembly helpers ────────────────────────────────────────────────────
@@ -433,6 +488,11 @@ export async function postMessage(
     await db.insertInto('messenger_highlights').values(highlightRows).execute();
   }
 
+  // Legacy-shaped post (link/highlights, no references): fill content_refs too.
+  if (params.references === undefined && (params.link || params.highlights?.length)) {
+    await refreshContentRefs(db, messageId);
+  }
+
   // Touch channel updated_at (mirrors legacy)
   await db
     .updateTable('messenger_channels')
@@ -623,6 +683,8 @@ export async function updateMessage(
       await db.insertInto('messenger_highlights').values(highlightRows).execute();
     }
   }
+
+  if (params.link || params.highlights !== undefined) await refreshContentRefs(db, messageId);
 
   return getMessage(db, channelUrl, messageId);
 }

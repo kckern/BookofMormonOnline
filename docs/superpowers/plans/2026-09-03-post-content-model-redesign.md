@@ -14,6 +14,16 @@
 
 ---
 
+> **Status 2026-11-28 (verified against the code and prod data):** Phases 0-2 and 5 are done. Phase 3 was
+> done for bots only; human posts (clients that send legacy `link`/`highlights`) wrote only the old
+> columns, so `content_refs` stayed empty for them until now. `legacyToContentRefs` +
+> `refreshContentRefs` (messages.ts, contentRefs.ts) now derive anchor + content_refs server-side on
+> `postMessage`/`updateMessage` for those clients, using the same rules as the Phase 4 backfill.
+> Dual-writing of the legacy columns continues. Phase 4 "retire" (drop `link_*`, `messenger_highlights`)
+> is still open and destructive: first stop the legacy writes (messages.ts) and move the clients to send
+> `references`, soak, then drop. 550 posts keep a `legacy_text` fallback (slug + ordinal) for references that
+> could not be lifted to a verse id.
+
 ## Phasing (each phase = working, testable software; execute + review in order)
 
 - **Phase 0 — De-risk spike** (this plan, below): prove every legacy reference lifts to a canonical id against real data. Gates Phase 4.
