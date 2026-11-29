@@ -30,6 +30,7 @@
     "@envelop/core": "^5.5.1",
     "@fastify/helmet": "^13.1.1",
     "@fastify/rate-limit": "^11.1.0",
+    "@huggingface/transformers": "3.8.1",
     "@mastra/core": "^1.41.0",
     "@mastra/qdrant": "^1.0.2",
     "@qdrant/js-client-rest": "^1.18.0",
