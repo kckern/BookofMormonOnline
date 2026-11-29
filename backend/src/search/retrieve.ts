@@ -1,6 +1,6 @@
 import type { SearchContentArgs, SearchHit, ContentType } from './types.js';
 import { embedOne } from './embed.js';
-import { getQdrant, COLLECTION } from './qdrant.js';
+import { getQdrant, collectionName } from './qdrant.js';
 import { textToSparse } from './sparse.js';
 import { TtlCache } from './guard.js';
 
@@ -52,7 +52,7 @@ export async function searchVectors(
 export async function queryWithVectors(vectors: QueryVectors, args: SearchContentArgs): Promise<SearchHit[]> {
   const limit = args.limit ?? 50;
   const filter = buildFilter(args);
-  const res = await getQdrant().query(COLLECTION, {
+  const res = await getQdrant().query(collectionName(), {
     prefetch: [
       { query: vectors.dense, using: 'dense', limit, filter },
       { query: { indices: vectors.sparse.indices, values: vectors.sparse.values }, using: 'keywords', limit, filter },

@@ -1,8 +1,9 @@
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { getSearchConfig } from './config.js';
 
-export const COLLECTION = 'bom_content';
-export const DENSE_SIZE = 1536; // text-embedding-3-small
+/** Active collection and vector size, from config (see SearchConfig): the 384-d self-hosted v2 index by default. */
+export const collectionName = (): string => getSearchConfig().collection;
+export const denseSize = (): number => getSearchConfig().embedDim;
 
 let client: QdrantClient | null = null;
 export function getQdrant(): QdrantClient {
@@ -13,13 +14,15 @@ export function getQdrant(): QdrantClient {
 }
 
 /** Create the collection (named dense + sparse vectors) and payload indexes if absent. Idempotent. */
-export async function ensureCollection(): Promise<void> {
-  const q = getQdrant();
+export async function ensureCollection(q: QdrantClient = getQdrant()): Promise<void> {
+  const COLLECTION = collectionName();
   const existing = await q.getCollections();
   if (!existing.collections.some((c) => c.name === COLLECTION)) {
     await q.createCollection(COLLECTION, {
-      vectors: { dense: { size: DENSE_SIZE, distance: 'Cosine' } },
+      // Sized for a small box: full-precision vectors stay on disk, only the int8 copy is in RAM.
+      vectors: { dense: { size: denseSize(), distance: 'Cosine', on_disk: true } },
       sparse_vectors: { keywords: {} },
+      quantization_config: { scalar: { type: 'int8', always_ram: true } },
     });
   }
   // Keep indexes additive for existing collections as new content types gain

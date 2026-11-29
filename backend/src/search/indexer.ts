@@ -3,7 +3,7 @@ import type { DB } from '../../codegen/db.js';
 import type { ContentType, IndexPoint } from './types.js';
 import { pointId } from './points.js';
 import { embedBatch } from './embed.js';
-import { getQdrant, ensureCollection, COLLECTION } from './qdrant.js';
+import { getQdrant, ensureCollection, collectionName } from './qdrant.js';
 import { withRetry } from './retry.js';
 import { textToSparse } from './sparse.js';
 import { chunkText } from './chunk.js';
@@ -88,7 +88,7 @@ export async function upsertPoints(points: IndexPoint[]): Promise<void> {
       return { id, vector: { dense, keywords: sparse }, payload };
     }),
   };
-  await withRetry(() => getQdrant().upsert(COLLECTION, body), { attempts: 4, delayMs: 500 });
+  await withRetry(() => getQdrant().upsert(collectionName(), body), { attempts: 4, delayMs: 500 });
 }
 
 /** Full reindex of BoM verses from MySQL → Qdrant, batched. */
