@@ -1,3 +1,5 @@
+> **Status: CLOSED 2026-11-28** — see `docs/audits/2026-11-28-home-tiles-followups-closeout.md`.
+
 # Home Tiles Follow-ups (soak, archive image variants, state sweeps) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (native, in-session). **Do not launch Workflow or subagents** for this plan (KC, 2026-10-20: the last review loop cost far too much). Steps use checkbox (`- [ ]`) syntax.

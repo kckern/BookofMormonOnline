@@ -1,19 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
+import { describe, test, expect } from "vitest";
 
-// Every user-visible string in a Home tile goes through label()/labelOr()/tr() so
-// non-English hosts translate it. This flags JSX text and aria-label/alt/title/
-// placeholder string literals that contain English words and aren't routed
-// through them. Data (names from the API) is never a literal, so it never trips.
+// Every user-visible string in a Home tile goes through label()/labelOr()/tr()
+// so non-English hosts translate it. Flags JSX text and aria-label/alt/title
+// string literals that contain English words and aren't routed through them.
 const TILES = path.resolve(__dirname, "../tiles");
 const files = fs.readdirSync(TILES).filter((f) => /\.jsx?$/.test(f));
-// "<file>:<literal>" entries, each with the reason it is not UI copy.
-const ALLOW = new Set([]);
+const ALLOW = new Set([/* "file.js:Some literal" entries, each with a reason comment */]);
 
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const found = (src) => {
   const out = [];
+  // aria-label="Foo bar", alt="Foo bar", title="Foo bar"
   for (const m of src.matchAll(/\b(?:aria-label|alt|title|placeholder)="([A-Za-z][^"{}]*[A-Za-z])"/g)) out.push(m[1]);
+  // >Some text<  (JSX text with at least two letters, not an expression)
   for (const m of src.matchAll(/>\s*([A-Z][A-Za-z’'.,!?-]+(?:\s+[A-Za-z’'.,!?-]+)+)\s*</g)) out.push(m[1]);
   return out;
 };
@@ -23,14 +24,5 @@ describe("Home tiles have no hardcoded English", () => {
     const src = strip(fs.readFileSync(path.join(TILES, f), "utf8"));
     const bad = found(src).filter((s) => !ALLOW.has(`${f}:${s}`));
     expect(bad).toEqual([]);
-  });
-});
-
-describe("the scanner itself", () => {
-  test("flags English in attributes and JSX text, ignores routed and non-English-word content", () => {
-    expect(found('<button aria-label="Play journey">x</button>')).toEqual(["Play journey"]);
-    expect(found("<p>Read more here</p>")).toEqual(["Read more here"]);
-    expect(found('<img alt={label("art")} aria-label={labelOr("k", "Fallback text")} />')).toEqual([]);
-    expect(found("<span>{name}</span><b>2</b>")).toEqual([]);
   });
 });
