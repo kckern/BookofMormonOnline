@@ -1,3 +1,4 @@
+import { effectiveMode } from "../searchMode";
 import { parseMode, buildSearchPath, shouldOfferRich, isRichDegraded } from '../searchMode';
 
 describe('parseMode', () => {
@@ -31,5 +32,16 @@ describe('isRichDegraded', () => {
     expect(isRichDegraded('rich', false)).toBe(true);
     expect(isRichDegraded('rich', true)).toBe(false);
     expect(isRichDegraded('keyword', false)).toBe(false);
+  });
+});
+
+describe("effectiveMode (topical search can be switched off)", () => {
+  test("with topical search on, the URL decides", () => {
+    expect(effectiveMode("?mode=rich", true)).toBe("rich");
+    expect(effectiveMode("", true)).toBe("keyword");
+  });
+  test("with topical search off, a ?mode=rich link is plain keyword search", () => {
+    expect(effectiveMode("?mode=rich", false)).toBe("keyword");
+    expect(effectiveMode("", false)).toBe("keyword");
   });
 });

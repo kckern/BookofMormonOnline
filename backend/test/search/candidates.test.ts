@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { rankRowsByCandidateOrder, resolveCandidates } from '../../src/data/loaders/searchhist.js';
 
 describe('resolveCandidates (keyword-first)', () => {
@@ -59,5 +59,24 @@ describe('rankRowsByCandidateOrder', () => {
   test('empty candidate order returns rows unchanged', () => {
     const rows = [{ verse_id: 'a' }, { verse_id: 'b' }];
     expect(rankRowsByCandidateOrder(rows, []).map((r) => r.verse_id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('resolveCandidates with the semantic kill switch (default off)', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+
+  test('a zero-hit query returns empty and does not warn or reach the vendor when the switch is off', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // No `semantic` dep: exercises the real default path, which is guarded.
+    const r = await resolveCandidates({} as never, 'agency', 'en', true, { keyword: async () => [] });
+    expect(r).toEqual({ ids: [], semantic: false });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('rich mode with the switch off degrades quietly to semantic:false', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await resolveCandidates({} as never, 'agency', 'en', true, { keyword: async () => ['1'] }, 'rich');
+    expect(r).toEqual({ ids: [], semantic: false });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

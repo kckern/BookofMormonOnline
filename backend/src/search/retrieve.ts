@@ -2,6 +2,7 @@ import type { SearchContentArgs, SearchHit, ContentType } from './types.js';
 import { embedOne } from './embed.js';
 import { getQdrant, COLLECTION } from './qdrant.js';
 import { textToSparse } from './sparse.js';
+import { TtlCache } from './guard.js';
 
 /** Build a Qdrant payload filter from the args, or undefined when no filters apply. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,10 +27,22 @@ export interface QueryVectors {
   sparse: { indices: number[]; values: number[] };
 }
 
+// A zero-hit search embeds its query for the verse tier and again for the group tier,
+// and scanners repeat misses; remember each query's vector for a few minutes.
+const queryEmbedCache = new TtlCache<number[]>(10 * 60 * 1000, 500);
+async function cachedEmbedOne(query: string): Promise<number[]> {
+  const key = query.trim().toLowerCase();
+  const hit = queryEmbedCache.get(key);
+  if (hit) return hit;
+  const vec = await embedOne(query);
+  queryEmbedCache.set(key, vec);
+  return vec;
+}
+
 /** Build dense+sparse vectors for a query (embeds dense once). Injectable embedder for tests. */
 export async function searchVectors(
   query: string,
-  embedder: (q: string) => Promise<number[]> = embedOne,
+  embedder: (q: string) => Promise<number[]> = cachedEmbedOne,
 ): Promise<QueryVectors> {
   const dense = await embedder(query);
   return { dense, sparse: queryToSparse(query) };

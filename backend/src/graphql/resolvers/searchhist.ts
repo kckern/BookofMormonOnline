@@ -4,6 +4,7 @@ import type { AppContext } from '../context.js';
 import { searchQuery, historyQuery } from '../../data/loaders/searchhist.js';
 import type { SearchResultRow, HistoryRow } from '../../data/loaders/searchhist.js';
 import { searchGroups, wantsGroups } from '../../search/grouped.js';
+import { guardSemantic } from '../../search/guard.js';
 import { highlightText } from '../../search/highlight.js';
 
 /** getSlugTip: incoming slug args may be paths — take the last segment. */
@@ -124,9 +125,10 @@ async function searchAllResolver(
   const { verses, semantic, verseTotal } = await searchQuery(db, query, lang, { mode });
 
   // Rich mode always fetches supplement groups; keyword mode only on the semantic fallback.
+  const noGroups = { person: [], place: [], matter: [], commentary: [], narration: [], page: [], event: [] };
   const groups = wantsGroups(mode, semantic)
-    ? await searchGroups(query, lang)
-    : { person: [], place: [], matter: [], commentary: [], narration: [], page: [], event: [] };
+    ? await guardSemantic('groups', () => searchGroups(query, lang), { timeoutMs: 4000 }).catch(() => noGroups)
+    : noGroups;
 
   return {
     verses,
@@ -145,9 +147,16 @@ async function searchAllResolver(
 // Merge searchAll into Query without widening the overall Resolvers type.
 (baseResolvers.Query as Record<string, unknown>).searchAll = searchAllResolver;
 
+// highlight() embeds every clause window of caller-supplied text, so bound what it accepts.
+export const HIGHLIGHT_MAX_TEXT = 1500;
+export const HIGHLIGHT_MAX_QUERY = 200;
+
 async function highlightResolver(_root: unknown, args: { query: string; text: string }): Promise<unknown> {
+  const query = args.query ?? '';
+  const text = args.text ?? '';
+  if (query.length > HIGHLIGHT_MAX_QUERY || text.length > HIGHLIGHT_MAX_TEXT) return null;
   try {
-    return await highlightText(args.query ?? '', args.text ?? '');
+    return await guardSemantic('highlight', () => highlightText(query, text), { timeoutMs: 4000, units: 3 });
   } catch {
     return null;
   }

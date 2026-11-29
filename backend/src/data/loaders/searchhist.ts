@@ -4,6 +4,7 @@ import type { DB } from '../../../codegen/db.js';
 import type { Loaders } from '../loaders.js';
 import { generateReference } from 'scripture-guide';
 import { searchContent } from '../../search/retrieve.js';
+import { guardSemantic, SemanticDisabledError } from '../../search/guard.js';
 import { hitsToRankedVerseIds } from '../../search/points.js';
 
 export interface SearchResultRow {
@@ -156,7 +157,7 @@ export async function resolveCandidates(
     deps.semantic ??
     (async (q: string) => {
       const searchLang = isEnglish ? 'en' : lang;
-      const hits = await searchContent({ query: q, types: ['verse'], lang: searchLang });
+      const hits = await guardSemantic('verses', () => searchContent({ query: q, types: ['verse'], lang: searchLang }), { timeoutMs: 3500 });
       return hitsToRankedVerseIds(hits);
     });
 
@@ -168,7 +169,7 @@ export async function resolveCandidates(
       return { ids, semantic: true };
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.warn('[search] rich retrieval failed:', err instanceof Error ? err.message : err);
+      if (!(err instanceof SemanticDisabledError)) console.warn('[search] rich retrieval failed:', err instanceof Error ? err.message : err);
       return { ids: [], semantic: false };
     }
   }
@@ -181,7 +182,7 @@ export async function resolveCandidates(
     if (ids.length) return { ids, semantic: true };
   } catch (err) {
     // eslint-disable-next-line no-console
-    console.warn('[search] semantic fallback failed:', err instanceof Error ? err.message : err);
+    if (!(err instanceof SemanticDisabledError)) console.warn('[search] semantic fallback failed:', err instanceof Error ? err.message : err);
   }
   return { ids: [], semantic: false };
 }

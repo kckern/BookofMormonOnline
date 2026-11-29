@@ -60,6 +60,9 @@
     "passageNotes": {
       "rollout": 0
     },
+    "topicalSearch": {
+      "rollout": 0
+    },
     "mapStoryTile": {
       "rollout": 25
     }

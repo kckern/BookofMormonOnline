@@ -6,6 +6,12 @@ export function parseMode(search) {
   return new URLSearchParams(search || "").get("mode") === "rich" ? "rich" : "keyword";
 }
 
+// The mode actually used: rich only when topical search is switched on, so a stale
+// ?mode=rich link cannot reach a backend that has nothing vector-backed behind it.
+export function effectiveMode(search, topicalEnabled) {
+  return topicalEnabled ? parseMode(search) : "keyword";
+}
+
 export function buildSearchPath(slug, mode) {
   return `/search/${slug}${mode === "rich" ? "?mode=rich" : ""}`;
 }

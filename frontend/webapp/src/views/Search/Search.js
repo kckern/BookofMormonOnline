@@ -4,9 +4,9 @@ import Parser from "html-react-parser";
 import Loader from "../_Common/Loader";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
-import { parseMode, buildSearchPath, shouldOfferRich, isRichDegraded, VERSE_CAP } from "./searchMode";
+import { effectiveMode, buildSearchPath, shouldOfferRich, isRichDegraded, VERSE_CAP } from "./searchMode";
 import { label } from "src/models/Utils";
-import { HIDE_MATTERS_NAV } from "src/models/featureFlags";
+import { HIDE_MATTERS_NAV, HIDE_TOPICAL_SEARCH } from "src/models/featureFlags";
 import { getSearchSlug, getSearchValue } from "src/models/searchSlug";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import { toast } from "react-toastify";
@@ -21,7 +21,7 @@ function SearchComponent() {
   const navigate = useNavigate();
   const match = { params: useLegacyParams(), url: useLocation().pathname };
   const location = useLocation();
-  const mode = parseMode(location.search);
+  const mode = effectiveMode(location.search, !HIDE_TOPICAL_SEARCH);
   useEffect(() => { document.title = label("menu_search") + " | " + label("home_title"); }, [])
   const
     [keyword, setKeyWord] = useState(getSearchValue(match.params?.value)),
@@ -69,7 +69,8 @@ function SearchComponent() {
     }}>{label("search")}</button>
   </div>
 
-  const toggle = (
+  // Hidden until the semantic backend is on (flag topicalSearch): it would only ever fail.
+  const toggle = HIDE_TOPICAL_SEARCH ? null : (
     <div className="search-mode-toggle">
       <button
         className={mode === "keyword" ? "active" : ""}
@@ -111,7 +112,7 @@ function SearchComponent() {
 
         setContent(<div><h3 className="title lg-4 text-center">{label("x_search_results_for_y", [count,<span>{keyword}</span>])}</h3>
           {toggle}
-          {shouldOfferRich(mode, semantic, verseTotal) && (
+          {!HIDE_TOPICAL_SEARCH && shouldOfferRich(mode, semantic, verseTotal) && (
             <div className="search-rich-banner">
               {/* i18n TODO: seed `search_many_results` with a $1 placeholder, then route through label() */}
               {`${verseTotal} matches — showing the first ${VERSE_CAP}.`}{" "}
