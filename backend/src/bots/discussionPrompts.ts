@@ -18,6 +18,15 @@ const DEFAULT_NO_META_LEAK =
   'Never mention retrieval, tools, a corpus, sources, whether sources were "available"/"returned", ' +
   'or that you are reasoning "from persona/profile" — just make the argument in character.';
 
+/**
+ * Fixed rule, deliberately NOT overridable by a stored prompt bundle: the rights gate
+ * (mastra/rag.ts hasUnverifiedQuotation) rejects any quoted span of six or more words,
+ * so a model that quotes scripture at length wastes a paid generation and posts nothing.
+ */
+export const NO_LONG_QUOTES =
+  'Never put more than five consecutive words inside quotation marks: paraphrase the text and cite its reference ' +
+  'instead. Write the HIGHLIGHT line without quotation marks.';
+
 function parse(raw: unknown): Partial<DiscussionPromptBundle> | null {
   if (!raw) return null;
   if (typeof raw === 'object') return raw as Partial<DiscussionPromptBundle>;
@@ -40,6 +49,7 @@ export function openerPrompts(raw: unknown, blockText: string): string[] {
       `Do not choose a phrase supporting only a peripheral sentence.\n"${blockText}"`;
   return [
     bundle.noMetaLeak ?? DEFAULT_NO_META_LEAK,
+    NO_LONG_QUOTES,
     bundle.openerLength ?? OPENER_LENGTH_INSTRUCTION,
     highlight,
     bundle.openerTask ?? 'Make one clear, text-centered opening argument about this selected block.',
@@ -76,6 +86,7 @@ export function turnPrompts(raw: unknown, move: DiscussionMove | null, shape: Re
     : replyLengthInstruction(shape);
   return [
     bundle.noMetaLeak ?? DEFAULT_NO_META_LEAK,
+    NO_LONG_QUOTES,
     move ? (bundle.moves?.[move] ?? moveInstruction(move)) : '',
     length,
     shape.wantsLink && configuredLength
