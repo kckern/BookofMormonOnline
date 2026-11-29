@@ -23,6 +23,17 @@
 > is still open and destructive: first stop the legacy writes (messages.ts) and move the clients to send
 > `references`, soak, then drop. 550 posts keep a `legacy_text` fallback (slug + ordinal) for references that
 > could not be lifted to a verse id.
+>
+> **Soak STARTED 2026-11-29 (KC: "start the soak").** Check: `cd backend && npx tsx scripts/verify-content-refs-parity.ts`
+> (read-only; `--since=<date>` defaults to 2026-11-29; `--all` checks history). Baseline 2026-11-29 over all
+> history: 5,212 live posts, 2,715 legacy-shaped, **0 missing `content_refs`, 0 mismatches**. Pass = still 0/0
+> for every legacy-shaped post created since the soak start. Soak window: until **2026-12-13** (14 days).
+> Caveat: human activity is near zero (the live channel's last human post was 2026-09-07), so the soak may see
+> few or no human posts; the write path is also pinned by 12 real-DB tests, so low traffic is acceptable, but
+> do not drop columns if the window saw legacy-shaped posts that failed the check.
+> After a clean soak, in order: (1) stop writing `link_*` and `messenger_highlights` in `messages.ts` and
+> deploy; (2) one more week; (3) back up the three columns and the highlights table, then `ALTER TABLE` drop
+> them with the admin login through the tunnel (reversible from the backup). Each step needs KC's go.
 
 ## Phasing (each phase = working, testable software; execute + review in order)
 
