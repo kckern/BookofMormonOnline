@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { isMobile } from "src/models/Utils";
-import { isMessengerEnabled } from "src/models/featureFlags";
+import { isMessengerEnabled, SHOW_COMMUNITY_FEED } from "src/models/featureFlags";
 import HomeTabs, { activeTabFor } from "./HomeTabs";
 import Sampler from "./Sampler";
 import Community from "./Community";
@@ -74,7 +74,7 @@ export default function Home() {
     // `--tabs` modifier (desktop only) lets the stylesheet own the fixed-header
     // clearance + tab-bar offset without affecting the mobile layout.
     <div className={shellClass}>
-      {!mobile && !unlistedBeta && <HomeTabs />}
+      {!mobile && (!unlistedBeta || SHOW_COMMUNITY_FEED) && <HomeTabs />}
       <Routes>
         <Route path="profile/:userId" element={<PublicBotProfile />} />
         <Route path="user/:value?" element={<User />} />

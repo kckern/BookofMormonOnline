@@ -4,6 +4,7 @@ import { label } from "src/models/Utils";
 import { clampWords } from "./textUtils";
 import TileDeepLink from "./_ds/TileDeepLink";
 import labelOr, { inlineCase } from "./_ds/labelOr";
+import { feedBase, isMessengerNavigationEnabled } from "src/models/featureFlags";
 
 // Two groups is the honest maximum beside a quote; the rest fold into the
 // visible "+N more groups" row.
@@ -81,11 +82,11 @@ export default function CommunityTile({ data }) {
   return (
     <div className="samplerTileInner communityTile">
       <h3 className="tileHeading">
-        <Link to="/home/community">{labelOr("community", "Community")}</Link>
+        <Link to={feedBase()}>{labelOr("community", "Community")}</Link>
       </h3>
 
       {hero ? (
-        <Link to={`/home/community/${hero.channel}/${hero.id}`} className="communityMessage communityQuote">
+        <Link to={`${feedBase()}/${hero.channel}/${hero.id}`} className="communityMessage communityQuote">
           <span className="communityMsgText">{quoteText(hero)}</span>
           <span className="communityQuoteBy">
             <Avatar src={hero.user?.picture} size={24} />
@@ -110,7 +111,7 @@ export default function CommunityTile({ data }) {
             const memberText = `${members.length} ${inlineCase(labelOr(one ? "member" : "members", one ? "member" : "members"))}`;
             return (
               <li key={g.url}>
-                <Link to={`/home/community/${g.url}`} className="communityGroupCard">
+                <Link to={`${feedBase()}/${g.url}`} className="communityGroupCard">
                   <Avatar className="communityGroupAvatar" src={g.picture} size={40} />
                   <span className="communityGroupBody">
                     <span className="communityGroupName">{g.name}</span>
@@ -137,14 +138,16 @@ export default function CommunityTile({ data }) {
           })}
           {hiddenCount > 0 ? (
             <li>
-              <Link to="/home/community" className="communityMoreCard">
+              <Link to={feedBase()} className="communityMoreCard">
                 {labelOr("community_more_groups", "+$1 more groups", [hiddenCount])}
               </Link>
             </li>
           ) : null}
         </ul>
       ) : (
-        <Link to="/home/community" className="communityInvite">{labelOr("start_group", "Start a study group")}</Link>
+        isMessengerNavigationEnabled()
+          ? <Link to={feedBase()} className="communityInvite">{labelOr("start_group", "Start a study group")}</Link>
+          : null
       )}
 
       {!hero && reading.length ? (
@@ -175,7 +178,7 @@ export default function CommunityTile({ data }) {
           </span>
         </div>
       ) : null}
-      <TileDeepLink to="/home/community" always verb="viewAll" />
+      <TileDeepLink to={feedBase()} always verb="viewAll" />
     </div>
   );
 }

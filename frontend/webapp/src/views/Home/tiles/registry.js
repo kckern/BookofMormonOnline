@@ -24,7 +24,7 @@ import MattersNarrativeTile from "./MattersNarrativeTile";
 import MattersMaterialTile from "./MattersMaterialTile";
 import MattersConceptTile from "./MattersConceptTile";
 import MatterProfileTile, { hasProfileMatter } from "./MatterProfileTile";
-import { HIDE_PASSAGE_NOTES, HIDE_MAP_STORY_TILE, isMessengerEnabled } from "src/models/featureFlags";
+import { HIDE_PASSAGE_NOTES, HIDE_MAP_STORY_TILE, SHOW_COMMUNITY_FEED, isMessengerEnabled } from "src/models/featureFlags";
 
 /**
  * Sampler tile registry. Adding a tile type:
@@ -51,8 +51,8 @@ export const tileRegistry = [
   // tells the Sampler to hold the slot with a skeleton so the arrival never
   // re-flows the grid. Messenger off on this host → /home/community redirects
   // to Home, so neither ready nor pending (no tile at all).
-  { key: "community",   component: CommunityTile,   span: "tile-community",   isReady: (p) => isMessengerEnabled() && !!p?.community,
-    pending: (p) => isMessengerEnabled() && !!p && p.community === undefined },
+  { key: "community",   component: CommunityTile,   span: "tile-community",   isReady: (p) => (isMessengerEnabled() || SHOW_COMMUNITY_FEED) && !!p?.community,
+    pending: (p) => (isMessengerEnabled() || SHOW_COMMUNITY_FEED) && !!p && p.community === undefined },
   { key: "people",      component: PeopleTile,      span: "tile-people",      isReady: (p) => p?.people?.length > 0 },
   { key: "text",        component: TextTile,        span: "tile-text",        isReady: (p) => !!p?.text },
   { key: "commentary",  component: CommentaryTile,  span: "tile-commentary",  isReady: (p) => !!p?.commentary },

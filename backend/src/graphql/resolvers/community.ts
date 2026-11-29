@@ -539,8 +539,12 @@ async function getFeaturedChannels(ctx: AppContext, lang: string | null, limit =
   return channels.filter((channel) => !hidden.has(channel.channel_url));
 }
 
-/** Only explicit, enabled, unlisted channels are exposed by /home/feed. */
-async function getUnlistedChannels(
+/**
+ * Curated public feed (the `unlisted: true` homefeed arg; /home/feed): channels with an explicit,
+ * enabled policy row that anyone may read. `listed` is a discovery knob for the featured list and
+ * must not gate the feed, or listing a channel would empty it.
+ */
+async function getCuratedFeedChannels(
   ctx: AppContext,
   viewerUserId: string | null,
   lang: string | null,
@@ -550,8 +554,7 @@ async function getUnlistedChannels(
     .innerJoin('messenger_channels as channel', 'channel.channel_url', 'policy.channel_url')
     .select('policy.channel_url')
     .where('policy.enabled', '=', 1)
-    .where('policy.listed', '=', 0)
-    .where('policy.visibility', '=', 'unlisted')
+    .where('policy.visibility', 'in', ['public', 'unlisted'])
     .where('channel.lang', '=', effectiveLang)
     .execute();
   const channels = await Promise.all(rows.map(async ({ channel_url }) => {
@@ -801,7 +804,7 @@ export const communityResolvers: Resolvers = {
           const access = await getChannelAccess(ctx.db, channelUrl, myUserId);
           if (!access.canRead) return asGql({ groups: [], feed: [] });
           if (args.unlisted === true && (
-            !access.explicit || !access.enabled || access.listed || access.visibility !== 'unlisted'
+            !access.explicit || !access.enabled || (access.visibility !== 'public' && access.visibility !== 'unlisted')
           )) return asGql({ groups: [], feed: [] });
           const visibleChannel = projectChannelForViewer(channel, access);
 
@@ -834,7 +837,7 @@ export const communityResolvers: Resolvers = {
 
         // Multi-channel mode: featured + user's own channels
         const featuredChannels = args.unlisted === true
-          ? await getUnlistedChannels(ctx, myUserId, lang)
+          ? await getCuratedFeedChannels(ctx, myUserId, lang)
           : await getFeaturedChannels(ctx, lang);
         const featuredUrls = new Set(featuredChannels.map((c) => c.channel_url));
 

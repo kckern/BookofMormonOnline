@@ -1440,3 +1440,8 @@ span.groupName,
     margin-top: 1rem;
     margin-bottom: 1rem;
 }
+
+/* Feed states: loading spinner and the quiet-day card. Neutral gray, no accent. */
+.homeFeedLoading { display: flex; justify-content: center; padding: 48px 0; }
+.homeFeedEmpty { padding: 32px 20px; text-align: center; color: #666; font-size: 1rem; border: 1px solid rgba(0,0,0,.12); border-radius: 8px; margin: 16px 0; }
+@media (prefers-color-scheme: dark) { .homeFeedEmpty { color: #aaa; border-color: rgba(255,255,255,.18); } }

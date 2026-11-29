@@ -12,7 +12,7 @@ vi.mock("../HomeTabs", () => ({
   activeTabFor: (p) =>
     /^\/home\/user/.test(p) ? "user" : /^\/home\/community/.test(p) ? "community" : "explore",
 }));
-vi.mock("src/models/featureFlags", () => ({ isMessengerEnabled: vi.fn(() => true) }));
+vi.mock("src/models/featureFlags", () => ({ isMessengerEnabled: vi.fn(() => true), SHOW_COMMUNITY_FEED: false }));
 vi.mock("src/models/Utils", () => ({ isMobile: vi.fn(() => false), label: (k) => k }));
 
 import { isMessengerEnabled } from "src/models/featureFlags";

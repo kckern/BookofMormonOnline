@@ -22,6 +22,7 @@ import faceload from "src/views/_Common/svg/loadbar.svg";
 import { breakCache, timeAgoString, tokenImage, determineLanguage } from "src/models/Utils";
 
 import { label, ParseMessage } from "src/models/Utils";
+import labelOr from "./tiles/_ds/labelOr";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI.js";
 import { analytics, GOALS } from "../../models/analytics/index.js";
 import { prepareQuery } from "../_Common/Study/StudyChat.js";
@@ -76,6 +77,7 @@ export function HomeFeed({
   const [homeItems, setHomeItems] = useState([]);
   const [homeGroups, setHomeGroups] = useState([]);
   const [loader, setLoader] = useState(null);
+  const [loaded, setLoaded] = useState(false);
   const [linkedContent, setLinkedContent] = useState({});
   // Incremental reveal: build the DOM a page at a time instead of mounting all
   // ~200+ feed cards up-front. Each card still lazy-loads its own comments via
@@ -113,6 +115,7 @@ export function HomeFeed({
     const load = async () => {
       let token = appController.states.user.token;
       setLoader(null);
+      setLoaded(false);
       let r = await BoMOnlineAPI(
         { homefeed: { token, channel: activeGroup, message: messageId, unlisted: unlistedBeta } },
         { useCache: false },
@@ -126,6 +129,7 @@ export function HomeFeed({
       setHomeGroups(r.homefeed[0]?.groups || []);
       setVisibleCount(FEED_PAGE_SIZE);
       setLoader(null);
+      setLoaded(true);
 
       const tx = document.getElementsByTagName("textarea");
       for (let i = 0; i < tx.length; i++) {
@@ -205,6 +209,12 @@ export function HomeFeed({
         color={"#000"}
         html
       />
+      {!loaded && <div className="homeFeedLoading"><img src={faceload} alt="" className="feedLoadMoreSpinner" /></div>}
+      {loaded && !homeItems.length && (
+        <div className="homeFeedEmpty" role="status">
+          {labelOr("feed_empty", "No discussions yet. The Reformers post every morning.")}
+        </div>
+      )}
       {items}
       {hasMore && <FeedLoadMore key={visibleCount} onReveal={revealMore} />}
     </>

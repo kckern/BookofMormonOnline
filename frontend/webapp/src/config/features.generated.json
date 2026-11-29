@@ -63,6 +63,9 @@
     "topicalSearch": {
       "rollout": 100
     },
+    "communityFeed": {
+      "rollout": 100
+    },
     "mapStoryTile": {
       "rollout": 25
     }

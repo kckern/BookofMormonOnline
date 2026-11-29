@@ -3,7 +3,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-vi.mock("src/models/featureFlags", () => ({ isMessengerEnabled: vi.fn(() => true) }));
+vi.mock("src/models/featureFlags", () => ({ isMessengerEnabled: vi.fn(() => true), SHOW_COMMUNITY_FEED: false }));
 vi.mock("src/models/Utils", () => ({ label: (k) => k }));
 
 import { isMessengerEnabled } from "src/models/featureFlags";
@@ -28,6 +28,16 @@ describe("HomeTabs", () => {
     expect(screen.queryByText("menu_community")).not.toBeInTheDocument();
     expect(screen.getByText("Discover")).toBeInTheDocument();
     expect(screen.getByText("user")).toBeInTheDocument();
+  });
+
+  test("with the community feed flag on and messenger off, links Discussions to /home/feed", async () => {
+    vi.resetModules();
+    vi.doMock("src/models/featureFlags", () => ({ isMessengerEnabled: () => false, SHOW_COMMUNITY_FEED: true }));
+    const { default: Tabs } = await import("../HomeTabs");
+    const { MemoryRouter } = await import("react-router-dom");
+    render(<MemoryRouter initialEntries={["/home"]}><Tabs /></MemoryRouter>);
+    expect(screen.getByText("Discussions").closest("a")).toHaveAttribute("href", "/home/feed");
+    vi.doUnmock("src/models/featureFlags");
   });
 
   test("marks the active tab from the URL", () => {

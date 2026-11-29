@@ -1,7 +1,8 @@
 
 import { Link, useLocation } from "react-router-dom";
 import { label } from "src/models/Utils";
-import { isMessengerEnabled } from "src/models/featureFlags";
+import { isMessengerEnabled, SHOW_COMMUNITY_FEED } from "src/models/featureFlags";
+import labelOr from "./tiles/_ds/labelOr";
 import { discoverLabel } from "../_Common/discoverLabel";
 import "./HomeTabs.css";
 
@@ -24,7 +25,11 @@ export default function HomeTabs() {
 
   const tabs = [
     { key: "explore", to: "/home", text: exploreLabel() },
-    ...(useMessenger ? [{ key: "community", to: "/home/community", text: label("menu_community") }] : []),
+    ...(useMessenger
+      ? [{ key: "community", to: "/home/community", text: label("menu_community") }]
+      : SHOW_COMMUNITY_FEED
+        ? [{ key: "community", to: "/home/feed", text: labelOr("discussions", "Discussions") }]
+        : []),
     { key: "user", to: "/home/user", text: label("user") },
   ];
 

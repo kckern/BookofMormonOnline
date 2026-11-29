@@ -185,6 +185,18 @@ describe('homefeed (unlisted discovery)', () => {
     }
   });
 
+  it('includes an enabled public channel even when it is also listed for discovery', async () => {
+    const listed = await db.selectFrom('messenger_channel_policy as policy')
+      .innerJoin('messenger_channels as channel', 'channel.channel_url', 'policy.channel_url')
+      .select('policy.channel_url').where('channel.lang', '=', 'en')
+      .where('policy.visibility', '=', 'public').where('policy.listed', '=', 1).where('policy.enabled', '=', 1)
+      .executeTakeFirst();
+    expect(listed).toBeTruthy();
+    const data = await execForLang('en', `query { homefeed(unlisted: true) { groups { url } } }`);
+    const groups = (data['homefeed'] as { groups: Array<{ url: string }> }).groups;
+    expect(groups.map((group) => group.url)).toContain(listed!.channel_url);
+  });
+
   it('does not apply discovery language filtering to an explicit channel URL', async () => {
     const french = await db.selectFrom('messenger_channels as channel')
       .innerJoin('messenger_channel_policy as policy', 'policy.channel_url', 'channel.channel_url')

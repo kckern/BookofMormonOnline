@@ -90,6 +90,9 @@ export const HIDE_HOME_NAV      = false; // Discover is always in the nav (2026-
 export const HIDE_MATTERS_NAV   = !isEnabled('matters');
 export const HIDE_HISTORY_NAV   = !isEnabled('history');
 export const HIDE_PASSAGE_NOTES = !isEnabled('passageNotes');
+export const SHOW_COMMUNITY_FEED = isEnabled('communityFeed');
+/** Where the community surface lives: /home/community where the messenger is on, else the public feed. */
+export const feedBase = () => (isMessengerNavigationEnabled() ? '/home/community' : '/home/feed');
 export const HIDE_TOPICAL_SEARCH = !isEnabled('topicalSearch');
 export const HIDE_MAP_STORY_TILE = !isEnabled('mapStoryTile');
 export const HIDE_THEOLOGY      = !isEnabled('theology');
