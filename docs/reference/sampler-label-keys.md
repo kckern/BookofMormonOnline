@@ -40,11 +40,11 @@ table. Until they do, those strings render as their raw key.
 | `people` | (existing) | exists |
 | `places` | (existing) | exists |
 | `sign_in` | (existing) | exists |
-| `community` | Community | verify |
+| `community` | Discussions | renamed 2026-11-29 |
 | `latest_activity` | Latest Activity | new |
 | `members` | Members | new |
 | `menu_home` | (existing) | exists |
-| `menu_community` | Community | new |
+| `menu_community` | Discussions | renamed 2026-11-29 |
 | `mapstory_play` | Play journey | new |
 | `mapstory_pause` | Pause journey | new |
 | `mapstory_summary` | Story summary | new |

@@ -26,9 +26,9 @@ export default function HomeTabs() {
   const tabs = [
     { key: "explore", to: "/home", text: exploreLabel() },
     ...(useMessenger
-      ? [{ key: "community", to: "/home/community", text: label("menu_community") }]
+      ? [{ key: "community", to: "/home/community", text: labelOr("menu_community", "Discussions") }]
       : SHOW_COMMUNITY_FEED
-        ? [{ key: "community", to: "/home/feed", text: labelOr("discussions", "Discussions") }]
+        ? [{ key: "community", to: "/home/feed", text: labelOr("menu_community", "Discussions") }]
         : []),
     { key: "user", to: "/home/user", text: label("user") },
   ];

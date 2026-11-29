@@ -18,14 +18,14 @@ describe("HomeTabs", () => {
   test("shows all three tabs when messenger on", () => {
     renderAt("/home");
     expect(screen.getByText("Discover")).toBeInTheDocument();
-    expect(screen.getByText("menu_community")).toBeInTheDocument();
+    expect(screen.getByText("Discussions")).toBeInTheDocument();
     expect(screen.getByText("user")).toBeInTheDocument();
   });
 
   test("hides Community tab when messenger off", () => {
     isMessengerEnabled.mockReturnValue(false);
     renderAt("/home");
-    expect(screen.queryByText("menu_community")).not.toBeInTheDocument();
+    expect(screen.queryByText("Discussions")).not.toBeInTheDocument();
     expect(screen.getByText("Discover")).toBeInTheDocument();
     expect(screen.getByText("user")).toBeInTheDocument();
   });
@@ -42,7 +42,7 @@ describe("HomeTabs", () => {
 
   test("marks the active tab from the URL", () => {
     renderAt("/home/community");
-    expect(screen.getByText("menu_community").closest("a")).toHaveClass("active");
+    expect(screen.getByText("Discussions").closest("a")).toHaveClass("active");
     expect(screen.getByText("Discover").closest("a")).not.toHaveClass("active");
   });
 

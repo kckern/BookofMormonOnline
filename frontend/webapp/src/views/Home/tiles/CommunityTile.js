@@ -82,7 +82,7 @@ export default function CommunityTile({ data }) {
   return (
     <div className="samplerTileInner communityTile">
       <h3 className="tileHeading">
-        <Link to={feedBase()}>{labelOr("community", "Community")}</Link>
+        <Link to={feedBase()}>{labelOr("community", "Discussions")}</Link>
       </h3>
 
       {hero ? (

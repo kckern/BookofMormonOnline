@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import CommunityBack from "./CommunityBack";
+import labelOr from "./tiles/_ds/labelOr";
 import { useLegacyParams } from "src/models/routeParams";
 import moment from "moment";
 
@@ -89,7 +90,7 @@ function Community({ unlistedBeta = false }) {
     setActiveMessage(urlFeedMessage);
   }, [params]);
 
-  useEffect(() => { document.title = label("community"); }, []);
+  useEffect(() => { document.title = labelOr("community", "Discussions"); }, []);
   const backProps = { channel: activeGroup, message: activeMessage, base: unlistedBeta ? "/home/feed" : "/home/community" };
 
   return false ? null : (

@@ -13,7 +13,7 @@ const labels = {
   places: 'Places',
   contents: 'Contents',
   latest_activity: 'Latest Activity',
-  menu_community: 'Community',
+  menu_community: 'Discussions',
   // legacy value was "Community" from when /home WAS the community view; the
   // sampler now owns /home, so the nav entry must say Home again.
   menu_home: 'Home',
