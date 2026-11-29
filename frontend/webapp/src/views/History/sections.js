@@ -7,7 +7,6 @@ import receptionIcon from "src/views/_Common/svg/history.svg";
 import witnessIcon from "src/views/People/svg/group.svg";
 import translationIcon from "src/views/_Common/svg/book.svg";
 import josephIcon from "src/views/People/svg/prophet.svg";
-import newYorkIcon from "src/views/_Common/svg/map-pin.svg";
 
 const person = (slug) => `${assetUrl}/history/witnesses/people/${slug}.jpg`;
 
@@ -89,16 +88,6 @@ export const HISTORY_SECTIONS = [
     hero: { type: "placeholder", icon: josephIcon },
     archive: "1820s-ny-pa",
     flag: "history1820s", // dark until the archive has rows (config/features.yml flags)
-  },
-  {
-    key: "josephNewYork",
-    title: "Joseph Smith in New York",
-    path: "/history/joseph-smith-new-york",
-    icon: newYorkIcon,
-    blurb: "The prophet's early years and the coming forth of the record in New York.",
-    unit: "documents",
-    status: "placeholder",
-    hero: { type: "placeholder", icon: newYorkIcon },
   },
 ];
 

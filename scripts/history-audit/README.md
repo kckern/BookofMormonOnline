@@ -1,6 +1,6 @@
 # History layout checks
 
-`node scripts/history-audit/layout-check.mjs [http://localhost:8201] [--max-cls=0.1]`
+`node scripts/history-audit/layout-check.mjs [http://localhost:8201] [--max-cls=0.1] [--shots=DIR]`  (--shots saves a screenshot per page/viewport for eyeball or external diffing)
 
 Opens every History page at desktop and phone widths, fails on layout shift above the
 threshold, horizontal scroll, or a card grid whose column count doesn't follow its item

@@ -93,3 +93,22 @@ describe("HistorySourceCard", () => {
     expect(container.querySelector(".money_quote_speaker-prefix")).toBeNull();
   });
 });
+
+describe("firsthand badge on a subject page", () => {
+  const doc = (speaker) => ({
+    slug: "s", date: "1853", document: "D", citation: "c", teaser: "<p>t</p>",
+    money_quote: "q", quote_speaker: speaker, quote_is_witness_voice: true,
+  });
+  test("wears 'In his own words' only when the speaker is the page's subject", () => {
+    const { container: a } = render(<HistorySourceCard doc={doc("Joseph Smith")} subject="Joseph Smith" onOpen={vi.fn()} />);
+    expect(a.querySelector(".firsthand-badge")).toBeInTheDocument();
+    const { container: b } = render(<HistorySourceCard doc={doc("Lucy Mack Smith")} subject="Joseph Smith" onOpen={vi.fn()} />);
+    expect(b.querySelector(".firsthand-badge")).toBeNull();
+    // still attributed to her as a firsthand voice
+    expect(b.querySelector(".money_quote_speaker")).toHaveTextContent("Lucy Mack Smith");
+  });
+  test("without a subject the badge behaves as before", () => {
+    const { container } = render(<HistorySourceCard doc={doc("Anyone")} onOpen={vi.fn()} />);
+    expect(container.querySelector(".firsthand-badge")).toBeInTheDocument();
+  });
+});

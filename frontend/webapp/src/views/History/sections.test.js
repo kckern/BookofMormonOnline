@@ -8,7 +8,6 @@ test("registry sections are in hub display order", () => {
     "reception",
     "lostPages",
     "nyPa1820s",
-    "josephNewYork",
   ]);
 });
 
@@ -19,10 +18,9 @@ test("lostPages is a live thumbnail-hero archive", () => {
   expect(s.hero).toEqual({ type: "placeholder", icon: expect.anything() });
 });
 
-test("josephNewYork is a placeholder section", () => {
-  const s = getSection("josephNewYork");
-  expect(s.status).toBe("placeholder");
-  expect(s.hero.type).toBe("placeholder");
+test("the overlapping josephNewYork placeholder is gone (KC, 2026-11-29)", () => {
+  expect(getSection("josephNewYork")).toBeFalsy();
+  expect(HISTORY_SECTIONS.some((s) => s.path === "/history/joseph-smith-new-york")).toBe(false);
 });
 
 test("every section has the required display + hero fields", () => {

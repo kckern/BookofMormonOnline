@@ -19,6 +19,7 @@ const PAGES = [
   ["/history/1820s-ny-pa", ".hx-empty"],
 ];
 const VIEWPORTS = [["desktop", { width: 1440, height: 900 }, false], ["phone", { width: 390, height: 844 }, true]];
+const SHOTS = (process.argv.find((a) => a.startsWith("--shots=")) || "").split("=")[1] || "";
 const failures = [];
 const b = await chromium.launch();
 for (const [path, ready] of PAGES) {
@@ -32,6 +33,7 @@ for (const [path, ready] of PAGES) {
     await p.goto(base + path, { waitUntil: "commit" });
     await p.waitForSelector(ready, { timeout: 60000 });
     await p.waitForTimeout(4000);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/${vn}-${path.replace(/\W+/g, "_")}.png`, fullPage: false });
     const r = await p.evaluate(() => ({
       cls: window.__cls,
       hScroll: document.documentElement.scrollWidth - innerWidth,

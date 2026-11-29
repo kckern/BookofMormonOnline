@@ -157,6 +157,7 @@ export default function JosephSmith() {
                   <HistorySourceCard
                     key={doc.slug}
                     doc={attributeReporter(doc)}
+                    subject="Joseph Smith"
                     variant="witness"
                     displayDate={displayDate}
                     onOpen={openSource}

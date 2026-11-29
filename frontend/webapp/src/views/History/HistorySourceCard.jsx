@@ -58,11 +58,15 @@ export function ReliabilityFacets({ doc, part = "all" }) {
 // the reception main view. variant="reception" additionally shows the source
 // (header) and document title (support); variant="witness" is the original
 // witness card, unchanged. onOpen(doc) fires on click (both open a popup).
-export default function HistorySourceCard({ doc, variant = "reception", displayDate, onOpen }) {
+export default function HistorySourceCard({ doc, variant = "reception", displayDate, onOpen, subject }) {
   if (!doc) return null;
   const isReception = variant === "reception";
   const dateText = displayDate ? displayDate(doc.date) : (doc.date || "");
   const firsthand = !!doc.quote_is_witness_voice;
+  // "In his own words" is only true when the speaker IS the page's subject. On a
+  // subject page (e.g. Joseph Smith) a contemporary reporter's firsthand account
+  // (Lucy Mack Smith) is attributed to her but must not wear the subject's badge.
+  const ownWords = firsthand && (!subject || new RegExp(subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(doc.quote_speaker || ""));
   // Attribution shown outside the quote itself, for a card with no money quote to
   // attribute (or a quote that already names a different reporter in its own
   // footer) — a bare quote_speaker there would otherwise be the only place a
@@ -91,7 +95,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
 
       {doc.teaser && <div className="historyTeaserText">{Parser(doc.teaser)}</div>}
 
-      {firsthand && <Chip kind="firsthand" className="firsthand-badge">In his own words</Chip>}
+      {ownWords && <Chip kind="firsthand" className="firsthand-badge">In his own words</Chip>}
 
       <div className="historySupport">
         {doc.id && (

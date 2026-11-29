@@ -363,7 +363,7 @@ Carried from the 11-28 plan (its §6 list of seven stands); new ones raised by t
 
 ## 7. Implementation status (2026-11-29)
 
-Decided by KC 2026-11-29: keep the heatmap (no LifeStrip). Remaining decisions were adopted at the spec's recommended defaults and stand unless KC objects (they are cheap to reverse): Identicon removed; token scope `.hx`; person-page sort unchanged; Reception year URL stays canonical (`/history/reception/:year`, rendered by `FilterBar required`).
+Decided by KC 2026-11-29: keep the heatmap (no LifeStrip). KC confirmed 2026-11-29: Reception year URL stays `/history/reception/:year`; the `josephNewYork` placeholder is deleted (done). Other defaults adopted at the spec's recommendations: Identicon removed; token scope `.hx`; person-page sort unchanged; Reception year URL stays canonical (`/history/reception/:year`, rendered by `FilterBar required`).
 
 Built in `views/History/ds/`: `Quote`, `DocumentContext`, `CardGrid`, `SectionHeader`, `JumpBar`, `Chip`, `EmptyState`, `PageHeader`, `FilterBar` (chips with counts, removable active-filter chip, query-param state in the archive feed: `?narrative= / ?place= / ?voice=`), `CardSkeleton`, `formatDate`; plus `history-tokens.css`.
 
@@ -379,3 +379,5 @@ Built in `views/History/ds/`: `Quote`, `DocumentContext`, `CardGrid`, `SectionHe
 Pre-hydration: `frontend/webapp/index.html` paints an app-shell (header/sidebar/bottom bar) inside `#root`; sidebar guest progress shift fixed. See `docs/audits/2026-11-29-history-lost-pages-space-and-layout-shift.md`.
 
 Regression check: `node scripts/history-audit/layout-check.mjs` (all History pages × desktop/phone, CLS ≤ 0.1, no horizontal scroll, grid columns follow item count, document popup walk). Latest run: all pass; worst CLS 0.087 (witness page, phone — dev-server lazy CSS makes the rail facts' line-height arrive late; Roboto Condensed fallback now matches the real face's widths and line box exactly).
+
+Final pass (2026-11-29): `josephNewYork` placeholder deleted (+ its test); `History` vitest step added to `ci-build.yml` (the browser harness needs a live app/backend so it stays a dev-host check; `--shots=DIR` saves screenshots); visual check of every History page caught the "In his own words" badge appearing on reporters' firsthand accounts on the Joseph Smith page — fixed via a `subject` prop on `HistorySourceCard` (badge only when the speaker is the page's subject) with tests. Latest layout run: all pass; worst CLS 0.087 (witness page, phone; dev-server lazy CSS).
