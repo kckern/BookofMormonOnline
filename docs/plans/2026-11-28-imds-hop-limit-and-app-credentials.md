@@ -1,6 +1,6 @@
 # Plan: close the container path to the instance role (IMDS hop limit)
 
-Status: PARTLY STARTED 2026-11-28. Steps 1 and 4 need an IAM-capable identity (the ops identity is denied); the stopgap below is in observation. Written after the 2026-10-31 Next RCE incident.
+Status: SHELVED 2026-11-28 (KC: "forget IMDS"). The count-only firewall rules were removed; nothing on prod was changed. Kept for reference if the risk is revisited. Prior status: PARTLY STARTED. Steps 1 and 4 need an IAM-capable identity (the ops identity is denied); the stopgap below is in observation. Written after the 2026-10-31 Next RCE incident.
 
 ## Problem
 
