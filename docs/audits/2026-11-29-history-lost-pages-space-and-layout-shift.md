@@ -47,7 +47,7 @@ Measured with the same harness after the work. "Before" is the first measurement
 
 Fixes found by this wider pass: Roboto Condensed loads late from a third-party host with `font-display: swap`, so every text block reflowed when it arrived. Added a metric-matched fallback face (`Roboto Condensed Fallback`, Arial at 88.8% / 84.1% for 400 / 700, measured against the real face) ahead of `Arial Narrow` in the app's font stacks, plus preloads of the latin 400/700 files in `index.html`. Reception's title (label arrives async) and markdown intro now reserve their measured heights. Hub cards reserve the sampler's space until the archive lands.
 
-Known residuals: witness-page rail and heatmap shifts; the hub's "coming soon" card still disappears once flags resolve. All pages are under 0.1 except none; the worst is 0.087.
+Known residuals: witness-page rail and heatmap shifts; the hub's "coming soon" card still disappears once flags resolve. Every page is under the 0.1 "good" threshold; the worst is 0.087 (witness page, phone).
 
 ## The `Unexpected token '<'` console error
 
