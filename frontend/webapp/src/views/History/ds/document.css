@@ -1,0 +1,44 @@
+/* The document body shared by the modal, the drawer and the entity page
+   (HistoryBody). One stylesheet, tokenised, replacing the selector pairs that
+   lived in PopUp.css (`#popUp.historycard X, .historyDrawer X`). Container
+   chrome (modal sizing, drawer head/foot) stays with its container. */
+.hx-doc .historyPopupQuote {
+  margin: 0.5rem 0 0.9rem;
+  padding: 0.5rem 0.9rem;
+  border-left: 3px solid var(--hx-gold, #c9a24b);
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--hx-ink-2, #333);
+}
+.hx-doc .historyPopupQuote .historyPopupQuoteBy {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--hx-ink-3, #555);
+}
+.hx-doc .historyPopupQuote .historyPopupQuoteBy.prefix { display: inline; margin: 0 0.25rem 0 0; }
+.hx-doc .historyPopupCitation {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--hx-ink-3, #777);
+  text-align: center;
+}
+.hx-doc .history_fax img {
+  width: 100%;
+  margin-bottom: 1ex;
+  background-color: var(--hx-line, #ddd);
+  border: 1px solid rgba(0, 0, 0, 0.33);
+  border-radius: 1em;
+  min-height: 3em;
+}
+.hx-doc .history_fax img:last-of-type { margin-bottom: 10vh; }
+
+/* Teaser and transcript use the plain reading style everywhere. The old boxed-grey
+   teaser / small-grey transcript / .thumbbox rules lived in History.css and only
+   applied when that page's stylesheet had happened to load; they were dropped so the
+   modal, drawer and entity page look the same on every route. */
+.hx-doc .teaser p { margin: 0 0 0.5rem; }
+.hx-doc .teaser ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
+.hx-doc .transcript > p:first-child { border-bottom: 1px dashed var(--hx-line, #ddd); padding-bottom: 1ex; font-size: smaller; color: var(--hx-ink-3, #888); text-align: center; }

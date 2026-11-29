@@ -3,6 +3,8 @@ import Parser from "html-react-parser";
 import { assetUrl } from "src/models/BoMOnlineAPI";
 import Quote from "src/views/History/ds/Quote";
 import DocumentContext from "src/views/History/ds/DocumentContext";
+import "src/views/History/history-tokens.css";
+import "src/views/History/ds/document.css";
 import { displayDate } from "./displayDate";
 
 /**
@@ -108,7 +110,7 @@ export default function HistoryBody({ data, onOpenDoc }) {
   }
 
   return (
-      <div id="my-tab-content" className="tab-content">
+      <div id="my-tab-content" className="tab-content hx hx-doc">
         <div className="tab-pane active" id="home" role="tabpanel">
           <DocumentContext doc={doc} onOpenDoc={onOpenDoc} />
           {doc.document ? <h3>{historyHeading(doc)}</h3> : null}
