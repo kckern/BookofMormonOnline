@@ -6,7 +6,7 @@
     ]
   },
   "mattersNav": {
-    "seo": "remove",
+    "seo": "crawl",
     "paths": [
       "/matters"
     ]
@@ -15,6 +15,18 @@
     "seo": "noindex",
     "paths": [
       "/history"
+    ]
+  },
+  "historyCollections": {
+    "seo": "crawl",
+    "exact": true,
+    "paths": [
+      "/history",
+      "/history/joseph-smith",
+      "/history/witnesses",
+      "/history/translation",
+      "/history/reception",
+      "/history/lost-116-pages"
     ]
   },
   "searchSeo": {
@@ -46,6 +58,9 @@
       "rollout": 0
     },
     "passageNotes": {
+      "rollout": 0
+    },
+    "mapStoryTile": {
       "rollout": 0
     }
   }
