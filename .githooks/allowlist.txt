@@ -15,3 +15,7 @@ test@test.com
 
 # Note: RFC 5737 documentation IP ranges (192.0.2.x, 198.51.100.x, 203.0.113.x) and
 # private/loopback/CGNAT ranges are handled in secret-scan.sh, not here.
+
+# Public font-licence contact addresses in the OFL notice (frontend/webapp/public/font/scripture-OFL.txt)
+kopus@kopus.org
+chemoelectric@chemoelectric.org

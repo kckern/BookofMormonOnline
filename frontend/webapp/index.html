@@ -114,7 +114,9 @@
     <style>
       @font-face {
     font-family: 'Scripture';
-    font-weight: 400;
+    /* Goudy Scripture: the outlines are already bold, so cover the whole weight range and
+       browsers stop thickening bold text and headings further (matches scripture.guide). */
+    font-weight: 400 1000;
     font-display: swap;
     src: url(/font/scripture.woff2) format('woff2')
   }

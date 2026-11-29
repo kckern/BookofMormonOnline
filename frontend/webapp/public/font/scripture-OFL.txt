@@ -1,7 +1,12 @@
-scripture.woff2 / scripture-italic.woff2 / Scripture.ttf: Goudy Scripture 2.000 and Goudy Scripture Italic, from kckern/ScriptureGuide fonts/goudy-scripture (the font of record).
-
 Copyright (c) 2010, Barry Schwartz (chemoelectric@chemoelectric.org)
-Modifications copyright (c) 2026, Scripture Guide
+  GoudyScripture.woff2 is a Modified Version of Sorts Mill Goudy (faux bold, lining figures, added Cyrillic, Greek and Vietnamese letters, contextual en dash); modifications copyright (c) 2026, Scripture Guide. Source: fonts/goudy-scripture/ in the Scripture Guide repository (https://github.com/kckern/ScriptureGuide).
+  GoudyScripture-Italic.woff2 is a Modified Version of Sorts Mill Goudy Italic (faux semibold with the original spacing, lining figures, slanted dashes, contextual en dash); same copyright and source.
+Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic) (RobotoCondensed-*.woff2)
+Copyright 2010 The Yanone Kaffeesatz Project Authors (https://github.com/yanone/kaffeesatz)
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Copyright 2014 Ministry of Culture, Sports and Tourism and Korea Publishers Society (kopus@kopus.org), with Reserved Font Name 'KoPub Dotum', 'KoPub Batang'
+  SGBatang-*.woff2 are Modified Versions: subsets of KoPub Batang, renamed 'SG Batang' as the Reserved Font Name requires.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
