@@ -115,6 +115,19 @@ export async function reindexVerses(db: Kysely<DB>, batchSize = 128): Promise<nu
   return count;
 }
 
+/** Pure: the units belonging to one worker of a parallel reindex (every `of`-th unit, offset `index`). */
+export function shardUnits<T>(units: T[], shard?: { index: number; of: number }): T[] {
+  if (!shard) return units;
+  return units.filter((_, i) => i % shard.of === shard.index);
+}
+
+export interface ReindexOptions {
+  /** Split the work across parallel processes: this process handles units where i % of === index. */
+  shard?: { index: number; of: number };
+  /** Skip units whose point already exists in the collection (resume without re-embedding). */
+  skipExisting?: boolean;
+}
+
 /** Generic reindex for any content type: load rows, chunk, embed, upsert. */
 export async function reindexType(
   db: Kysely<DB>,
@@ -122,12 +135,20 @@ export async function reindexType(
   load: (db: Kysely<DB>) => Promise<SourceRow[]>,
   lang = 'en',
   batchSize = 128,
+  opts: ReindexOptions = {},
 ): Promise<number> {
   await ensureCollection();
-  const units = toUnits(cfg, await load(db));
+  const units = shardUnits(toUnits(cfg, await load(db)), opts.shard);
   let count = 0;
   for (let i = 0; i < units.length; i += batchSize) {
-    const batch = units.slice(i, i + batchSize);
+    let batch = units.slice(i, i + batchSize);
+    if (opts.skipExisting) {
+      const ids = batch.map((u) => pointId(u.type, u.entity_id, u.chunkIndex));
+      const found = await getQdrant().retrieve(collectionName(), { ids, with_payload: false, with_vector: false });
+      const have = new Set(found.map((p) => String(p.id)));
+      batch = batch.filter((u) => !have.has(String(pointId(u.type, u.entity_id, u.chunkIndex))));
+      if (!batch.length) continue;
+    }
     const vectors = await embedBatch(batch.map((u) => u.text));
     if (vectors.length !== batch.length) throw new Error(`embedBatch returned ${vectors.length} for ${batch.length}`);
     await upsertPoints(batch.map((u, j) => unitToPoint(u, vectors[j]!, lang)));

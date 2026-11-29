@@ -48,3 +48,17 @@ describe('unitToPoint', () => {
     expect(p.sparse.indices.length).toBe(p.sparse.values.length);
   });
 });
+
+describe('shardUnits (parallel reindex)', () => {
+  const units = Array.from({ length: 10 }, (_, i) => ({ id: i })) as never[];
+  test('each unit lands in exactly one shard, in order', async () => {
+    const { shardUnits } = await import('../../src/search/indexer.js');
+    const parts = [0, 1, 2].map((i) => shardUnits(units, { index: i, of: 3 }) as unknown as { id: number }[]);
+    expect(parts.flat().map((u) => u.id).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(parts[1]!.map((u) => u.id)).toEqual([1, 4, 7]);
+  });
+  test('no shard means everything', async () => {
+    const { shardUnits } = await import('../../src/search/indexer.js');
+    expect(shardUnits(units, undefined)).toHaveLength(10);
+  });
+});
