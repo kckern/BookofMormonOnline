@@ -4,7 +4,7 @@ import type { AppContext } from '../context.js';
 import { searchQuery, historyQuery } from '../../data/loaders/searchhist.js';
 import type { SearchResultRow, HistoryRow } from '../../data/loaders/searchhist.js';
 import { searchGroups, wantsGroups } from '../../search/grouped.js';
-import { guardSemantic } from '../../search/guard.js';
+import { guardSemantic, highlightEnabled } from '../../search/guard.js';
 import { highlightText } from '../../search/highlight.js';
 
 /** getSlugTip: incoming slug args may be paths — take the last segment. */
@@ -154,6 +154,7 @@ export const HIGHLIGHT_MAX_QUERY = 200;
 async function highlightResolver(_root: unknown, args: { query: string; text: string }): Promise<unknown> {
   const query = args.query ?? '';
   const text = args.text ?? '';
+  if (!highlightEnabled()) return null; // costs tens of embeds per call on the local model: opt in
   if (query.length > HIGHLIGHT_MAX_QUERY || text.length > HIGHLIGHT_MAX_TEXT) return null;
   try {
     return await guardSemantic('highlight', () => highlightText(query, text), { timeoutMs: 4000, units: 3 });

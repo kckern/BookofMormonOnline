@@ -1,6 +1,6 @@
 // Guards for the semantic (embedding + Qdrant) search tier: a kill switch, a hard
-// timeout so a hung vendor can never hang a search, an in-process embed budget
-// breaker, and a small TTL cache. All in-process: prod runs one backend process and
+// timeout so a hung backend can never hang a search, an in-process work budget,
+// a concurrency limiter, a circuit breaker, and a small TTL cache. All in-process: prod runs one backend process and
 // no Redis, and the keyword tier is the fallback for every failure here.
 
 /** Kill switch. Off unless SEARCH_SEMANTIC_ENABLED is exactly 1 or true. */
@@ -24,6 +24,14 @@ export function withTimeout<T>(work: Promise<T>, ms: number, label: string): Pro
     timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
   });
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
+export class SemanticBusyError extends Error {
+  constructor() { super('semantic search is busy'); this.name = 'SemanticBusyError'; }
+}
+
+export class SemanticBreakerOpenError extends Error {
+  constructor() { super('semantic search circuit is open'); this.name = 'SemanticBreakerOpenError'; }
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -51,6 +59,51 @@ export function createBudget(opts: { hourly: number; daily: number; now?: () => 
       dayUsed += units;
       return true;
     },
+  };
+}
+
+export interface Limiter { run<T>(work: () => Promise<T>): Promise<T> }
+
+/**
+ * Bound in-flight semantic work. With a local model every embed is CPU on a 2-vCPU box shared
+ * with Next and the API, so at most `maxConcurrent` run at once, up to `maxQueue` wait, and the
+ * rest are refused (the caller falls back to keyword) instead of piling up.
+ */
+export function createLimiter(opts: { maxConcurrent: number; maxQueue: number }): Limiter {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  const release = (): void => {
+    const next = waiting.shift();
+    if (next) next(); else active--;
+  };
+  return {
+    async run<T>(work: () => Promise<T>): Promise<T> {
+      if (active >= opts.maxConcurrent) {
+        if (waiting.length >= opts.maxQueue) throw new SemanticBusyError();
+        await new Promise<void>((resolve) => waiting.push(resolve)); // slot handed over by release()
+      } else {
+        active++;
+      }
+      try { return await work(); } finally { release(); }
+    },
+  };
+}
+
+export interface Breaker { allow(): boolean; success(): void; failure(): void }
+
+/** Open after `threshold` consecutive failures; after `cooldownMs` let a probe through. */
+export function createBreaker(opts: { threshold: number; cooldownMs: number; now?: () => number }): Breaker {
+  const now = opts.now ?? Date.now;
+  let failures = 0;
+  let openedAt: number | null = null;
+  return {
+    allow() {
+      if (openedAt === null) return true;
+      if (now() - openedAt >= opts.cooldownMs) { openedAt = now(); return true; } // half-open: one probe per cooldown
+      return false;
+    },
+    success() { failures = 0; openedAt = null; },
+    failure() { failures++; if (failures >= opts.threshold) openedAt = now(); },
   };
 }
 
@@ -89,6 +142,24 @@ function sharedBudget(): Budget {
   }));
 }
 
+let sharedLim: Limiter | null = null;
+const sharedLimiter = (): Limiter => (sharedLim ??= createLimiter({
+  maxConcurrent: num('SEARCH_MAX_CONCURRENT', 2),
+  maxQueue: num('SEARCH_MAX_QUEUE', 20),
+}));
+
+let sharedBrk: Breaker | null = null;
+const sharedBreaker = (): Breaker => (sharedBrk ??= createBreaker({
+  threshold: num('SEARCH_BREAKER_THRESHOLD', 5),
+  cooldownMs: num('SEARCH_BREAKER_COOLDOWN_MS', 30_000),
+}));
+
+/** highlight() embeds every clause window of the text (tens of local embeds): off unless asked for. */
+export function highlightEnabled(): boolean {
+  const v = process.env['SEARCH_HIGHLIGHT_ENABLED'];
+  return v === '1' || v === 'true';
+}
+
 /**
  * Run semantic work only when the kill switch is on and the budget allows, bounded
  * by a timeout. Throws SemanticDisabledError / SemanticBudgetError / a timeout error;
@@ -97,9 +168,11 @@ function sharedBudget(): Budget {
 export async function guardSemantic<T>(
   label: string,
   work: () => Promise<T>,
-  opts: { timeoutMs: number; units?: number; budget?: Budget },
+  opts: { timeoutMs: number; units?: number; budget?: Budget; breaker?: Breaker; limiter?: Limiter },
 ): Promise<T> {
   if (!semanticEnabled()) throw new SemanticDisabledError();
+  const breaker = opts.breaker ?? sharedBreaker();
+  if (!breaker.allow()) throw new SemanticBreakerOpenError();
   if (!(opts.budget ?? sharedBudget()).take(opts.units ?? 1)) {
     // eslint-disable-next-line no-console
     console.warn(JSON.stringify({ component: 'search', event: 'semantic.budget_exhausted', label }));
@@ -107,14 +180,20 @@ export async function guardSemantic<T>(
   }
   const started = Date.now();
   try {
-    const out = await withTimeout(work(), opts.timeoutMs, label);
+    const out = await (opts.limiter ?? sharedLimiter()).run(() => withTimeout(work(), opts.timeoutMs, label));
+    breaker.success();
     // eslint-disable-next-line no-console
     console.info(JSON.stringify({ component: 'search', event: 'semantic', label, ms: Date.now() - started, outcome: 'ok' }));
     return out;
   } catch (err) {
+    // Being refused for load is not a backend failure; everything else (errors, timeouts) is.
+    if (!(err instanceof SemanticBusyError)) breaker.failure();
     const timedOut = err instanceof Error && /timed out/.test(err.message);
     // eslint-disable-next-line no-console
-    console.warn(JSON.stringify({ component: 'search', event: 'semantic', label, ms: Date.now() - started, outcome: timedOut ? 'timeout' : 'error' }));
+    console.warn(JSON.stringify({
+      component: 'search', event: 'semantic', label, ms: Date.now() - started,
+      outcome: err instanceof SemanticBusyError ? 'busy' : timedOut ? 'timeout' : 'error',
+    }));
     throw err;
   }
 }

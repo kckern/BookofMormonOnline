@@ -12,6 +12,11 @@ import { z } from 'zod';
 import type { Kysely } from 'kysely';
 import type { DB } from '../../../codegen/db.js';
 import { searchContent } from '../../search/retrieve.js';
+import { guardSemantic, SemanticDisabledError } from '../../search/guard.js';
+
+// Bot retrieval shares the search kill switch, timeout, budget and breaker. The rights
+// leakage check below deliberately calls searchContent directly: it must fail closed, not be throttled.
+const searchGuarded: typeof searchContent = (args) => guardSemantic('bot-rag', () => searchContent(args), { timeoutMs: 4000 });
 import type { SearchHit } from '../../search/types.js';
 import { bridgeBookOfMormonToBible } from '../scriptureBridge.js';
 
@@ -67,14 +72,14 @@ const overlapScore = (query: Set<string>, value: string) => {
  */
 export async function retrieveDiscussionPacket(
   request: DiscussionRetrievalRequest,
-  retriever: (args: Parameters<typeof searchContent>[0]) => Promise<SearchHit[]> = searchContent,
+  retriever: (args: Parameters<typeof searchContent>[0]) => Promise<SearchHit[]> = searchGuarded,
 ): Promise<DiscussionRetrievalPacket> {
   const query = [request.passageRef, request.editorialQuestion, request.passageText].filter(Boolean).join('\n');
   let topicHits: SearchHit[] = [];
   try {
     topicHits = await retriever({ query, types: ['verse', 'commentary', 'matter'], lang: request.lang, limit: 12 });
   } catch (err) {
-    console.warn('[rag] discussion topic retrieval failed:', err instanceof Error ? err.message : err);
+    if (!(err instanceof SemanticDisabledError)) console.warn('[rag] discussion topic retrieval failed:', err instanceof Error ? err.message : err);
   }
   const topicEvidence = topicHits.map((hit) => ({
     kind: 'topic' as const, text: hit.text, score: hit.score, locator: hit.locator || hit.ref || hit.slug,
@@ -122,14 +127,14 @@ export async function loadRagResources(
 /** Retrieve grounding chunk texts for a query. Never throws — returns [] on failure. */
 export async function retrieveChunks(
   query: string,
-  retriever: (q: string) => Promise<SearchHit[]> = (q) => searchContent({ query: q, limit: 8 }),
+  retriever: (q: string) => Promise<SearchHit[]> = (q) => searchGuarded({ query: q, limit: 8 }),
 ): Promise<string[]> {
   try {
     const hits = await retriever(query);
     return hits.map((h) => h.text).filter((t) => t.length > 0);
   } catch (err) {
     // eslint-disable-next-line no-console
-    console.warn('[rag] retrieval failed; returning no chunks:', err instanceof Error ? err.message : err);
+    if (!(err instanceof SemanticDisabledError)) console.warn('[rag] retrieval failed; returning no chunks:', err instanceof Error ? err.message : err);
     return [];
   }
 }
@@ -234,7 +239,7 @@ export function createBotRagTool(db: Kysely<DB>, botId: string) {
       const groundedQuery = bridge.bibleRefs.length
         ? `${inputData.query}\nRelated Bible passages: ${bridge.bibleRefs.join('; ')}`
         : inputData.query;
-      const hits = await searchContent({
+      const hits = await searchGuarded({
         query: groundedQuery,
         types: ['corpus'],
         corpusIds: corpora.map((corpus) => corpus.corpus_id),

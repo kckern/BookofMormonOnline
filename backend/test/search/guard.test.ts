@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  createBreaker,
+  createLimiter,
   createBudget,
   guardSemantic,
+  SemanticBreakerOpenError,
+  SemanticBusyError,
   SemanticBudgetError,
   SemanticDisabledError,
   semanticEnabled,
@@ -103,5 +107,80 @@ describe('guardSemantic', () => {
     await expect(
       guardSemantic('t', () => new Promise(() => {}), { timeoutMs: 20, budget: createBudget({ hourly: 5, daily: 5 }) }),
     ).rejects.toThrow(/timed out/i);
+  });
+});
+
+describe('createLimiter (concurrency)', () => {
+  it('runs up to maxConcurrent at once and queues the rest, in order', async () => {
+    const limiter = createLimiter({ maxConcurrent: 2, maxQueue: 5 });
+    let active = 0; let peak = 0; const order: number[] = [];
+    const task = (n: number) => limiter.run(async () => {
+      active++; peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 10));
+      active--; order.push(n);
+    });
+    await Promise.all([1, 2, 3, 4].map(task));
+    expect(peak).toBe(2);
+    expect(order).toHaveLength(4);
+  });
+
+  it('refuses when the queue is full instead of piling up work', async () => {
+    const limiter = createLimiter({ maxConcurrent: 1, maxQueue: 1 });
+    const gate = new Promise<void>((r) => setTimeout(r, 30));
+    const a = limiter.run(() => gate);
+    const b = limiter.run(() => gate); // queued
+    await expect(limiter.run(async () => 1)).rejects.toBeInstanceOf(SemanticBusyError);
+    await Promise.all([a, b]);
+  });
+
+  it('releases the slot when the work throws', async () => {
+    const limiter = createLimiter({ maxConcurrent: 1, maxQueue: 1 });
+    await expect(limiter.run(async () => { throw new Error('x'); })).rejects.toThrow('x');
+    await expect(limiter.run(async () => 7)).resolves.toBe(7);
+  });
+});
+
+describe('createBreaker (consecutive failures)', () => {
+  it('opens after the threshold, stays open for the cooldown, then lets one probe through', () => {
+    let t = 0;
+    const b = createBreaker({ threshold: 3, cooldownMs: 1000, now: () => t });
+    expect(b.allow()).toBe(true);
+    b.failure(); b.failure();
+    expect(b.allow()).toBe(true);
+    b.failure(); // third consecutive failure: open
+    expect(b.allow()).toBe(false);
+    t = 999;
+    expect(b.allow()).toBe(false);
+    t = 1000;
+    expect(b.allow()).toBe(true); // half-open probe
+    b.success();
+    expect(b.allow()).toBe(true);
+  });
+
+  it('a success resets the failure count', () => {
+    const b = createBreaker({ threshold: 2, cooldownMs: 1000, now: () => 0 });
+    b.failure(); b.success(); b.failure();
+    expect(b.allow()).toBe(true);
+  });
+});
+
+describe('guardSemantic with the breaker and limiter', () => {
+  it('an open breaker refuses without running the work', async () => {
+    vi.stubEnv('SEARCH_SEMANTIC_ENABLED', '1');
+    const breaker = createBreaker({ threshold: 1, cooldownMs: 60000 });
+    const budget = createBudget({ hourly: 50, daily: 50 });
+    const fail = () => guardSemantic('t', async () => { throw new Error('qdrant down'); }, { timeoutMs: 50, budget, breaker });
+    await expect(fail()).rejects.toThrow('qdrant down');
+    const work = vi.fn().mockResolvedValue(1);
+    await expect(guardSemantic('t', work, { timeoutMs: 50, budget, breaker })).rejects.toBeInstanceOf(SemanticBreakerOpenError);
+    expect(work).not.toHaveBeenCalled();
+  });
+
+  it('a timeout counts as a failure toward the breaker', async () => {
+    vi.stubEnv('SEARCH_SEMANTIC_ENABLED', '1');
+    const breaker = createBreaker({ threshold: 1, cooldownMs: 60000 });
+    const budget = createBudget({ hourly: 50, daily: 50 });
+    await expect(guardSemantic('t', () => new Promise(() => {}), { timeoutMs: 10, budget, breaker })).rejects.toThrow(/timed out/);
+    await expect(guardSemantic('t', async () => 1, { timeoutMs: 50, budget, breaker })).rejects.toBeInstanceOf(SemanticBreakerOpenError);
   });
 });
