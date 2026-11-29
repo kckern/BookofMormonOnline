@@ -2,6 +2,7 @@
 
 **Date:** 2026-11-28
 **Status:** Advice for KC; nothing deployed, nothing written to any DB
+**Superseded 2026-11-28:** KC overrode the vendor recommendation ("all self hosted with a rag") — see `2026-11-28-semantic-search-self-hosted.md`; the measurements and guards here remain valid.
 **Related:** `docs/superpowers/specs/2026-06-17-keyword-first-search-design.md`, `2026-06-16-hybrid-search-rag-qdrant-design.md`, `2026-08-06-advanced-topical-search-design.md`
 
 ## TL;DR
