@@ -26,7 +26,7 @@ jobs:
       # Mirror Dockerfile: npm ci + npm run build for each workspace. A failure here
       # is the same failure the prod image build would hit.
       - name: Build backend (tsc)
-        run: cd backend && npm ci && npm run build
+        run: cd backend && npm ci --onnxruntime-node-install-cuda=skip && npm run build
       - name: Build frontend (frontend/webapp)
         # Vite, since react-scripts was removed. CI/GENERATE_SOURCEMAP are no
         # longer meaningful: those were react-scripts knobs (CI=true made its

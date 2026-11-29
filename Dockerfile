@@ -10,7 +10,9 @@ FROM node:${NODE_VERSION}-slim AS build
 WORKDIR /src
 # install deps first (layer-cached unless a package.json changes)
 COPY backend/package*.json backend/
-RUN cd backend && npm ci
+# --onnxruntime-node-install-cuda=skip: its install script otherwise tries to download the GPU build (404);
+# the self-hosted embedder only needs the CPU runtime.
+RUN cd backend && npm ci --onnxruntime-node-install-cuda=skip
 COPY frontend/webapp/package*.json frontend/webapp/
 RUN cd frontend/webapp && npm ci
 COPY frontend/next/package*.json frontend/next/
