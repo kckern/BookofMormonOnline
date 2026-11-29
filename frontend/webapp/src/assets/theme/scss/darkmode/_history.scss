@@ -43,7 +43,6 @@ html[data-theme="dark"] {
   .single-witnesses .witness-sources .historyHeader { background: var(--surface-1); border-bottom-color: var(--border); }
   .single-witnesses .witness-sources .historyHeader .dateChip { color: var(--text-secondary); background: rgba(255, 255, 255, 0.08); }
   .single-witnesses .witness-sources .historyHeader .historyTeaserText { color: var(--text-muted); }
-  .single-witnesses .witness-sources .historyHeader .historyIdenticon { filter: brightness(0.85); }
   .single-witnesses .witness-sources .historySupport { background: var(--surface-1); border-top-color: var(--border); }
   .single-witnesses .witness-sources .historyThumb img { border-color: var(--border); }
   .single-witnesses .witness-sources h5 { color: var(--text-primary); }
@@ -55,6 +54,5 @@ html[data-theme="dark"] {
   // measures 5.15:1 against the badge's effective dark background. `.witness-decade-label`'s
   // #767676 measured 3.50:1 against the dark page background (below AA); --text-muted
   // measures 4.61:1.
-  .single-witnesses .witness-sources .firsthand-badge { color: #64a5e8; }
   .single-witnesses .witness-decade-label { color: var(--text-muted); }
 }

@@ -7,6 +7,7 @@ import { HISTORY_SECTIONS, pickRandom } from "./sections";
 import { isEnabled } from "src/models/flags";
 import { deriveSignal, formatSignal } from "./historySignal";
 import { renderMoneyQuote } from "../_Common/moneyQuote";
+import "./history-tokens.css";
 import "./HistoryHub.css";
 
 // Section key -> archive name to fetch a live list for (count + date range,
@@ -164,7 +165,7 @@ export default function HistoryHub() {
   const lists = useArchiveLists();
   return (
     <div className="container" style={{ display: "block" }}>
-      <div id="page">
+      <div id="page" className="hx">
         <div className="historyHub">
           <div className="historyHub-masthead">
             <div className="historyHub-kicker">The Book of Mormon in History</div>

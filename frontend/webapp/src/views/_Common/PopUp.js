@@ -625,7 +625,18 @@ function History() {
         ) : null}
       </div>
       <div className="card-body">
-      <HistoryBody data={doc} />
+      <HistoryBody
+        data={doc}
+        onOpenDoc={(d) =>
+          appController.functions.setPopUp({
+            type: "history",
+            ids: [d.slug],
+            popUpData: d,
+            underSlug: appController.states.popUp.underSlug,
+            vhtop: 10,
+          })
+        }
+      />
       </div>
       <Comments
         pageController={appController.activeLeafCursorController}

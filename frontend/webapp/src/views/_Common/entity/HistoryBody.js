@@ -1,7 +1,8 @@
 
 import Parser from "html-react-parser";
 import { assetUrl } from "src/models/BoMOnlineAPI";
-import { renderMoneyQuote } from "../moneyQuote";
+import Quote from "src/views/History/ds/Quote";
+import DocumentContext from "src/views/History/ds/DocumentContext";
 import { displayDate } from "./displayDate";
 
 /**
@@ -65,7 +66,7 @@ export function transcriptHtml(text) {
     .join("");
 }
 
-export default function HistoryBody({ data }) {
+export default function HistoryBody({ data, onOpenDoc }) {
   const doc = data;
   if (!doc) return null;
 
@@ -109,21 +110,10 @@ export default function HistoryBody({ data }) {
   return (
       <div id="my-tab-content" className="tab-content">
         <div className="tab-pane active" id="home" role="tabpanel">
+          <DocumentContext doc={doc} onOpenDoc={onOpenDoc} />
           {doc.document ? <h3>{historyHeading(doc)}</h3> : null}
 
-          {hasQuote ? (
-            <blockquote className="historyPopupQuote">
-              {doc.quote_speaker && !doc.quote_is_witness_voice ? (
-                <span className="historyPopupQuoteBy prefix">{doc.quote_speaker}:</span>
-              ) : null}{" "}
-              &ldquo;{doc.money_quote
-                ? renderMoneyQuote(doc.money_quote, doc.mini_quote)
-                : doc.mini_quote}&rdquo;
-              {doc.quote_speaker && doc.quote_is_witness_voice ? (
-                <cite className="historyPopupQuoteBy">&mdash; {doc.quote_speaker}</cite>
-              ) : null}
-            </blockquote>
-          ) : null}
+          {hasQuote ? <Quote doc={doc} size="detail" /> : null}
 
           {teaserText && !teaserDupesTitle ? (
             <div className="teaser">{Parser(teaserText)}</div>

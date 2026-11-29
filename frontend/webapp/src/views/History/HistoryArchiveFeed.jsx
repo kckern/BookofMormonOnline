@@ -1,19 +1,25 @@
 /** @format */
-import { useEffect, useMemo, useState } from "react";
-import Masonry from "react-masonry-css";
-import moment from "moment";
+import { useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
-import { isMobile, label } from "src/models/Utils";
-import { Spinner } from "../_Common/Loader";
+import { label } from "src/models/Utils";
 import { useAppController } from "src/contexts/AppControllerContext";
 import HistoryBreadcrumb from "./HistoryBreadcrumb";
 import HistorySourceCard from "./HistorySourceCard";
+import CardGrid from "./ds/CardGrid";
+import { displayDate } from "./ds/formatDate";
+import JumpBar from "./ds/JumpBar";
+import SectionHeader from "./ds/SectionHeader";
+import PageHeader from "./ds/PageHeader";
+import FilterBar from "./ds/FilterBar";
+import EmptyState from "./ds/EmptyState";
+import CardSkeleton from "./ds/CardSkeleton";
+import { useState } from "react";
 import { getSection } from "./sections";
 import { LOST_PAGES_NARRATIVES } from "./narratives";
 import { JSNY_PLACES } from "./places";
+import "./history-tokens.css";
 import "./HistoryArchiveFeed.css";
-
-const breakpointColumnsObj = { default: 4, 1600: 3, 1200: 2, 700: 1 };
 
 const yearOf = (d) => {
   const y = Number(d.event_year || d.year);
@@ -124,19 +130,6 @@ export function principalOptions(docs) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-// Date formatter reception/witnesses use (year / month / full by string length).
-const displayDate = (date) => {
-  if (!date) return "";
-  const len = String(date).length;
-  return moment(date, [len === 4 ? "YYYY" : "YYYY-MM-DD"]).format(
-    len === 4
-      ? label("history_date_format_year")
-      : len === 7
-      ? label("history_date_format_month")
-      : label("history_date_format_full")
-  );
-};
-
 // A chronological, year-grouped feed of one history archive's accounts, each an
 // attributed money-quote card. Reused by /history/translation and
 // /history/joseph-smith. archive = the DB archive key; sectionKey = the
@@ -154,7 +147,21 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
   const underSlug = (section.path || "/history").replace(/^\//, "");
 
   const [docs, setDocs] = useState(null);
-  const [principal, setPrincipal] = useState("");
+  // Filter lives in the URL (?narrative= / ?place= / ?voice=) so it is shareable and
+  // survives Back. `principal` keeps its old name: a voice or an editorial key.
+  const [params, setParams] = useSearchParams();
+  const paramKey = byNarrative ? dim.field : "voice";
+  const principal = params.get(paramKey) || "";
+  const setPrincipal = (v) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v) next.set(paramKey, v);
+        else next.delete(paramKey);
+        return next;
+      },
+      { replace: true }
+    );
 
   useEffect(() => {
     document.title = (section.title || "History") + " | " + label("home_title");
@@ -163,7 +170,6 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
   useEffect(() => {
     let alive = true;
     setDocs(null);
-    setPrincipal("");
     BoMOnlineAPI({ history: { archive } }).then((r) => {
       // an archive with no rows can come back as [undefined] (or a non-array); keep only real documents
       if (alive) setDocs(Array.isArray(r && r.history) ? r.history.filter(Boolean) : []);
@@ -204,6 +210,19 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
     return principal ? all.filter((b) => b.key === principal) : all;
   }, [byNarrative, packed, visible, buckets, principal, dim]);
 
+  // Editorial archives navigate through the FilterBar (same keys); time-grouped
+  // ones (years/decades) get a JumpBar when there are enough groups to need one.
+  const jumpGroups = useMemo(
+    () =>
+      byNarrative
+        ? []
+        : groups.map((b) => {
+            const k = packed ? b.decade ?? "undated" : b.year ?? "undated";
+            return { id: `grp-${k}`, label: packed ? (b.decade != null ? `${b.decade}s` : "Undated") : String(b.year ?? "Undated"), count: b.items.length };
+          }),
+    [byNarrative, groups, packed]
+  );
+
   const openDoc = (doc) =>
     appController.functions.setPopUp({
       type: "history",
@@ -215,42 +234,33 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
 
   return (
     <div className="container" style={{ display: "block" }}>
-      <div id="page" className="historyArchiveFeed">
+      <div id="page" className="historyArchiveFeed hx">
         <HistoryBreadcrumb sectionKey={sectionKey} />
-        <h3 className="title lg-4 text-center">{section.title || "History"}</h3>
-        {section.blurb ? <p className="archiveIntro">{section.blurb}</p> : null}
+        <PageHeader title={section.title || "History"} lede={section.blurb || null} />
 
         {docs === null ? (
-          <Spinner top={isMobile() ? "50vh" : "40vh"} />
+          <CardSkeleton />
         ) : (
           <>
-            {options.length > 1 ? (
-              <div className="archiveControls">
-                <label className="archiveFilter">
-                  <span>{byNarrative ? dim.label : "Voice"}</span>
-                  <select value={principal} onChange={(e) => setPrincipal(e.target.value)}>
-                    <option value="">
-                      {byNarrative ? dim.all : "All voices"} ({docs.length})
-                    </option>
-                    {options.map(([value, n, text]) => (
-                      <option key={value} value={value}>
-                        {text} ({n})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : null}
+            <FilterBar
+              label={byNarrative ? dim.label : "Voice"}
+              allLabel={byNarrative ? dim.all : "All voices"}
+              options={options.map(([value, n, text]) => ({ value, count: n, label: text }))}
+              value={principal}
+              onChange={setPrincipal}
+              total={docs.length}
+              shown={visible.length}
+            />
+            {!byNarrative && !principal ? <JumpBar groups={jumpGroups} /> : null}
 
             {docs.length === 0 ? (
-              <div className="archiveEmpty">This collection is still being assembled. Check back soon.</div>
+              <EmptyState message="This collection is still being assembled. Check back soon." />
             ) : visible.length === 0 ? (
-              <div className="archiveEmpty">
-                No accounts for this {byNarrative ? dim.empty : "voice"}.{" "}
-                <button type="button" className="archiveClear" onClick={() => setPrincipal("")}>
-                  Show all
-                </button>
-              </div>
+              <EmptyState
+                kind="filtered"
+                message={`No accounts for this ${byNarrative ? dim.empty : "voice"}.`}
+                action={{ label: "Show all", onClick: () => setPrincipal("") }}
+              />
             ) : (
               groups.map((bucket) => {
                 const key = byNarrative
@@ -265,32 +275,25 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
                     ? `${bucket.decade}s`
                     : "Undated"
                   : bucket.year ?? "Undated";
+                const id = `grp-${key}`;
                 // A declared narrative with no sources renders the gap itself —
                 // a stated hole in the record is content, not an empty section.
                 if (byNarrative && !bucket.items.length) {
                   return (
-                    <section key={key} className="archiveYearGroup archiveNarrativeGroup">
-                      <h4 className="archiveYear archiveNarrative">{heading}</h4>
-                      <p className="archiveNarrativeGap">{bucket.gap}</p>
+                    <section key={key} className="archiveYearGroup">
+                      <SectionHeader id={id} heading={heading} gap={bucket.gap} variant="editorial" />
                     </section>
                   );
                 }
                 return (
-                  <section
-                    key={key}
-                    className={"archiveYearGroup" + (byNarrative ? " archiveNarrativeGroup" : "")}
-                  >
-                    <h4 className={"archiveYear" + (byNarrative ? " archiveNarrative" : "")}>
-                      {heading}
-                    </h4>
-                    {byNarrative && bucket.blurb ? (
-                      <p className="archiveGroupBlurb">{bucket.blurb}</p>
-                    ) : null}
-                    <Masonry
-                      breakpointCols={breakpointColumnsObj}
-                      className="my-masonry-grid"
-                      columnClassName="my-masonry-grid_column"
-                    >
+                  <section key={key} className="archiveYearGroup">
+                    <SectionHeader
+                      id={id}
+                      heading={heading}
+                      blurb={byNarrative ? bucket.blurb : null}
+                      variant={byNarrative ? "editorial" : "time"}
+                    />
+                    <CardGrid density="dense" count={bucket.items.length}>
                       {bucket.items.map((doc) => (
                         <HistorySourceCard
                           key={doc.slug}
@@ -300,7 +303,7 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
                           onOpen={openDoc}
                         />
                       ))}
-                    </Masonry>
+                    </CardGrid>
                   </section>
                 );
               })

@@ -1,8 +1,10 @@
 
 import Parser from "html-react-parser";
 import { assetUrl } from "src/models/BoMOnlineAPI";
-import Identicon from "../_Common/Identicon";
 import { withBrackets, renderMoneyQuote } from "../_Common/moneyQuote";
+import Chip from "./ds/Chip";
+import Quote from "./ds/Quote";
+import "./history-tokens.css";
 import "./HistorySourceCard.css";
 
 // Re-exported for backward compatibility (tests import withBrackets from here).
@@ -14,13 +16,17 @@ export { withBrackets, renderMoneyQuote };
 // recollection are differently trustworthy, not rankable on one axis.
 // Renders nothing when a doc carries none of them, so other archives are
 // untouched. See docs/specs/2026-08-18-lost-116-pages-archive.md §4.
-export function ReliabilityFacets({ doc }) {
+export function ReliabilityFacets({ doc, part = "all" }) {
   if (!doc) return null;
   const chain = Array.isArray(doc.provenance_chain) ? doc.provenance_chain : null;
-  if (!doc.proximity && !doc.attestation && !(chain && chain.length)) return null;
+  const hasChain = !!(chain && chain.length);
+  if (!doc.proximity && !doc.attestation && !hasChain) return null;
+  const showChain = hasChain && part !== "chips";
+  const showChips = (doc.proximity || doc.attestation) && part !== "chain";
+  if (!showChain && !showChips) return null;
   return (
     <div className="historyFacets">
-      {chain && chain.length > 0 && (
+      {showChain && (
         <div className="facetChain" title="How the information reached this document">
           {chain.map((step, i) => (
             <span key={i} className="facetChainStep">
@@ -30,17 +36,17 @@ export function ReliabilityFacets({ doc }) {
           ))}
         </div>
       )}
-      {(doc.proximity || doc.attestation) && (
+      {showChips && (
         <div className="facetChips">
           {doc.proximity && (
-            <span className={"facetChip facetProximity is-" + doc.proximity}>
+            <Chip kind="facet" tone={doc.proximity === "contemporaneous" ? "gold" : "neutral"} className={"facetChip facetProximity is-" + doc.proximity}>
               {doc.proximity === "contemporaneous" ? "contemporaneous" : "recollection"}
-            </span>
+            </Chip>
           )}
           {doc.attestation && (
-            <span className={"facetChip facetAttestation is-" + doc.attestation}>
+            <Chip kind="facet" className={"facetChip facetAttestation is-" + doc.attestation}>
               {doc.attestation === "independent" ? "independently attested" : "single witness"}
-            </span>
+            </Chip>
           )}
         </div>
       )}
@@ -74,42 +80,18 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
       }}
     >
       <div className="historyHeader">
-        <Identicon seed={doc.slug || doc.document || doc.source || ""} size={34} className="historyIdenticon" />
-        {dateText && <span className="dateChip">{dateText}</span>}
+        <Chip kind="date" className="dateChip">{dateText}</Chip>
         {isReception && doc.source && <div className="historySource">{doc.source}</div>}
         {byline && <div className="historyByline">{byline}</div>}
+        <ReliabilityFacets doc={doc} part="chips" />
       </div>
 
-      {/* Lead with the money quote when present. Witness testimony is attributed
-          (two voices); reception press quotes are unattributed (the source in the
-          header is the context) — a speaker-less quote shows bare. */}
-      {doc.money_quote && (
-        doc.quote_speaker && doc.quote_is_witness_voice ? (
-          <blockquote className="historyLead is-firsthand">
-            <span className="money_quote_text">&ldquo;{renderMoneyQuote(doc.money_quote, doc.mini_quote)}&rdquo;</span>
-            <footer className="money_quote_attribution">
-              <span className="money_quote_speaker">&mdash; {doc.quote_speaker}</span>
-            </footer>
-          </blockquote>
-        ) : doc.quote_speaker ? (
-          <blockquote className="historyLead">
-            <span className="money_quote_text">
-              <span className="money_quote_speaker-prefix">{doc.quote_speaker}:</span>{" "}
-              &ldquo;{renderMoneyQuote(doc.money_quote, doc.mini_quote)}&rdquo;
-            </span>
-          </blockquote>
-        ) : (
-          <blockquote className="historyLead">
-            <span className="money_quote_text">&ldquo;{renderMoneyQuote(doc.money_quote, doc.mini_quote)}&rdquo;</span>
-          </blockquote>
-        )
-      )}
+      {/* Lead with the money quote when present (attribution rule lives in Quote). */}
+      {doc.money_quote && <Quote doc={doc} size="card" />}
 
       {doc.teaser && <div className="historyTeaserText">{Parser(doc.teaser)}</div>}
 
-      <ReliabilityFacets doc={doc} />
-
-      {firsthand && <div className="firsthand-badge">In his own words</div>}
+      {firsthand && <Chip kind="firsthand" className="firsthand-badge">In his own words</Chip>}
 
       <div className="historySupport">
         {doc.id && (
@@ -128,6 +110,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
         )}
         {isReception ? (
           <div className="historySupportMain">
+            <ReliabilityFacets doc={doc} part="chain" />
             {doc.document && <h5 className="historyDocTitle">{doc.document}</h5>}
             {doc.citation && <div className="citation">{Parser(doc.citation + "")}</div>}
           </div>

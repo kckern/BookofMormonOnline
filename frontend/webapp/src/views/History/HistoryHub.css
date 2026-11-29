@@ -3,11 +3,11 @@
    HistorySourceCard.css so the hub reads as part of the same collection. */
 
 .historyHub {
-  --ink: #222;
-  --ink-soft: #666;
-  --gold: #c9a24b;
-  --meta: #555;
-  --line: rgba(0, 0, 0, 0.25);
+  --ink: var(--hx-ink);
+  --ink-soft: var(--hx-ink-3);
+  --gold: var(--hx-gold);
+  --meta: var(--hx-ink-2);
+  --line: var(--hx-line-strong);
   max-width: 960px;
   margin: 1.5em auto;
   padding: 0.5em 0 1.6em;
@@ -226,4 +226,8 @@ html[data-theme="dark"] .historyCard-quoteBy { color: #999; }
   .historyHub-grid { grid-template-columns: 1fr; }
   .historyCard { grid-template-columns: 1fr; }
   .historyHero { height: 200px; border-right: none; border-bottom: 3px solid var(--gold); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .historyHub * { transition: none !important; }
 }

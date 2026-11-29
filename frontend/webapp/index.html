@@ -112,6 +112,20 @@
 
     </script>
     <style>
+      /* Pre-hydration app shell: the fixed chrome (60px header, 250px sidebar on
+         desktop, 64px bottom bar on phone/tablet) painted before the bundle loads, so
+         it never pops in and shoves the page. React replaces #root's children on mount. */
+      html, body { background: #323b4d; }
+      .app-shell-header { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: #1a1d20; z-index: 1; }
+      .app-shell-side { display: none; position: fixed; top: 60px; left: 0; bottom: 0; width: 250px; background: #1a1d20; }
+      .app-shell-nav { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; background: #fff; }
+      @media (min-width: 992px) {
+        .app-shell-side { display: block; }
+        .app-shell-nav { display: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) { .app-shell-header, .app-shell-side { transition: none; } }
+    </style>
+    <style>
       @font-face {
     font-family: 'Scripture';
     /* Goudy Scripture: the outlines are already bold, so cover the whole weight range and
@@ -133,7 +147,7 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="app-shell" aria-hidden="true"><div class="app-shell-header"></div><div class="app-shell-side"></div><div class="app-shell-nav"></div></div></div>
     <noscript>Please wait or refresh the page</noscript>
     <script>
     let accessToken = window.location.href.match(/access_token=([^&]+)/)?.[1] || false;

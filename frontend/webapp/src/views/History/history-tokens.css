@@ -1,0 +1,33 @@
+/* History design tokens. Scoped to .hx (page shells) and .historySourceCard (the
+   card also renders inside Witnesses and the popup). Aliases the global semantic
+   tokens (assets/theme/scss/darkmode/_tokens.scss) so dark mode comes for free.
+   Spec: docs/specs/2026-11-29-history-design-system.md §4.2 */
+.hx,
+.historySourceCard {
+  --hx-paper: var(--surface-2, #f0f0f0);
+  --hx-paper-raised: var(--surface-0, #fff);
+  --hx-band: rgba(128, 128, 128, 0.1);
+  --hx-ink: var(--text-primary, #212529);
+  --hx-ink-2: var(--text-secondary, #444);
+  --hx-ink-3: var(--text-muted, #777);
+  --hx-line: var(--border, #ddd);
+  --hx-line-strong: var(--border-strong, #bbb);
+  --hx-gold: #c9a24b;
+  --hx-gold-wash: rgba(201, 162, 75, 0.1);
+  --hx-quote-face: "Scripture", Georgia, serif;
+  --hx-ui-face: "Roboto", "Roboto Condensed", sans-serif;
+  --hx-fs-xs: 0.68rem;
+  --hx-fs-sm: 0.75rem;
+  --hx-fs-base: 0.875rem;
+  --hx-fs-md: 1rem;
+  --hx-fs-lg: 1.125rem;
+  --hx-fs-quote: 1.05rem;
+  --hx-sp-1: 4px;
+  --hx-sp-2: 8px;
+  --hx-sp-3: 12px;
+  --hx-sp-4: 16px;
+  --hx-sp-5: 24px;
+  --hx-r-sm: 4px;
+  --hx-r-md: 8px;
+  --hx-r-pill: 999px;
+}

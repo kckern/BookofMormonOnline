@@ -7,7 +7,10 @@ import { label } from '../../models/Utils';
 import labelOr from "src/views/Home/tiles/_ds/labelOr";
 import BoMOnlineAPI, { assetUrl } from 'src/models/BoMOnlineAPI';
 import moment from 'moment';
-import Masonry from 'react-masonry-css';
+import CardGrid from './ds/CardGrid';
+import PageHeader from './ds/PageHeader';
+import SubjectRail from './ds/SubjectRail';
+import { displayDate } from './ds/formatDate';
 import WitnessLifeHeatmap from './WitnessLifeHeatmap';
 import { byCompositionDesc, compositionDate, groupByDecade, matchesYearMonth } from './witnessSources';
 import Breadcrumb from "src/views/_Common/Breadcrumb/Breadcrumb";
@@ -16,39 +19,10 @@ import { useAppController } from "src/contexts/AppControllerContext";
 
 // Masonry column counts by window width — the sources column sits beside a 280px
 // rail, so tiers step down a little earlier than a full-width grid would.
-const breakpointColumnsObj = { default: 4, 1600: 3, 1200: 2, 700: 1 };
 
 
-const data = {
-    "three-witnesses": [
-        { "slug": "martin-harris",      "name": "Martin Harris",      "birthday": "1783-05-18", "deathday": "1875-07-10", "excommunication": "1837-12-27", "bio": "", "principalNames": ["Martin Harris", "Three Witnesses"] },
-        { "slug": "oliver-cowdery",     "name": "Oliver Cowdery",     "birthday": "1806-10-03", "deathday": "1850-03-03", "excommunication": "1838-04-12", "bio": "", "principalNames": ["Oliver Cowdery", "Three Witnesses"] },
-        { "slug": "david-whitmer",      "name": "David Whitmer",      "birthday": "1805-01-07", "deathday": "1888-01-25", "excommunication": "1838-04-13", "bio": "", "principalNames": ["David Whitmer", "Three Witnesses"] }
-    ],
-    "eight-witnesses": [
-        { "slug": "john-whitmer",       "name": "John Whitmer",       "birthday": "1802-08-27", "deathday": "1878-07-11", "excommunication": "1838-03-10", "bio": "", "principalNames": ["John Whitmer", "Eight Witnesses"] },
-        { "slug": "jacob-whitmer",      "name": "Jacob Whitmer",      "birthday": "1800-01-27", "deathday": "1856-04-21", "excommunication": "1838-06-27", "bio": "", "principalNames": ["Jacob Whitmer", "Eight Witnesses"] },
-        { "slug": "christian-whitmer",  "name": "Christian Whitmer",  "birthday": "1798-01-18", "deathday": "1835-11-27", "bio": "", "principalNames": ["Christian Whitmer", "Christian Whitmer and Peter Whitmer, Jr.", "Eight Witnesses"] },
-        { "slug": "peter-whitmer-jr",   "name": "Peter Whitmer Jr.",  "birthday": "1809-09-27", "deathday": "1836-09-22", "bio": "", "principalNames": ["Peter Whitmer Jr.", "Peter Whitmer, Jr.", "Christian Whitmer and Peter Whitmer, Jr.", "Eight Witnesses"] },
-        { "slug": "hiram-page",         "name": "Hiram Page",         "birthday": "1800",       "deathday": "1852-08-12", "excommunication": "1838-06-27", "bio": "", "principalNames": ["Hiram Page", "Eight Witnesses"] },
-        { "slug": "joseph-smith-sr",    "name": "Joseph Smith Sr.",   "birthday": "1771-07-12", "deathday": "1840-09-14", "bio": "", "principalNames": ["Joseph Smith Sr.", "Eight Witnesses"] },
-        { "slug": "samuel-smith",       "name": "Samuel Smith",       "birthday": "1808-03-13", "deathday": "1844-07-30", "bio": "", "principalNames": ["Samuel H. Smith", "Eight Witnesses"] },
-        { "slug": "hyrum-smith",        "name": "Hyrum Smith",        "birthday": "1800-02-09", "deathday": "1844-06-27", "bio": "", "principalNames": ["Hyrum Smith", "Eight Witnesses"] }
-    ],
-    "other-witnesses": [
-        { "slug": "william-smith",                 "name": "William Smith",                          "birthday": "1811-03-13", "deathday": "1893-11-13", "excommunication": "1845-10-19", "bio": "", "principalNames": ["William Smith", "William B. Smith"] },
-        { "slug": "mary-whitmer",                  "name": "Mary Whitmer",                           "birthday": "1778-08-27", "deathday": "1856-01-13", "bio": "", "principalNames": ["Mary Whitmer"] },
-        { "slug": "lucy-mack-smith",               "name": "Lucy Mack Smith",                        "birthday": "1775-07-08", "deathday": "1856-05-14", "bio": "", "principalNames": ["Lucy Mack Smith"] },
-        { "slug": "katherine-smith",               "name": "Katherine Smith",                        "birthday": "1813-07-28", "deathday": "1900-02-01", "bio": "", "principalNames": ["Katherine"] },
-        { "slug": "josiah-stoal",                  "name": "Josiah Stoal",                           "birthday": "1771",       "deathday": "1844-05-12", "bio": "", "principalNames": ["Josiah Stowell"] },
-        { "slug": "emma-smith",                    "name": "Emma Smith",                             "birthday": "1804-07-10", "deathday": "1879-04-30", "bio": "", "principalNames": ["Emma Smith"] },
-        { "slug": "william-hussey-azel-vandruver", "name": "William T. Hussey and Azel Vandruver",   "birthday": "1800",       "bio": "", "principalNames": [] },
-        { "slug": "willard-chase",                 "name": "Willard Chase",                          "birthday": "1800",       "deathday": "1871-01-01", "bio": "", "principalNames": ["Willard Chase"] }
-    ]
-}
-
-// Flattened list of every witness, for the hub's featured pick.
-export const WITNESSES = Object.values(data).flat();
+import data, { WITNESSES } from './people';
+export { WITNESSES };
 
 
 const GROUP_LABELS = {
@@ -200,51 +174,27 @@ const SingleWitness = ({ witness, sourceSlug }) => {
 
     const witnessAge = witness?.birthday ? moment(WITNESS_EVENT_DATE).diff(moment(witness.birthday), 'years') : null;
 
-    const displayDate = (date) => {
-        if (!date) return '';
-        const len = date.length;
-        return moment(date, [(len === 4) ? "YYYY" : 'YYYY-MM-DD']).format(
-            (len === 4) ? label("history_date_format_year")
-            : (len === 7) ? label("history_date_format_month")
-            : label("history_date_format_full")
-        );
-    };
 
     return <div className="container" style={{ display: 'block' }}>
-        <div id="page" className='single-witnesses'>
+        <div id="page" className='single-witnesses hx'>
             <WitnessBreadcrumbs witness={witness} />
 
             <div className='witness-layout'>
-                <aside className='witness-rail'>
-                    <div className='witness-hero'>
-                        <div className='witness-hero-portrait'>
-                            <img src={`${assetUrl}/history/witnesses/people/${witness.slug}.jpg`} alt={witness.name} />
-                        </div>
-                        <div className='witness-hero-bio'>
-                            <h1 className='witness-hero-name'>{witness.name}</h1>
-                            <dl className='witness-hero-facts'>
-                                {witness.birthday && (
-                                    <div className='witness-fact'><dt>Born</dt><dd>{displayDate(witness.birthday)}</dd></div>
-                                )}
-                                {witnessAge !== null && !Number.isNaN(witnessAge) && (
-                                    <div className='witness-fact'><dt>Age in 1829</dt><dd>{witnessAge}</dd></div>
-                                )}
-                                {witness.excommunication && (
-                                    <div className='witness-fact'><dt>Excommunicated</dt><dd>{displayDate(witness.excommunication)}</dd></div>
-                                )}
-                                {witness.deathday && (
-                                    <div className='witness-fact'><dt>Died</dt><dd>{displayDate(witness.deathday)}</dd></div>
-                                )}
-                            </dl>
-                            <div className='witness-bio'>
-                                {witness.bio
-                                    ? witness.bio
-                                    // no bio yet: say what the page holds, not a "coming soon" stub (blind audit R5 witness-D5)
-                                    : <span className='witness-bio-placeholder'>{witness.name}’s statements about the Book of Mormon, by date.</span>}
-                            </div>
-                        </div>
-                    </div>
-                </aside>
+                <SubjectRail
+                    slug={witness.slug}
+                    alt={witness.name}
+                    name={witness.name}
+                    facts={[
+                        ['Born', witness.birthday && displayDate(witness.birthday)],
+                        ['Age in 1829', witnessAge],
+                        ['Excommunicated', witness.excommunication && displayDate(witness.excommunication)],
+                        ['Died', witness.deathday && displayDate(witness.deathday)],
+                    ]}
+                    bio={witness.bio
+                        ? witness.bio
+                        // no bio yet: say what the page holds, not a "coming soon" stub (blind audit R5 witness-D5)
+                        : <span className='witness-bio-placeholder'>{witness.name}’s statements about the Book of Mormon, by date.</span>}
+                />
                 <main className='witness-sources'>
                     {/* Reserve the heatmap's space while sources are in flight so the cards below
                         don't jump down mid-load. `sources === null` is specifically the in-flight
@@ -327,7 +277,7 @@ const SingleWitness = ({ witness, sourceSlug }) => {
                             {groupByDecade(visibleSources).map(group => (
                                 <section key={group.label} className='witness-decade'>
                                     <h2 className='witness-decade-label'>{group.label}</h2>
-                                    <Masonry breakpointCols={breakpointColumnsObj} className="my-masonry-grid" columnClassName="my-masonry-grid_column">
+                                    <CardGrid density="reading" count={group.sources.length}>
                                         {group.sources.map((doc, i) => (
                                             <HistorySourceCard
                                                 key={doc.slug || i}
@@ -341,7 +291,7 @@ const SingleWitness = ({ witness, sourceSlug }) => {
                                                 onOpen={openSource}
                                             />
                                         ))}
-                                    </Masonry>
+                                    </CardGrid>
                                 </section>
                             ))}
                         </div>
@@ -443,7 +393,7 @@ const Witnesses = () => {
                 <HistoryBreadcrumb sectionKey="witnesses" />
                 {/* the page's one h1 (h3-sized): label() echoed the missing
                     key as "Title Witnesses" (blind R7 witness-D5) */}
-                <h1 className="title lg-4 text-center h3">{indexTitle}</h1>
+                <PageHeader title={indexTitle} />
                 <WitnessGroup
                     groupKey='three-witnesses'
                     heading='Three Witnesses'

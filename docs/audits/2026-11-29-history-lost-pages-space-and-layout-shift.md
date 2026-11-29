@@ -1,0 +1,31 @@
+# /history/lost-116-pages — space and layout-shift audit (2026-11-29)
+
+Method: Playwright against the CRA dev server (:8201), 1440×900 and 390×844, `PerformanceObserver('layout-shift')` plus element-height snapshots every 150 ms from navigation commit. Harness: re-runnable from the session scratchpad; the logic is "record shifts + height of header/breadcrumb/title/intro/controls/first card over time".
+
+## Space (24 sources, 10 narrative groups)
+
+| | Before | After |
+|---|---|---|
+| Desktop page height | 8,300 px | 5,807 px (-30%) |
+| Phone page height | 15,213 px | 11,002 px (-28%) |
+| Avg teaser block | 224 px | 78 px |
+| Avg facets block | 44 px (own row, unpadded) | 18 px (chips in header; chain in footer) |
+| Card layout | per-group masonry, 4/3/2/1 column tracks regardless of count; 6/10 groups left 1–2 columns empty | CSS grid whose columns follow the group's item count (1 → single 40rem column, 2 → two, 3+ → three) |
+
+Causes and fixes: see `docs/specs/2026-11-29-history-design-system.md` (tokens `history-tokens.css`; `ds/CardGrid`, `ds/JumpBar`, `ds/SectionHeader`). Also fixed: Bootstrap `mark` padding put a stray space before punctuation in the highlighted quote (`drunk .”`); Identicon removed from the card header; `Witnesses.css` missing brace that swallowed `.witness-hero-name`; blue firsthand badge / facet / hover blues replaced with ink + gold.
+
+The empty "lost middle period and Aminadi" group is intentional (a declared `gap`); it now renders as a gold-washed gap block under a normal section header.
+
+## Layout shift (pre-hydration heights)
+
+Baseline CLS 0.009 desktop / 0.000 phone — low only because everything that moves is below the fold. Timeline (desktop): body empty until ~1.1–1.6 s (header), page chrome ~2 s, data ~2.8 s.
+
+| Finding | Status |
+|---|---|
+| Controls row (30 px) absent until data arrives, pushing the list down | Fixed: row reserved (`min-height`) from first paint |
+| 40vh spinner swapped for an 8,185 px page (scrollbar jump) | Fixed: skeleton with real grid/card geometry, reduced-motion aware |
+| `.dateChip` 5 → 21 px when the web-font swaps in | Fixed: fixed-height chip |
+| Sidebar user block collapses 35 px at ~3 s (`.settings 172→137`, nav 228→193) | Fixed: the progress bar (24 px + margins) showed on first render then collapsed for guests; it now stays hidden unless logged in (`Sidebar.js:510`). |
+| Breadcrumb 20 px, title 42/84 px, intro 21 px, header 60 px | Stable once painted; but the **body is blank for 1–2 s** before any of it (CRA bundle). Reserving those needs SSR/app-shell work, not CSS. |
+
+After: CLS 0.002 desktop / 0.004 phone (residual = font-swap sub-pixel text moves).

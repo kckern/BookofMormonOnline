@@ -86,10 +86,6 @@
  }
   
 
-.historicaldocs .my-masonry-grid_column:not(:first-child)
-{
-    padding-left: 1em;
-}
 
 .historicaldocs .card-body
 {
@@ -111,7 +107,7 @@
     display: flex;
     padding: 0 10vw 0 10vw;
     justify-content: center;
-    margin-top: -1.5em;
+    margin: 0 0 var(--hx-sp-4, 16px);
 }
 
 .archive_intro p{

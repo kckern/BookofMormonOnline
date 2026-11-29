@@ -166,7 +166,7 @@
 }
 
 .bc-dropdown .witness-option:hover {
-    background: #F0F4FA;
+    background: rgba(201, 162, 75, 0.1);
     color: #000;
 }
 
@@ -267,6 +267,7 @@
     font-size: 0.9rem;
     font-weight: 500;
     text-align: right;
+}
 
 /* The branch sized this at 2.25rem/800 for a full-width hero; here the hero sits in the
    280px rail of .witness-layout, where that wraps badly on longer names. */
@@ -276,7 +277,6 @@
     letter-spacing: -0.3px;
     line-height: 1.15;
     margin: 0 0 0.75rem;
-}
 }
 
 .single-witnesses .witness-bio {
@@ -363,16 +363,6 @@
     border-bottom: 1px solid #DDD;
 }
 
-/* Masonry packs the variable-height source cards tighter than a rigid grid. */
-.single-witnesses .witness-sources .my-masonry-grid {
-    display: flex;
-    margin-left: -1rem;
-    width: auto;
-}
-.single-witnesses .witness-sources .my-masonry-grid_column {
-    padding-left: 1rem;
-    background-clip: padding-box;
-}
 /* the life heatmap spans the full sources column, above the tiles */
 .single-witnesses .witness-sources .witness-life-heatmap {
     margin-bottom: 1.25rem;

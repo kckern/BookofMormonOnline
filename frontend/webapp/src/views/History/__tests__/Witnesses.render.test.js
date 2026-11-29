@@ -570,12 +570,11 @@ describe("card grid — decade grouping", () => {
         });
     });
 
-    // KNOWN DIFFERENCE, not a regression: the branch dropped Masonry for a plain CSS grid;
-    // dev's own later, independent redesign of this card grid kept Masonry. Kept as-is.
-    it("still uses masonry to pack the variable-height cards, per decade section", async () => {
+    // Masonry was replaced by the shared History CardGrid (ds/CardGrid): one grid per decade section.
+    it("lays out each decade section on the shared CardGrid", async () => {
         renderWitness();
         await awaitCards(5);
-        expect(document.querySelectorAll(".witness-decade .my-masonry-grid").length).toBe(3); // 1940s/1930s/1870s
+        expect(document.querySelectorAll(".witness-decade .hx-grid").length).toBe(3); // 1940s/1930s/1870s
     });
 });
 

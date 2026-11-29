@@ -3,6 +3,7 @@ import { getArchive, docYear, type HistoryCollection, type ArchiveDoc } from '@/
 import { buildMetadata, currentLang, absoluteUrl } from '@/lib/seo'
 import { breadcrumb, webPage } from '@/lib/jsonld'
 import { JsonLd } from '../_components/JsonLd'
+import { LOST_PAGES_NARRATIVES } from '@/lib/historyNarratives'
 
 async function describe(c: HistoryCollection, lang: string): Promise<string> {
   const docs = await getArchive(c.archive, lang)
@@ -30,12 +31,24 @@ export async function CollectionPage({ c }: { c: HistoryCollection }) {
   const docs = await getArchive(c.archive, lang)
   const intro = await describe(c, lang)
 
-  const groups: { label: string; items: ArchiveDoc[] }[] = []
-  for (const d of docs) {
-    const label = decadeLabel(docYear(d))
-    const last = groups[groups.length - 1]
-    if (last && last.label === label) last.items.push(d)
-    else groups.push({ label, items: [d] })
+  // Editorial archives group by their ordered narrative table (as the app does);
+  // everything else groups by decade. A declared gap survives with no items.
+  const groups: { label: string; items: ArchiveDoc[]; gap?: string }[] = []
+  if (c.key === 'lost-116-pages') {
+    const known = new Set(LOST_PAGES_NARRATIVES.map((n) => n.key))
+    for (const n of LOST_PAGES_NARRATIVES) {
+      const items = docs.filter((d) => d.narrative === n.key)
+      if (items.length || n.gap) groups.push({ label: n.title, items, gap: n.gap })
+    }
+    const rest = docs.filter((d) => !d.narrative || !known.has(d.narrative))
+    if (rest.length) groups.push({ label: 'Other', items: rest })
+  } else {
+    for (const d of docs) {
+      const label = decadeLabel(docYear(d))
+      const last = groups[groups.length - 1]
+      if (last && last.label === label) last.items.push(d)
+      else groups.push({ label, items: [d] })
+    }
   }
 
   const url = await absoluteUrl(c.path)
@@ -57,6 +70,7 @@ export async function CollectionPage({ c }: { c: HistoryCollection }) {
       {groups.map((g) => (
         <section key={g.label}>
           <h2>{g.label}</h2>
+          {g.gap ? <p><em>{g.gap}</em></p> : null}
           <ul>
             {g.items.map((d) => {
               const y = docYear(d)

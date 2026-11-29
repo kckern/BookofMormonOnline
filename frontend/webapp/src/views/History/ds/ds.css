@@ -1,0 +1,162 @@
+/* History shared primitives: CardGrid, JumpBar, SectionHeader. */
+
+/* ── CardGrid ───────────────────────────────────────────────────────────── */
+.hx-grid {
+  display: grid;
+  gap: var(--hx-sp-4, 16px);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  margin-bottom: var(--hx-sp-5, 24px);
+}
+/* a lone source gets a readable single column, not a full-width stretch */
+.hx-grid[data-n="1"] { grid-template-columns: minmax(0, 40rem); }
+@media (min-width: 700px) {
+  .hx-grid.is-dense[data-n="2"],
+  .hx-grid.is-dense[data-n="3"],
+  .hx-grid.is-reading[data-n="2"],
+  .hx-grid.is-reading[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .hx-grid.is-dense[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.hx-grid.is-list { grid-template-columns: minmax(0, 1fr) !important; }
+/* cards fill their row so uneven heights don't leave ragged ends */
+.hx-grid > .historySourceCard { display: flex; flex-direction: column; margin: 0; }
+.hx-grid > .historySourceCard .historySupport { margin-top: auto; }
+
+/* ── JumpBar ────────────────────────────────────────────────────────────── */
+.hx-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hx-sp-2, 8px);
+  justify-content: center;
+  margin: 0 auto var(--hx-sp-5, 24px);
+  max-width: 62rem;
+}
+.hx-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--hx-line, #ddd);
+  border-radius: var(--hx-r-pill, 999px);
+  font-family: var(--hx-ui-face, sans-serif);
+  font-size: var(--hx-fs-sm, 0.75rem);
+  line-height: 1.2;
+  color: var(--hx-ink-2, #444);
+  text-decoration: none;
+  background: var(--hx-paper-raised, #fff);
+}
+.hx-jump-link:hover { border-color: var(--hx-gold, #c9a24b); color: var(--hx-ink, #000); text-decoration: none; }
+.hx-jump-n { font-weight: 700; color: var(--hx-gold, #c9a24b); }
+.hx-jump-count { color: var(--hx-ink-3, #777); }
+@media (max-width: 699px) {
+  /* one swipeable row on phone instead of a wall of wrapped chips */
+  .hx-jump { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; scrollbar-width: none; }
+  .hx-jump-link { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* ── SectionHeader ──────────────────────────────────────────────────────── */
+.hx-section {
+  font-size: var(--hx-fs-lg, 1.125rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--hx-ink-2, #333);
+  border-bottom: 2px solid var(--hx-line, #e0e0e0);
+  padding-bottom: 0.2em;
+  margin: 0 0 var(--hx-sp-3, 12px);
+  scroll-margin-top: 4.5rem;
+}
+.hx-section.is-time { font-size: var(--hx-fs-md, 1rem); }
+.hx-section-count {
+  margin-left: 0.5em;
+  font-family: var(--hx-ui-face, sans-serif);
+  font-size: var(--hx-fs-xs, 0.68rem);
+  font-weight: 700;
+  color: var(--hx-ink-3, #777);
+}
+.hx-section-blurb { margin: -0.35rem 0 var(--hx-sp-3, 12px); font-size: var(--hx-fs-base, 0.875rem); color: var(--hx-ink-3, #777); }
+.hx-gap {
+  margin: 0 0 var(--hx-sp-5, 24px);
+  padding: var(--hx-sp-3, 12px) var(--hx-sp-4, 16px);
+  border-left: 3px solid var(--hx-gold, #c9a24b);
+  background: var(--hx-gold-wash, rgba(201, 162, 75, 0.1));
+  font-style: italic;
+  color: var(--hx-ink-2, #444);
+}
+
+/* ── Chip ───────────────────────────────────────────────────────────────── */
+.hx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  box-sizing: border-box;
+  min-height: 1.35rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--hx-line-strong, #bbb);
+  border-radius: var(--hx-r-sm, 4px);
+  font-family: var(--hx-ui-face, sans-serif);
+  font-size: var(--hx-fs-xs, 0.68rem);
+  line-height: 1.2;
+  color: var(--hx-ink-2, #444);
+  background: transparent;
+}
+.hx-chip.is-date { border-color: transparent; background: var(--hx-band, rgba(128,128,128,.1)); font-weight: 700; }
+.hx-chip.is-facet { border-radius: var(--hx-r-pill, 999px); }
+.hx-chip.is-filter { border-radius: var(--hx-r-pill, 999px); }
+.hx-chip.is-gold { border-color: var(--hx-gold, #c9a24b); background: var(--hx-gold-wash, rgba(201,162,75,.1)); color: var(--hx-ink, #000); }
+.hx-chip.is-firsthand { border-width: 0 0 0 2px; border-left-color: var(--hx-gold, #c9a24b); border-radius: 0 var(--hx-r-sm, 4px) var(--hx-r-sm, 4px) 0; background: var(--hx-gold-wash, rgba(201,162,75,.1)); color: var(--hx-ink, #000); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.hx-chip-x { border: 0; background: none; padding: 0 0 0 .2em; font: inherit; color: inherit; cursor: pointer; }
+
+/* ── EmptyState ─────────────────────────────────────────────────────────── */
+.hx-empty { text-align: center; color: var(--hx-ink-3, #777); padding: 3em 1em; }
+.hx-empty-action { background: none; border: none; color: var(--hx-ink, #333); cursor: pointer; text-decoration: underline; font: inherit; }
+
+/* ── PageHeader ─────────────────────────────────────────────────────────── */
+.hx-pageheader { margin: 0 0 var(--hx-sp-4, 16px); }
+.hx-pageheader.is-center { text-align: center; }
+.hx-title { font-size: 1.875rem; font-weight: 800; line-height: 1.1; margin: 0 0 var(--hx-sp-2, 8px); color: var(--hx-ink, #212529); }
+.hx-lede { max-width: 46em; margin: 0 auto; color: var(--hx-ink-3, #666); }
+.hx-pageheader.is-left .hx-lede { margin-left: 0; }
+
+/* ── FilterBar ──────────────────────────────────────────────────────────── */
+.hx-filterbar { margin: 0 auto var(--hx-sp-3, 12px); max-width: 62rem; }
+.hx-filter-opts { display: flex; flex-wrap: wrap; gap: var(--hx-sp-2, 8px); justify-content: center; }
+.hx-opt {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--hx-line-strong, #bbb);
+  border-radius: var(--hx-r-pill, 999px);
+  background: var(--hx-paper-raised, #fff);
+  font-family: var(--hx-ui-face, sans-serif);
+  font-size: var(--hx-fs-sm, 0.75rem);
+  color: var(--hx-ink-2, #444);
+  cursor: pointer;
+}
+.hx-opt:hover { border-color: var(--hx-ink, #000); }
+.hx-opt.is-on { background: var(--hx-ink, #212529); border-color: var(--hx-ink, #212529); color: var(--hx-paper-raised, #fff); }
+.hx-opt-n { opacity: 0.6; margin-left: 0.2em; }
+.hx-filter-summary { display: flex; justify-content: center; align-items: center; gap: var(--hx-sp-2, 8px); margin-top: var(--hx-sp-2, 8px); font-size: var(--hx-fs-sm, 0.75rem); color: var(--hx-ink-3, #777); }
+@media (max-width: 699px) {
+  .hx-filter-opts { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; scrollbar-width: none; }
+  .hx-opt { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* ── CardSkeleton ──────────────────────────────────────────────────────── */
+.hx-skel-controls { min-height: 2.2rem; margin-bottom: var(--hx-sp-3, 12px); }
+.hx-skel-head { border-bottom-color: transparent; }
+.hx-skel-card {
+  min-height: 24rem;
+  cursor: default;
+  background: linear-gradient(90deg, var(--hx-paper) 0%, var(--hx-paper-raised) 50%, var(--hx-paper) 100%);
+  background-size: 200% 100%;
+  animation: hxShimmer 1.4s ease-in-out infinite;
+}
+@keyframes hxShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .hx-skel-card { animation: none; } }
+
+/* ── DocumentContext ───────────────────────────────────────────────────── */
+.hx-doccontext { font-family: var(--hx-ui-face, sans-serif); font-size: var(--hx-fs-sm, 0.75rem); color: var(--hx-ink-3, #777); margin: 0 0 var(--hx-sp-3, 12px); }
+.hx-doccontext a { color: var(--hx-ink-2, #444); text-decoration: none; }
+.hx-doccontext a:hover { text-decoration: underline; }
+.hx-doccontext-sep { opacity: 0.5; }
+.hx-doccontext-step { float: right; }

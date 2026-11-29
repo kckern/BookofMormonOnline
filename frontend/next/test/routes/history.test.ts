@@ -38,7 +38,9 @@ test.describe('History routes', () => {
       expect(r.status(), k).toBe(200)
       const html = await r.text()
       expect(html, k).toContain(`<h1>${h1}</h1>`)
-      expect(html, k).toMatch(/<h2>\d{4}s<\/h2>/)
+      // lost-116-pages groups by narrative (as the app does); the rest by decade
+      if (k === 'lost-116-pages') expect(html, k).toContain('<h2>The Book of Benjamin</h2>')
+      else expect(html, k).toMatch(/<h2>\d{4}s<\/h2>/)
       expect(html, k).toContain('href="/history/18')
       expect(html, k).toContain('"@type":"BreadcrumbList"')
     }

@@ -1,7 +1,7 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access */
 import React from "react";
 import "@testing-library/jest-dom";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import { useAppController } from "src/contexts/AppControllerContext";
@@ -80,7 +80,7 @@ describe("HistoryArchiveFeed view", () => {
     BoMOnlineAPI.mockResolvedValue({ history: MULTI });
     setup("translation", "translation");
     await waitFor(() => expect(screen.getByText(/a seer stone/)).toBeInTheDocument());
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "David Whitmer" } });
+    fireEvent.click(within(screen.getByRole("group")).getByRole("button", { name: /David Whitmer/ }));
     expect(screen.getByText(/a seer stone/)).toBeInTheDocument();
     expect(screen.queryByText(/I translated by the gift of God/)).toBeNull();
   });
@@ -89,7 +89,7 @@ describe("HistoryArchiveFeed view", () => {
     BoMOnlineAPI.mockResolvedValue({ history: SINGLE });
     setup("joseph-smith-statements", "josephSmith");
     await waitFor(() => expect(screen.getByText(/by the gift and power of God/)).toBeInTheDocument());
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
     expect(screen.getByText(/the fulness of the everlasting gospel/)).toBeInTheDocument();
   });
 

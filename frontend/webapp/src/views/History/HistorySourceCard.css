@@ -24,6 +24,7 @@ html[data-theme="dark"] .historySourceCard .historyLead { border-bottom-color: #
 .historySourceCard .historyLead .money_quote_text { color: #666; }
 .historySourceCard .historyLead .miniHighlight {
   background: none;
+  padding: 0;
   color: #000;
 }
 html[data-theme="dark"] .historySourceCard .historyLead .money_quote_text { color: #9a9a9a; }
@@ -50,46 +51,52 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
 }
 .historySourceCard .historyLead .money_quote_speaker { display: block; text-align: right; }
 
-/* card header: date chip floats top-right, teaser wraps around it */
+/* card header: source + byline left, date chip right (fixed height so the web-font
+   swap can't change it), reliability chips on the line under the byline */
 .historySourceCard .historyHeader {
-  padding: 0.6rem 0.7rem 0.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--hx-sp-2);
+  row-gap: 2px;
+  padding: 0.6rem 0.7rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  background: rgba(0, 0, 0, 0.07);
-  overflow: hidden;
-}
-.historySourceCard .historyHeader .historyIdenticon {
-  float: left;
-  display: block;
-  width: 34px;
-  height: 34px;
-  margin: 0 0.5rem 0.15rem 0;
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--hx-band);
 }
 .historySourceCard .historyHeader .dateChip {
-  float: right;
-  margin: 0.1rem 0 0.15rem 0.5rem;
-  font-family: "Roboto", "Roboto Condensed", sans-serif;
-  font-size: 0.66rem;
+  order: 2;
+  margin-left: auto;
+  box-sizing: border-box;
+  min-width: 3.2rem;
+  height: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--hx-ui-face);
+  font-size: var(--hx-fs-xs);
+  line-height: 1;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #555;
-  background: rgba(0, 0, 0, 0.06);
-  border-radius: 4px;
-  padding: 0.15rem 0.5rem;
+  color: var(--hx-ink-2);
+  background: var(--hx-band);
+  border-radius: var(--hx-r-sm);
+  padding: 0 0.5rem;
 }
+.historySourceCard .historyHeader .dateChip:empty { visibility: hidden; }
+.historySourceCard .historyHeader .historyFacets { order: 4; flex: 1 0 100%; margin: 2px 0 0; }
 .historySourceCard .historyHeader .historySource {
+  order: 1;
   font-family: "Roboto", "Roboto Condensed", sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
   color: #333;
 }
 .historySourceCard .historyHeader .historyByline {
-  clear: both;
+  order: 3;
+  flex: 1 0 100%;
   font-size: 0.72rem;
   font-weight: 600;
   color: #444;
-  padding-top: 0.15rem;
 }
 .historySourceCard .firsthand-badge {
   margin: 0 0.95rem 0.5rem;
@@ -98,9 +105,10 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #0d47a1;
-  background: rgba(13, 71, 161, 0.1);
-  border-radius: 4px;
+  color: var(--hx-ink);
+  background: var(--hx-gold-wash);
+  border-left: 2px solid var(--hx-gold);
+  border-radius: 0 var(--hx-r-sm) var(--hx-r-sm) 0;
   padding: 0.15rem 0.5rem;
 }
 /* teaser sits UNDER the money quote (below the blockquote, above the support row) */
@@ -129,6 +137,16 @@ html[data-theme="dark"] .historySourceCard .historyTeaserText > p:first-child { 
   text-align: left;
 }
 .historySourceCard .historyTeaserText li { text-align: left; }
+
+/* dense card: the lead sentence only. Key Points and the rest open in the
+   detail popup, which is where a reader who wants them goes. */
+.historySourceCard .historyTeaserText > :not(:first-child) { display: none; }
+.historySourceCard .historyTeaserText > p:first-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 /* support row: small thumbnail + metadata */
 .historySourceCard .historySupport {
@@ -170,11 +188,11 @@ html[data-theme="dark"] .historySourceCard .historyDocTitle { color: #f0f0f0; }
   border: 1px solid rgba(0, 0, 0, 0.25);
   border-radius: 8px;
   overflow: hidden;
-  background-color: #EEE;
+  background-color: var(--hx-paper);
 }
 .historySourceCard:hover {
-  border-color: #000;
-  background-color: #FFF;
+  border-color: var(--hx-ink);
+  background-color: var(--hx-paper-raised);
   position: relative;
   bottom: 2px;
 }
@@ -188,46 +206,20 @@ html[data-theme="dark"] .historySourceCard .historyDocTitle { color: #f0f0f0; }
   margin-top: 0.2rem;
 }
 
-/* Reliability facets — lost-116-pages archive. The provenance chain is the
-   emphasis (it is the most informative field on those rows); the two chips are
-   secondary. Absent on every other archive, which sends no such fields. */
-.historyFacets {
-  margin: 0.5rem 0 0.75rem;
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.facetChain {
-  color: inherit;
-  opacity: 0.9;
-}
-
-.facetChainArrow {
-  opacity: 0.5;
-}
-
-.facetChips {
-  margin-top: 0.35rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
+/* Reliability facets — chips in the card header, provenance chain in the footer. */
+.historyFacets { font-size: var(--hx-fs-sm); line-height: 1.4; }
+.facetChain { color: var(--hx-ink-3); margin-bottom: 0.25rem; }
+.facetChainArrow { opacity: 0.5; }
+.facetChips { display: flex; flex-wrap: wrap; gap: var(--hx-sp-1) var(--hx-sp-2); }
 .facetChip {
-  padding: 0.1rem 0.45rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  opacity: 0.85;
+  padding: 0 0.45rem;
+  border-radius: var(--hx-r-pill);
+  border: 1px solid var(--hx-line-strong);
+  font-family: var(--hx-ui-face);
+  font-size: var(--hx-fs-xs);
+  line-height: 1.5;
+  color: var(--hx-ink-2);
 }
-
 /* Written while the manuscript existed — the strongest thing a row can say. */
-.facetChip.is-contemporaneous {
-  border-color: rgba(40, 120, 190, 0.5);
-  opacity: 1;
-}
-
-.facetChip.is-single {
-  font-style: italic;
-}
+.facetChip.is-contemporaneous { border-color: var(--hx-gold); background: var(--hx-gold-wash); color: var(--hx-ink); }
+.facetChip.is-single { font-style: italic; }

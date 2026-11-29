@@ -3,14 +3,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
-import { Button, ButtonGroup, UncontrolledTooltip } from "reactstrap";
 
 import "./History.css"
 
-import Masonry from 'react-masonry-css'
+import CardGrid from './ds/CardGrid';
+import FilterBar from './ds/FilterBar';
+import PageHeader from './ds/PageHeader';
+import CardSkeleton from './ds/CardSkeleton';
+import { displayDate } from './ds/formatDate';
 import BoMOnlineAPI from 'src/models/BoMOnlineAPI';
-import { isMobile, label } from 'src/models/Utils';
-import { Spinner } from '../_Common/Loader';
+import { label } from 'src/models/Utils';
 
 import moment from 'moment';
 import ReactMarkdown from "react-markdown";
@@ -59,13 +61,6 @@ function History() {
     return map;
   }, [docList]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const breakpointColumnsObj = {
-    default: 4,
-    1400: 3,
-    1100: 2,
-    800: 1
-  };
-
   useEffect(() => {
     BoMOnlineAPI({ history: { archive: "reception" }, markdown: "history" }).then(r => {
       setDocList(r.history); 
@@ -104,43 +99,21 @@ function History() {
   // `date` is corrupt on 76 rows. `compositionDate` in ./witnessSources.js
   // resolves dates for BOTH archives, dispatching on the row's `archive` field,
   // and is what a shared card should call.
-  const displayDate = (date) => {
-    let len = date.length;
-    return moment(date, [(len === 4) ? "YYYY" : 'YYYY-MM-DD']).format((len === 4) ?  label("history_date_format_year") : (len === 7) ?  label("history_date_format_month") : label("history_date_format_full"))
-  }
+  const contents = (!docList) ? <CardSkeleton /> : <div className="history">
 
-  const contents = (!docList) ? <Spinner top={isMobile() ? "60vh" : null} /> : <div className="history">
-
-    <ButtonGroup data-toggle="buttons">
-      {range.map(r => {
-        const btnId = `yrbtn-${String(r).replace(/\W+/g, "")}`;
-        return (
-          <React.Fragment key={r}>
-            <Button
-              id={btnId}
-              onClick={() => setDate(()=>{
-                history.push("/history/reception/"+r);
-                return r})}
-              className={"btn-round " + ((r === dateFilter) ? "active" : "")}
-              color="info"
-              outline
-              type="button"
-            >{label("year_format",[r])}</Button>
-            {yearTip[r] ? (
-              <UncontrolledTooltip target={btnId} placement="top" delay={{ show: 150, hide: 0 }}>
-                {yearTip[r]}
-              </UncontrolledTooltip>
-            ) : null}
-          </React.Fragment>
-        );
+    <FilterBar
+      label={label("history")}
+      required
+      options={range.map(r => ({ value: r, label: label("year_format", [r]), title: yearTip[r] || undefined }))}
+      value={dateFilter}
+      onChange={(r) => setDate(() => {
+        history.push("/history/reception/" + r);
+        return r;
       })}
-    </ButtonGroup>
+    />
 
     <div className="historicaldocs">
-      <Masonry
-        breakpointCols={breakpointColumnsObj}
-        className="my-masonry-grid"
-        columnClassName="my-masonry-grid_column">
+      <CardGrid density="dense" count={docList.filter(i => i.year === dateFilter).length}>
         {docList.filter(i => i.year === dateFilter).map((doc, i) => (
           <HistorySourceCard
             key={i}
@@ -156,15 +129,15 @@ function History() {
             })}
           />
         ))}
-      </Masonry>
+      </CardGrid>
     </div>
   </div>
 
   return (
     <div className="container " style={{ display: 'block' }}>
-      <div id="page" >
+      <div id="page" className="hx">
         <HistoryBreadcrumb sectionKey="reception" />
-        <h3 className="title lg-4 text-center">{label("title_history")}</h3>
+        <PageHeader title={label("title_history")} />
         <div className='archive_intro'><ReactMarkdown linkTarget={'_blank'}>{introText}</ReactMarkdown></div>
         {contents}
       </div>
