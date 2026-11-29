@@ -1,6 +1,6 @@
 # Plan: close the container path to the instance role (IMDS hop limit)
 
-Status: DRAFT, not started. Written 2026-11-28 after the 2026-10-31 Next RCE incident.
+Status: PARTLY STARTED 2026-11-28. Steps 1 and 4 need an IAM-capable identity (the ops identity is denied); the stopgap below is in observation. Written after the 2026-10-31 Next RCE incident.
 
 ## Problem
 
@@ -78,3 +78,20 @@ old policy attached until step 6.
 
 - Who runs steps 1 and 4? They need an IAM-capable identity; the ops identity cannot do either.
 - Accept long-lived keys (RAM-only, rotatable via `push-redeploy`) in exchange for the narrower scope?
+
+## Stopgap in progress (2026-11-28): count, then block, non-app containers
+
+No IAM needed. Count-only rules (`imds-count`, no drop, no traffic change) were added to the host's
+`DOCKER-USER` chain for the three Docker networks, so we can see which networks reach the metadata
+address before blocking anything. The Scripture Guide PHP containers are a do-not-touch dependency
+and may use the default SDK chain with no env vars (the app itself sets only `AWS_REGION`), so a blind
+block could break them.
+
+- Read the counters: `sudo iptables -L DOCKER-USER -n -v | grep imds` (packets per network).
+- Sanity-checked: a test request from the app container moved the app network's counter from 0 to 5.
+- The rules are runtime-only (lost on reboot). That is acceptable for observation.
+- **Decision rule:** after at least 24 to 48 hours, if the two non-app networks are still at 0 packets,
+  add `DROP` rules for them and persist them (systemd unit or netfilter-persistent). That stops every
+  non-app container from reaching the instance role without touching the app. If either network is
+  nonzero, find out which container before deciding.
+- Remove: `sudo iptables -D DOCKER-USER ...` with the same arguments (see `iptables -S DOCKER-USER`).
