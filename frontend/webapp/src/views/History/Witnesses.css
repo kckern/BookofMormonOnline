@@ -302,7 +302,8 @@
    renders. Narrower viewports render shorter (compression kicks in), so this is the desktop
    worst case. Reserving it stops the cards below jumping down when sources land. */
 .single-witnesses .witness-life-heatmap-skeleton {
-    height: 295px;
+    /* the real heatmap's measured height (302 desktop / 425 phone) so cards don't jump on load */
+    height: 302px;
     margin: 1.5rem auto;
     border-radius: 4px;
     background: linear-gradient(90deg, #F4F4F4 0%, #ECECEC 50%, #F4F4F4 100%);}
@@ -390,4 +391,8 @@
     align-items: center;
     gap: 0.6rem;
     margin-bottom: 0.75rem;
+}
+
+@media (max-width: 699px) {
+    .single-witnesses .witness-life-heatmap-skeleton { height: 425px; }
 }

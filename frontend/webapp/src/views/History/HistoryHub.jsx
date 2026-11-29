@@ -165,6 +165,7 @@ export default function HistoryHub() {
     document.title = label("menu_history") + " | " + label("home_title");
   }, []);
   const lists = useArchiveLists();
+  const liveCount = HISTORY_SECTIONS.filter((s) => s.status === "live" && (!s.flag || isEnabled(s.flag))).length;
   return (
     <div className="container" style={{ display: "block" }}>
       <div id="page" className="hx">
@@ -173,7 +174,7 @@ export default function HistoryHub() {
             <div className="historyHub-kicker">The Book of Mormon in History</div>
             <h1 className="historyHub-title">Historical Sources</h1>
             <p className="historyHub-lede">
-              Five collections tracing the record from its coming forth to its reception in the world — with more on the way.
+              {liveCount} collections tracing the record from its coming forth to its reception in the world.
             </p>
             <div className="historyHub-rule" />
           </div>

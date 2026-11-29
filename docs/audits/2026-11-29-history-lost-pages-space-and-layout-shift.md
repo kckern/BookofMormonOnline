@@ -53,6 +53,12 @@ Known residuals: witness-page rail and heatmap shifts; the hub's "coming soon" c
 
 Reproduced on `/about` as well as every History page, so it is not History code. Verified in this session: the dev server answers the obfuscated analytics-proxy script path with `200 text/html` (the SPA fallback) — the Clicky anti-adblock proxy path is served by the Next front door in prod and has no equivalent on the Vite dev server. (An earlier audit note reached the same attribution; I confirmed the response type myself.) It does not occur through the Next proxy; not checked against a prod build.
 
-## Follow-up (witness pages)
+## Follow-up (witness pages) — corrected
 
-Cause of the remaining witness-page shift: (1) the fallback face matched widths but not line boxes (1.02/0.97em vs the real 1.17em) — fixed with ascent/descent/line-gap overrides, which took the witness index to 0.000; (2) the rail's facts `line-height` (1.5) arrives with a lazily injected stylesheet on the Vite dev server (rows 31→37px) — a dev-server artifact not verified against a bundled build; (3) Scripture is now preloaded. Repeatable check: `scripts/history-audit/layout-check.mjs`.
+An earlier version of this note blamed a dev-server artifact (lazily injected CSS). That was wrong: the same shift reproduced on a bundled `vite build` + `vite preview` (phone 0.087). Real causes, found by tracing row heights over time:
+
+1. The fallback face matched widths but not line boxes (1.02/0.97em vs the real 1.17em) — fixed with ascent/descent/line-gap overrides (witness index → 0.000).
+2. `label()` returns `" "` until the translation dictionary loads, so every date in the rail rendered blank and then re-flowed (rows 31/37/31/30 → 37/37/37/36px). `ds/formatDate.js` and `_Common/entity/displayDate.js` now use `labelOr` with English fallbacks, so first paint equals final paint.
+3. The heatmap loading skeleton was 295px against a real 302 (desktop) / 425 (phone); now matched.
+
+Result: the rail is stable from first paint (verified by sampling heights every 60ms); witness page CLS 0.053 desktop / 0.053 phone (was 0.059 / 0.087). The residual is the heatmap's own meta strip moving ~23px as it mounts (not label-driven; not yet fixed). Repeatable check: `scripts/history-audit/layout-check.mjs`.

@@ -1,5 +1,5 @@
 import moment from "moment";
-import { label } from "src/models/Utils";
+import labelOr from "src/views/Home/tiles/_ds/labelOr";
 
 // The one History date formatter: year / month / full by string length. Safe on
 // missing dates. Witness cards pass their own composition date instead (their
@@ -7,11 +7,14 @@ import { label } from "src/models/Utils";
 export const displayDate = (date) => {
   if (!date) return "";
   const len = String(date).length;
+  // labelOr: label() returns " " until the dictionary loads, which rendered dates blank
+  // and then re-flowed the page when the labels arrived. English fallbacks keep the
+  // first paint identical to the final one.
   return moment(date, [len === 4 ? "YYYY" : "YYYY-MM-DD"]).format(
     len === 4
-      ? label("history_date_format_year")
+      ? labelOr("history_date_format_year", "YYYY")
       : len === 7
-      ? label("history_date_format_month")
-      : label("history_date_format_full")
+      ? labelOr("history_date_format_month", "MMM YYYY")
+      : labelOr("history_date_format_full", "D MMM YYYY")
   );
 };

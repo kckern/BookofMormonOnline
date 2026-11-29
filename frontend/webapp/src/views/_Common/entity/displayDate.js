@@ -1,5 +1,5 @@
 import moment from "moment";
-import { label } from "src/models/Utils";
+import labelOr from "src/views/Home/tiles/_ds/labelOr";
 
 // Moved out of PopUp.js so HistoryBody can format dates without importing the
 // popup (and with it Study/Commentary/Narration/Victory). PopUp.js re-exports
@@ -9,7 +9,7 @@ export const displayDate = (date) => {
   let len = date.length;
   return moment(date, [len === 4 ? "YYYY" : "YYYY-MM-DD"]).format(
     len === 4
-      ? label("history_date_format_year")
-      : label("history_date_format_full"),
+      ? labelOr("history_date_format_year", "YYYY")
+      : labelOr("history_date_format_full", "D MMM YYYY"),
   );
 };
