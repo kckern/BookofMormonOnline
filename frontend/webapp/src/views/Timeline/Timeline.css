@@ -3,7 +3,7 @@
 .leaflet-container
 {
  
-  font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+  font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
 }
 
 .leaflet-container img {

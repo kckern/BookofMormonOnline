@@ -103,7 +103,10 @@
 
 }
 
+/* the intro is fetched markdown that lands after first paint; reserve its measured
+   height (2 lines desktop, ~4 on phone) so the list below doesn't get pushed down */
 .archive_intro{
+    min-height: 3.6rem;
     display: flex;
     padding: 0 10vw 0 10vw;
     justify-content: center;
@@ -137,4 +140,10 @@
 .historyDrawer .teaser{
     margin-left: 0;
     margin-right: 0;
+}
+@media (max-width: 1099px) {
+    .archive_intro { min-height: 5rem; }
+}
+@media (max-width: 699px) {
+    .archive_intro { min-height: 7.6rem; }
 }

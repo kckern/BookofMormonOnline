@@ -29,3 +29,26 @@ Baseline CLS 0.009 desktop / 0.000 phone — low only because everything that mo
 | Breadcrumb 20 px, title 42/84 px, intro 21 px, header 60 px | Stable once painted; but the **body is blank for 1–2 s** before any of it (CRA bundle). Reserving those needs SSR/app-shell work, not CSS. |
 
 After: CLS 0.002 desktop / 0.004 phone (residual = font-swap sub-pixel text moves).
+
+## All History pages (layout shift, desktop 1440 / phone 390, CRA dev server)
+
+Measured with the same harness after the work. "Before" is the first measurement on that page (Lost Pages: baseline above; the others were first measured after the shared-grid migration, so their "before" includes the new grid but not the font/intro/hub fixes below).
+
+| Page | CLS desktop | CLS phone | Notes |
+|---|---|---|---|
+| /history (hub) | 0.043 (was 0.138) | 0.010 | sampler space reserved while archives load |
+| /history/lost-116-pages | 0.002 | 0.004 | |
+| /history/translation | 0.000 | 0.031 | card footers, below the fold |
+| /history/reception/1835 | 0.011 (was 0.012) | 0.024 (was 0.122) | async title + intro height reserved; residual = card-footer reflow in a row |
+| /history/joseph-smith | 0.003 | 0.003 | |
+| /history/witnesses (index) | 0.072 | 0.001 | not investigated further; under the 0.1 "good" line |
+| /history/witnesses/:slug | 0.064 | 0.087 | rail facts/bio re-wrap + heatmap; under 0.1 but the highest remaining |
+| /history/1820s-ny-pa | 0.000 | 0.000 | empty-state page |
+
+Fixes found by this wider pass: Roboto Condensed loads late from a third-party host with `font-display: swap`, so every text block reflowed when it arrived. Added a metric-matched fallback face (`Roboto Condensed Fallback`, Arial at 88.8% / 84.1% for 400 / 700, measured against the real face) ahead of `Arial Narrow` in the app's font stacks, plus preloads of the latin 400/700 files in `index.html`. Reception's title (label arrives async) and markdown intro now reserve their measured heights. Hub cards reserve the sampler's space until the archive lands.
+
+Known residuals: witness-page rail and heatmap shifts; the hub's "coming soon" card still disappears once flags resolve. All pages are under 0.1 except none; the worst is 0.087.
+
+## The `Unexpected token '<'` console error
+
+Reproduced on `/about` as well as every History page, so it is not History code. Verified in this session: the dev server answers the obfuscated analytics-proxy script path with `200 text/html` (the SPA fallback) — the Clicky anti-adblock proxy path is served by the Next front door in prod and has no equivalent on the Vite dev server. (An earlier audit note reached the same attribution; I confirmed the response type myself.) It does not occur through the Next proxy; not checked against a prod build.

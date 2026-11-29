@@ -523,7 +523,7 @@ img.player-ui:hover{
     align-items: center;
     padding:min(2vh,10%);
     padding-bottom: min(20vh,30%);
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
 }
 
 .theater-intro-slide em{

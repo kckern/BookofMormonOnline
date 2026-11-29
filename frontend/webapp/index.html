@@ -11,6 +11,8 @@
      <!--PWA-->
      <link rel="manifest" href="/manifest.json">
      <meta name="theme-color" content="#323b4d">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/robotocondensed/v19/ieVl2ZhZI2eCN5jzbjEETS9weq8-19K7DQk6YvM.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/robotocondensed/v19/ieVi2ZhZI2eCN5jzbjEETS9weq8-32meGCQYb9lecyU.woff2">
     <meta name="color-scheme" content="light dark" />
     <script>
       (function () {
@@ -123,6 +125,12 @@
         .app-shell-side { display: block; }
         .app-shell-nav { display: none; }
       }
+      /* Metric-matched fallback for Roboto Condensed (loaded late from a third-party host
+         with font-display: swap). Arial scaled to Roboto Condensed's measured advance widths
+         (400: 88.8%, 700: 84.1%) so text blocks keep their line breaks and heights when the
+         real face arrives, instead of reflowing the whole page. */
+      @font-face { font-family: 'Roboto Condensed Fallback'; font-weight: 400; size-adjust: 88.8%; src: local('Arial'), local('Arimo'), local('Helvetica'); }
+      @font-face { font-family: 'Roboto Condensed Fallback'; font-weight: 700; size-adjust: 84.1%; src: local('Arial Bold'), local('Arimo Bold'), local('Helvetica Bold'); }
       @media (prefers-reduced-motion: no-preference) { .app-shell-header, .app-shell-side { transition: none; } }
     </style>
     <style>

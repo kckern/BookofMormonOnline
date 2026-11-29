@@ -231,3 +231,4 @@ html[data-theme="dark"] .historyCard-quoteBy { color: #999; }
 @media (prefers-reduced-motion: reduce) {
   .historyHub * { transition: none !important; }
 }
+.historyCard-sampler.is-pending { min-height: 6.4rem; border-top-color: transparent; }

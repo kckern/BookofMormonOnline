@@ -15,7 +15,7 @@
   --hx-gold: #c9a24b;
   --hx-gold-wash: rgba(201, 162, 75, 0.1);
   --hx-quote-face: "Scripture", Georgia, serif;
-  --hx-ui-face: "Roboto", "Roboto Condensed", sans-serif;
+  --hx-ui-face: "Roboto", "Roboto Condensed", "Roboto Condensed Fallback", sans-serif;
   --hx-fs-xs: 0.68rem;
   --hx-fs-sm: 0.75rem;
   --hx-fs-base: 0.875rem;

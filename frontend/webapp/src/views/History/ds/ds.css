@@ -115,7 +115,7 @@
 /* ── PageHeader ─────────────────────────────────────────────────────────── */
 .hx-pageheader { margin: 0 0 var(--hx-sp-4, 16px); }
 .hx-pageheader.is-center { text-align: center; }
-.hx-title { font-size: 1.875rem; font-weight: 800; line-height: 1.1; margin: 0 0 var(--hx-sp-2, 8px); color: var(--hx-ink, #212529); }
+.hx-title { min-height: 1.1em; /* labels arrive async: an empty title must still hold its line */ font-size: 1.875rem; font-weight: 800; line-height: 1.1; margin: 0 0 var(--hx-sp-2, 8px); color: var(--hx-ink, #212529); }
 .hx-lede { max-width: 46em; margin: 0 auto; color: var(--hx-ink-3, #666); }
 .hx-pageheader.is-left .hx-lede { margin-left: 0; }
 

@@ -17,7 +17,7 @@
     align-items: center;
 
     text-align: left;
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
     font-size: x-small;
     font-style: italic;
     margin-bottom: 1rem;
@@ -88,7 +88,7 @@
     padding: 0 0 0 .5em;
     overflow: hidden;
     height: 1.6rem;
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
     font-size: .9rem;
     line-height: 1.6rem;
     display: flex;
@@ -328,7 +328,7 @@
 .annotation {
     cursor: pointer;
     float: right;
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
     position: absolute;
     right: -1em;
     background-color: #FFF;

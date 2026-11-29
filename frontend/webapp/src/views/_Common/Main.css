@@ -396,7 +396,7 @@ pre::before {
 .__react_component_tooltip {
     transition: none!important;
     opacity: 1!important;
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
 }
 
 .container {
@@ -3367,7 +3367,7 @@ body {
     margin: 0;
     font-size: 14px;
     /* letter-spacing: .5px; */
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
 }
 
 .body #layout {
@@ -3533,7 +3533,7 @@ background: #779dcfb0;
     font-size: 2.5em;
     color: #AAA;
     letter-spacing: .04em;
-    font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', sans-serif;
     text-transform: uppercase;
     margin-bottom: 5px;
     padding: 0 0 0 30px;
@@ -3618,7 +3618,7 @@ background: #779dcfb0;
 
 .content-page-common-title {
     font-size: 49px;
-    font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', sans-serif;
     font-weight: 100;
     letter-spacing: -1.6px;
 }
@@ -3649,7 +3649,7 @@ background: #779dcfb0;
     width: 100%;
     float: left;
     font-size: 3em;
-    font-family: 'Roboto Condensed', 'Arial Narrow', ;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', ;
     letter-spacing: -1.5px;
     margin-top: 4%;
 }
@@ -3658,7 +3658,7 @@ background: #779dcfb0;
     width: 100%;
     float: left;
     font-size: 2em;
-    font-family: 'Roboto Condensed', 'Arial Narrow', ;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', ;
     letter-spacing: -0.5px;
     margin-top: 0em;
     margin-bottom: 0.5em;
@@ -3668,7 +3668,7 @@ background: #779dcfb0;
     width: 100%;
     float: left;
     font-size: 1.5em;
-    font-family: 'Roboto Condensed', 'Arial Narrow', ;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', ;
     letter-spacing: 0px;
     margin-top: 1em;
     margin-bottom: 0.5em;
@@ -3687,7 +3687,7 @@ background: #779dcfb0;
 .text-section {
     font-size: 16px;
     letter-spacing: 0.5px;
-    font-family: 'Roboto Condensed', 'Arial Narrow', ;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', ;
     float: left;
     width: 50%;
     border-right: 4px solid #f1f1f1;
@@ -4531,7 +4531,7 @@ button:focus {
 
   .body.ko .chrono
   {
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
   }
 
 /* VN */

@@ -6,8 +6,8 @@
 
 $font-color: #666666 !default;
 $fill-font-color: rgba(255, 255, 255, 0.8);
-$font-family-sans-serif:'Roboto Condensed', 'Arial Narrow', 'sans-serif';
-$sans-serif-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+$font-family-sans-serif:'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
+$sans-serif-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
 
 $none: 0 !default;
 $border-thin: 1px !default;

@@ -29,7 +29,7 @@
     font-weight: 800;
     font-size: 1.38em;
     letter-spacing: -0.8px;
-    font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif;
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', sans-serif;
     cursor: pointer;
     height: 2em; 
     text-align: center;

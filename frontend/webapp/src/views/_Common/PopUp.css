@@ -50,7 +50,7 @@
 
 
 .popupwindow h3 {
-    font-family: 'Roboto Condensed', 'Arial Narrow', 'sans-serif';
+    font-family: 'Roboto Condensed', 'Roboto Condensed Fallback', 'Arial Narrow', 'sans-serif';
     font-size: 1.5em;
     margin-bottom: .5em;
     border-bottom: 1px dotted #AAA;

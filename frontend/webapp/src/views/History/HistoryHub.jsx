@@ -102,9 +102,11 @@ const pickPreview = (list) => {
 
 // Bottom-half content sampler — a real money-quote (or teaser) from the archive,
 // so each card previews what's inside (cf. Home/tiles ArchiveDocTile quote hero).
-function Sampler({ list }) {
+function Sampler({ list, pending }) {
   const doc = useMemo(() => pickPreview(list), [list]);
-  if (!doc) return null;
+  // while the archive is still loading, hold the sampler's space (≈4 quote lines) so the
+  // card doesn't jump when the quote lands; a loaded-but-empty list collapses it.
+  if (!doc) return pending ? <div className="historyCard-sampler is-pending" aria-hidden="true" /> : null;
   const by = doc.quote_speaker || doc.source || doc.principal || null;
   const isQuote = !!(doc.money_quote || doc.mini_quote);
   return (
@@ -152,7 +154,7 @@ function Card({ section, list }) {
         <div className="historyCard-name">{section.title}</div>
         {signal ? <div className="historyCard-sig">{signal}</div> : null}
         <div className="historyCard-blurb">{section.blurb}</div>
-        <Sampler list={list} />
+        <Sampler list={list} pending={list === undefined && !!ARCHIVE_BY_KEY[section.key]} />
       </div>
     </Link>
   );
