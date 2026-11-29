@@ -1,4 +1,4 @@
-import { cameraLegIndices, framedLegIndices, legVisibility, legsOf, stopsOf, stopStateAt } from "../mapStoryPath";
+import { cameraLegIndices, framedLegIndices, legVisibility, legsOf, showsParty, stopsOf, stopStateAt } from "../mapStoryPath";
 
 // Modelled on the real Alma 2 "Amlicite War" rows: zarahemla is revisited, and
 // move 3 starts at hill-amnihu although move 2 ended at valley-of-gideon.
@@ -150,6 +150,22 @@ describe("cameraLegIndices", () => {
 
   test("an empty story frames nothing", () => {
     expect(cameraLegIndices({ step: 0, complete: false, total: 0, playing: false })).toEqual([]);
+  });
+});
+
+describe("showsParty", () => {
+  test("the opening still has no party (it sat on the route in every capture)", () => {
+    expect(showsParty({ step: 0, complete: false, playing: false, touched: false })).toBe(false);
+  });
+
+  test("Play, a scrub to any other move, or the complete frame shows it", () => {
+    expect(showsParty({ step: 0, complete: false, playing: true, touched: false })).toBe(true);
+    expect(showsParty({ step: 2, complete: false, playing: false, touched: false })).toBe(true);
+    expect(showsParty({ step: 0, complete: true, playing: false, touched: false })).toBe(true);
+  });
+
+  test("once shown it stays, even back on move 1 paused", () => {
+    expect(showsParty({ step: 0, complete: false, playing: false, touched: true })).toBe(true);
   });
 });
 

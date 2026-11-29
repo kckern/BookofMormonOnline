@@ -13,12 +13,12 @@ import * as OlProj from "ol/proj";
 import { boundingExtent } from "ol/extent";
 import * as Interaction from "ol/interaction";
 import "ol/ol.css";
-import { cameraLegIndices, legVisibility, legsOf, stopsOf } from "./mapStoryPath";
+import { cameraLegIndices, legVisibility, legsOf, showsParty, stopsOf } from "./mapStoryPath";
 import { buildStoryOverlay, livePosition, storyStepForStop, travelerPosition } from "./mapStoryLayout";
 import TileImage from "./_ds/TileImage";
 import labelOr from "./_ds/labelOr";
 import { storyMapGestures, isCoarsePointer } from "./mapStoryGestures";
-import { displayPersonName, supDigits } from "./textUtils";
+import { castName, supDigits } from "./textUtils";
 
 // Same FARMS "internal" model as the full map. These coordinates belong to
 // the model artwork; they are not claims about real-world geography.
@@ -86,12 +86,12 @@ const activeStyle = (detached) => [
   }),
 ];
 
-const participantName = (person) => displayPersonName(person?.name || person?.slug || "");
+const participant = (person) => castName(person?.name || person?.slug || "");
 
 const travelerLabel = (move) => {
   const people = (move?.people || []).filter((person) => person?.slug);
   if (people.length) {
-    const shown = people.slice(0, 2).map(participantName).join(", ");
+    const shown = people.slice(0, 2).map((person) => participant(person).text).join(", ");
     const extra = people.length - 2;
     return extra > 0
       ? labelOr("mapstory_travelers_more", "$1 and $2 more traveling", [shown, extra])
@@ -202,8 +202,14 @@ export default function MapStoryTileInner({
   const currentMove = complete ? moves[moves.length - 1] : (moves[step] || moves[moves.length - 1]);
   const selectedPeople = (currentMove?.people || []).filter((person) => person?.slug).slice(0, 2);
   const overflowPeople = Math.max(0, (currentMove?.people || []).filter((person) => person?.slug).length - 2);
+  // The opening still has no party; the first Play or scrub reveals it for good.
+  const [touched, setTouched] = useState(false);
+  const partyShown = showsParty({ step, complete, playing, touched });
+  useEffect(() => {
+    if (partyShown && !touched) setTouched(true);
+  }, [partyShown, touched]);
 
-  layoutStateRef.current = { moves, stops, step, complete, playing };
+  layoutStateRef.current = { moves, stops, step, complete, playing, partyShown };
   const partyWidthFor = () => (selectedPeople.length
     ? 36 + Math.max(0, selectedPeople.length - 1) * 25 + (overflowPeople > 0 ? 18 : 0)
     : 36);
@@ -233,7 +239,7 @@ export default function MapStoryTileInner({
     // Play): the solver places it first so the labels go around it (A2).
     const partyMove = state.complete ? state.moves[state.moves.length - 1] : state.moves[state.step];
     let traveler = null;
-    if (partyMove) {
+    if (partyMove && state.partyShown) {
       const from = map.getPixelFromCoordinate(project(partyMove.startLat, partyMove.startLng));
       const to = map.getPixelFromCoordinate(project(partyMove.endLat, partyMove.endLng));
       if ([from, to].every((point) => point?.every?.(Number.isFinite))) {
@@ -700,6 +706,12 @@ export default function MapStoryTileInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, complete, playing]);
 
+  // When the party first appears (a hard-cut Play under reduced motion gets no
+  // moveend), re-solve so the labels make room for it.
+  useEffect(() => {
+    if (partyShown) updateLayoutRef.current();
+  }, [partyShown]);
+
   const recenter = (event) => {
     event.stopPropagation();
     fitStoryRef.current(animate);
@@ -828,13 +840,14 @@ export default function MapStoryTileInner({
 
       <div
         ref={travelerRef}
-        className={`mapStoryTravelerParty${complete ? " isComplete" : ""}`}
+        className={`mapStoryTravelerParty${complete ? " isComplete" : ""}${partyShown ? "" : " isIntro"}`}
         role="img"
+        aria-hidden={partyShown ? undefined : "true"}
         aria-label={travelerLabel(currentMove)}
       >
         {selectedPeople.length ? selectedPeople.map((person) => (
-          <span className="mapStoryTravelerAvatar" key={person.slug} title={participantName(person)}>
-            <span aria-hidden="true">{participantName(person).slice(0, 1)}</span>
+          <span className="mapStoryTravelerAvatar" key={person.slug} title={participant(person).title}>
+            <span aria-hidden="true">{participant(person).text.slice(0, 1)}</span>
             <TileImage
               path={`people/${person.slug}`}
               widths={[256]}

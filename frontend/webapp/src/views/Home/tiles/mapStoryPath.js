@@ -129,3 +129,12 @@ export const framedLegIndices = (step, complete, total, tail = 1) => {
  */
 export const cameraLegIndices = ({ step, complete, total, playing, tail = 1 }) =>
   framedLegIndices(step, complete || !playing, total, tail);
+
+/**
+ * Whether the travelling party (the avatars on the map) is shown. The opening
+ * still — move 1, nothing played or scrubbed yet — is the whole journey alone:
+ * the party sat on the route in every capture. From the first Play or scrub
+ * (`touched`, remembered by the renderer) it stays (overhaul Phase 2).
+ */
+export const showsParty = ({ step, complete, playing, touched }) =>
+  Boolean(touched || playing || complete || step !== 0);

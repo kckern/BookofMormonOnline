@@ -4,7 +4,7 @@ import { legsOf, stopsOf } from "./mapStoryPath";
 import { MapStoryCompleteCard, MapStoryMoveCard, journeyTravelers } from "./MapStoryCard";
 import TileDeepLink from "./_ds/TileDeepLink";
 import labelOr from "./_ds/labelOr";
-import { displayPersonName, supDigits } from "./textUtils";
+import { castName, supDigits } from "./textUtils";
 
 // The map chunk (OpenLayers) is requested as soon as the tile mounts, so the
 // map is usually ready by the time the tile scrolls in instead of showing the
@@ -51,8 +51,8 @@ export const playbackTiming = (move) => {
  */
 export const homeStoryTitle = (title) => supDigits(String(title || "").trim());
 
-/** Display name for a traveler: disambiguation digits as superscripts (Alma2 → Alma²). */
-export const personName = (person) => displayPersonName(person?.name || person?.slug || "");
+/** Plain-text name for a traveler (Alma2 → Alma²; "Lamanite King1" → "Lamanite King"). */
+export const personName = (person) => castName(person?.name || person?.slug || "").text;
 
 /** "A → B", or "Round trip from A" when the journey ends where it began. */
 export const routeText = (origin, destination) =>
@@ -328,73 +328,71 @@ export default function MapStoryTile({ data }) {
         <div className="mapStoryMapShade" aria-hidden="true" />
       </div>
 
+      {/* One fixed-height row (overhaul Phase 2): Play, then the stepper —
+          Prev, the move counter beside a thin labeled slider, Next. The old
+          status row (counter + Now/Visited/Later legend) is gone: with the
+          whole journey always in frame, marker size and colour carry it. */}
       {mapFailed ? null : (
-        <>
-          <div className="mapStoryPlaybackStatus">
-            <span className={`mapStoryMoveState${complete ? " isComplete" : ""}`}>{movementLabel}</span>
-            {/* While the reader explores the map, the hint takes the legend's
-                place in this fixed-height row: never over the map (where it
-                hid the active marker and the party, audit A1) and never a new
-                row that grows the tile (audit B2). */}
+        <div className="mapStoryControls" role="group" aria-label={labelOr("mapstory_controls", "Journey playback controls")}>
+          <button
+            type="button"
+            className="mapStoryControlButton isPrimary"
+            onClick={togglePlayback}
+            aria-label={complete
+              ? labelOr("mapstory_replay", "Replay journey")
+              : paused ? labelOr("mapstory_play", "Play journey") : labelOr("mapstory_pause", "Pause journey")}
+          >
+            <Icon>{complete ? "↻" : paused ? "▶" : "Ⅱ"}</Icon>
+          </button>
+          <button
+            type="button"
+            className="mapStoryControlButton"
+            onClick={previous}
+            disabled={!complete && step === 0}
+            aria-label={labelOr("mapstory_previous", "Previous move")}
+          >
+            <Icon>‹</Icon>
+          </button>
+          <div className="mapStoryTrack">
+            {/* While the reader explores the map, the hint takes the counter's
+                and slider's place in this fixed-height row: never over the map
+                (where it hid the active marker and the party, audit A1) and
+                never a new row that grows the tile (audit B2). */}
             {mapMoved ? (
               <span className="mapStoryInteractionHint" role="status">
                 {labelOr("mapstory_paused_hint", "Playback paused while you explore the map.")}
               </span>
             ) : (
-              <span className="mapStoryLegend" aria-hidden="true">
-                {complete ? null : <><i className="isActive" /> {labelOr("mapstory_active", "Now")}</>}
-                <i className="isVisited" /> {labelOr("mapstory_visited", "Visited")}
-                {complete ? null : <><i className="isFuture" /> {labelOr("mapstory_later", "Later")}</>}
-              </span>
+              <>
+                <span className={`mapStoryMoveState${complete ? " isComplete" : ""}`}>{movementLabel}</span>
+                <label className="mapStoryScrubberLabel">
+                  <span className="mapStoryTextEquivalent">{labelOr("mapstory_choose_move", "Choose a journey move")}</span>
+                  <input
+                    className="mapStoryScrubber"
+                    type="range"
+                    min="1"
+                    max={moves.length}
+                    step="1"
+                    value={complete ? moves.length : step + 1}
+                    onChange={(event) => selectStep(Number(event.target.value) - 1)}
+                    aria-label={labelOr("mapstory_scrubber", "Journey move")}
+                    aria-valuetext={rangeValueText}
+                    style={{ "--map-story-progress": `${complete ? 100 : (step / Math.max(1, moves.length - 1)) * 100}%` }}
+                  />
+                </label>
+              </>
             )}
           </div>
-
-          <div className="mapStoryControls" role="group" aria-label={labelOr("mapstory_controls", "Journey playback controls")}>
-            <button
-              type="button"
-              className="mapStoryControlButton"
-              onClick={previous}
-              disabled={!complete && step === 0}
-              aria-label={labelOr("mapstory_previous", "Previous move")}
-            >
-              <Icon>‹</Icon>
-            </button>
-            <button
-              type="button"
-              className="mapStoryControlButton isPrimary"
-              onClick={togglePlayback}
-              aria-label={complete
-                ? labelOr("mapstory_replay", "Replay journey")
-                : paused ? labelOr("mapstory_play", "Play journey") : labelOr("mapstory_pause", "Pause journey")}
-            >
-              <Icon>{complete ? "↻" : paused ? "▶" : "Ⅱ"}</Icon>
-            </button>
-            <label className="mapStoryScrubberLabel">
-              <span className="mapStoryTextEquivalent">{labelOr("mapstory_choose_move", "Choose a journey move")}</span>
-              <input
-                className="mapStoryScrubber"
-                type="range"
-                min="1"
-                max={moves.length}
-                step="1"
-                value={complete ? moves.length : step + 1}
-                onChange={(event) => selectStep(Number(event.target.value) - 1)}
-                aria-label={labelOr("mapstory_scrubber", "Journey move")}
-                aria-valuetext={rangeValueText}
-                style={{ "--map-story-progress": `${complete ? 100 : (step / Math.max(1, moves.length - 1)) * 100}%` }}
-              />
-            </label>
-            <button
-              type="button"
-              className="mapStoryControlButton"
-              onClick={next}
-              disabled={complete}
-              aria-label={labelOr("mapstory_next", "Next move")}
-            >
-              <Icon>›</Icon>
-            </button>
-          </div>
-        </>
+          <button
+            type="button"
+            className="mapStoryControlButton"
+            onClick={next}
+            disabled={complete}
+            aria-label={labelOr("mapstory_next", "Next move")}
+          >
+            <Icon>›</Icon>
+          </button>
+        </div>
       )}
 
       {/* Clicking into the beat (Read more, the ref pill) is reading: stop the

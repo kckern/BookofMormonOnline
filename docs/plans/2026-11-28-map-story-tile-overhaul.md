@@ -12,9 +12,10 @@ completed frame (`docs/audits/home-discover-audit-2026-10-15/tiles/mapstory-2026
 gitignored); the dev GraphQL corpus (`{ mapstory { … } }` on :5006, read-only);
 section heights measured in the harness.
 
-**Status:** Phase 1 below is **implemented, tested and left uncommitted** for
-review (file list at the end). Nothing pushed, nothing touched on prod, flag
-unchanged.
+**Status:** Phase 1 reviewed and committed (`d00c77be`). Phase 2 below is
+**implemented, tested and left uncommitted** for review (file list at the
+end). Phase 3 (phone placement) landed separately as `4c672d2a`. Nothing
+pushed, nothing touched on prod, flag unchanged.
 
 ---
 
@@ -87,42 +88,64 @@ Measured result (harness, light): desktop 363×737 (was 684), phone 343×784
 (was 723) — the dek costs ~50px; see Phase 2 for where to win it back.
 Phone `scrollWidth − innerWidth = 0`. All 44px targets intact.
 
-### Phase 2 — collapse the bands (one engineer, ~1 day)
+### Phase 2 — collapse the bands (done 2026-11-28, uncommitted)
 
-Goal: a shorter tile whose text hierarchy matches its value.
+Goal: a shorter tile whose text hierarchy matches its value. KC's decisions on
+the open questions are folded in (keep "Move"; digit-in-title rule for
+multi-word names).
 
-1. **One control row instead of status + transport.** Replace
-   `.mapStoryPlaybackStatus` (28px + margin) and the four-widget transport with
-   a single 44px row in the beat card's head: `‹  Move 3 of 20  ›` plus the Play
-   button at the right; the range input stays (visually a 4px progress hairline
-   under the row, still a labeled `<input type=range>` for keyboard/AT). Drop the
-   Now/Visited/Later legend: with the whole journey always in frame, size and
-   colour carry it. Saves ~70px; the mapMoved hint moves into the same row.
-2. **Sentence first.** In `MapStoryMoveCard`: the narrative sentence at
-   0.88rem/#222 as the card's text, with `From → To` demoted to a 0.72rem meta
-   line beside the ref chip (thumbnails kept, 20px). The people line stays as
-   the foot. Drop "story resumes elsewhere" from the reader UI (keep `detached`
-   for the dashed leg style; it is a data-cleanup signal, not narrative).
-3. **Traveller party:** keep on the map, but hide it on the opening still
-   (it sat on the route in every capture) and show it from the first Play /
-   first scrub. Pure change in `MapStoryTileInner` (`traveler.style.opacity`
-   when `step === 0 && !playing && !touched`).
-4. **Superscripts:** `Lamanite King¹` — `displayPersonName` turns a
-   disambiguation digit into a superscript; for a person whose base name is a
-   title it reads as a footnote. Either suppress when the name has a space
-   before the digit, or render `Lamanite King` and keep the digit in `title=`.
-   Decide with KC; one-line change in `textUtils`.
-5. **Label text:** rename the move-of strings' English fallback from "Move" to
-   "Scene"? Judgment call for KC — "move" is accurate for a journey; "scene" is
-   story language. Keys are already `labelOr`'d (`mapstory_move_of`,
-   `mapstory_valuetext`, `mapstory_meta`), so this is fallback text only.
+1. **One 44px control row** replaces the status row + transport:
+   `[▶] [‹] MOVE 3 OF 20 ───●── [›]`. The range input stays a labeled slider
+   (4px track, 16px thumb; 44px hit on coarse pointers — F2 guard kept) sitting
+   beside the counter inside the row. The Now/Visited/Later legend is gone:
+   with the whole journey always in frame, marker size and colour carry it.
+   While the reader explores the map, the paused hint takes the counter's and
+   slider's place in the same fixed-height row (A1/B2 kept); Recenter unchanged.
+2. **Sentence first.** `MapStoryMoveCard` body is now: the narrative sentence
+   (0.88rem, #222, 4-line clamp with the in-place Read more) → one meta row
+   (ref chip · duration · `thumb From → thumb To` at 0.7rem/#444, 20px thumbs)
+   → the Traveling foot. "story resumes elsewhere" is no longer narrated; a
+   detached leg is still drawn dashed on the map (`legsOf().detached`).
+3. **Party hidden on the opening still** (move 1, nothing played or scrubbed),
+   shown from the first Play/scrub for good — pure `showsParty()` in
+   `mapStoryPath.js`; the renderer remembers `touched`, skips the party as a
+   layout obstacle while hidden and re-solves labels when it appears.
+4. **Names:** new `castName()` in `textUtils.js` → `{ text, title }`.
+   Single-word names keep the superscript ("Alma²"); a multi-word name drops
+   the digit from the text and keeps it in `title` ("Lamanite King", title
+   "Lamanite King 1"). Used by the beat card, the complete card's cast, the
+   text equivalent and the map avatars. `displayPersonName` is unchanged.
+5. **"Move" wording kept** (KC).
 
-### Phase 3 — placement (Sampler, outside this tile; flag for KC)
+**The blank space under short beats.** The stage must stay the height of the
+tallest beat (B2 sizers; otherwise stepping shifts the masonry column), so the
+variance cannot be removed, only shrunk. Two things shrank it: the 4-line
+clamp means the median sentence (21–31 words) no longer needs a Read more pill,
+so the pill (~50px) is usually not in the reserve; and the meta row is one
+line. Measured: stage 187 → 179px desktop, **221 → 179px phone**; move 1 of
+the 20-move story (3 lines) now shows ~20px of slack, move 19 (4 lines) none.
+What remains is line-count variance between beats, and is by design.
 
-`FIXED_TAIL` puts the tile 10k px deep on phone. For the rollout to measure
-anything, phone should place it after the first ~4 variable tiles (one column,
-so there is no masonry to protect). Separate change in `Sampler.js` /
-`samplerLayout.js`; not started.
+**Measured (harness, 20-move story):**
+
+| | Before overhaul | After Phase 1 | After Phase 2 |
+|---|---|---|---|
+| Desktop tile (363px column) | 684px | 737px | **701px** |
+| Phone tile (343px) light | 723px | 784px | **713px** |
+| Phone tile dark | — | — | **713px** (a pre-existing specificity bug kept the dark phone frame at 292px, +22px; fixed) |
+| Control band (status + transport) | 28 + 9 + 44 = 81px | 81px | **44px** |
+| Beat stage (desktop / phone) | 187 / 221px | 187 / 221px | **179 / 179px** |
+
+Also verified: all three transport buttons 44px; slider 44px tall on phone,
+85px wide (desktop 105px) — coarse but the arrows are the precise control;
+party `visibility: hidden` on the still and visible after Play; phone
+`scrollWidth − innerWidth = 0`; Traveling foot reads "Amulon, Noah's Priests"
+at the line's own size.
+
+### Phase 3 — placement (done separately, `4c672d2a`)
+
+`FIXED_TAIL` put the tile ~10k px deep on phone; phone now places it after
+Contents. Not part of this diff.
 
 ### Interaction contract (after Phase 1)
 
@@ -162,10 +185,27 @@ Baseline 949 → **955 green** after Phase 1 (+6, 0 removed, 9 rewritten).
   F1 artwork extent + `#85cbf7` frame, F2 44px hits, A1/B2 hint row, C5 gold
   focus ring.
 
-Phase 2 tests to add: control row renders one `<input type=range>` and both
-arrows ≥44px (CSS rule test like F2); legend removed; `.mapStoryDesc` font
-size ≥ the leg row's; traveller hidden on the opening still (source-level, as
-the C1 camera test does, or a `data-party` attribute on the mock).
+Phase 2 (955 → **964 green**, +9; 1,100 across all of Home):
+
+- `mapStoryPath.test.js`: `showsParty` — hidden on the opening still; shown
+  by Play, a scrub, or the complete frame; stays once shown.
+- `MapStoryTile.test.js` (new `describe` "overhaul Phase 2"): exactly one
+  `.mapStoryControls` row with three buttons, one range input and the counter;
+  no `.mapStoryPlaybackStatus` / `.mapStoryLegend` in DOM or CSS; row and
+  buttons 44px in CSS. Sentence first: `.mapStoryDesc` precedes
+  `.mapStoryBeatMeta`, the leg and ref live in the meta row, two thumbnails,
+  desc font-size > leg font-size, desc not #555. `Lamanite King1` renders
+  without digit/superscript in text and aria, with `title="Lamanite King 1"`;
+  `Alma2` → `Alma²`. Four-line clamp (`--clamp-lines: 4`). Party: renderer
+  calls `showsParty(` and `.mapStoryTravelerParty.isIntro` is
+  `visibility: hidden`.
+- Rewritten: A1/B2 hint test (hint in the 44px control row, counter returns
+  after Recenter); the discontinuity test (dashed leg via `legsOf`, no
+  "story resumes elsewhere", no `.mapStoryDetached`); A4 drops the legend
+  size assertion.
+- Unchanged guards still green: palette, B2 sizers, F1 artwork + sea, F2 44px
+  hits incl. the coarse 44px scrubber, C4/H3 in-place Read more, C5 gold ring,
+  R6 A1 leg row.
 
 ### Harness (`scripts/home-audit/tileharness.mjs`, dev Vite on :8201)
 
@@ -198,7 +238,9 @@ capture of the tile with `?ff=mapStoryTile:100`.
 
 ---
 
-## 4. Phase 1 change set (uncommitted, on `dev`)
+## 4. Change sets
+
+### Phase 1 (committed `d00c77be`)
 
 | File | Change |
 |---|---|
@@ -211,3 +253,15 @@ capture of the tile with `?ff=mapStoryTile:100`.
 
 Revert switch if KC wants autoplay back: the two `useState` initialisers in
 `MapStoryTile.js` (`paused`, `complete`) — everything else stands on its own.
+
+### Phase 2 (uncommitted, on `dev`)
+
+| File | Change |
+|---|---|
+| `frontend/webapp/src/views/Home/tiles/MapStoryTile.js` | Status row removed; one `.mapStoryControls` row: Play · Prev · `.mapStoryTrack` (counter + slider, or the paused hint) · Next. `personName` via `castName().text`. |
+| `frontend/webapp/src/views/Home/tiles/MapStoryCard.js` | Sentence-first move card (desc → meta row with ref/duration/leg → foot); 4-line clamp; detached pill removed; `Cast` spans with `title`; `journeyTravelers` returns `{ names, overflow }`; thumbnails 20px; bullet gets `.mapStoryBullet`. |
+| `frontend/webapp/src/views/Home/tiles/MapStoryTileInner.js` | `touched` state + `showsParty`; party skipped as a layout obstacle while hidden, `.isIntro` + `aria-hidden`, relayout when it appears; avatar titles/initials via `castName`. |
+| `frontend/webapp/src/views/Home/tiles/mapStoryPath.js` | New `showsParty()`. |
+| `frontend/webapp/src/views/Home/tiles/textUtils.js` | New `castName()` (multi-word name: digit to `title`). |
+| `frontend/webapp/src/views/Home/Sampler.css` | Control row (44px) + `.mapStoryTrack`; legend/status rules removed; hairline slider (4px track); `.mapStoryDesc` primary (0.88rem/#222, dark #ececec); `.mapStoryLeg` meta (0.7rem/#444); meta-row gaps; `.mapStoryTravelerParty.isIntro`; bullet rule scoped to `.mapStoryBullet`; dark-phone frame height fix in the 480px block; `.mapStoryDetached` rules removed. |
+| `__tests__/mapStoryPath.test.js`, `__tests__/MapStoryTile.test.js` | As listed in §3. |

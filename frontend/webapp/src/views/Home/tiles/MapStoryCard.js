@@ -3,78 +3,97 @@ import RefPill from "./RefPill";
 import TileImage from "./_ds/TileImage";
 import ExpandableText from "./ExpandableText";
 import labelOr from "./_ds/labelOr";
-import { displayPersonName, displayPlaceName, supDigits } from "./textUtils";
+import { castName, displayPlaceName, supDigits } from "./textUtils";
 
 const placeLabel = (name, slug) => displayPlaceName(name || slug || "");
 
 const hide = (event) => { event.currentTarget.style.display = "none"; };
 
-// 24px thumbnails: the 256w variant is plenty even at 3x DPR.
+// 20px thumbnails: the 256w variant is plenty even at 3x DPR.
 const PlaceThumb = ({ slug, sizer }) =>
   sizer ? <span className="mapStoryPlaceThumb" aria-hidden="true" /> : slug ? (
     <TileImage
       className="mapStoryPlaceThumb"
       path={`places/${slug}`}
       widths={[256]}
-      sizes="24px"
-      width={24}
-      height={24}
+      sizes="20px"
+      width={20}
+      height={20}
       alt=""
       onError={hide}
     />
   ) : null;
 
-const travelerText = (move) => {
+/**
+ * "A, B, C +2" as spans, so a multi-word name can carry its disambiguation
+ * digit in `title` while the text stays clean (castName). `names` are castName
+ * results; `overflow` is the count not shown.
+ */
+const Cast = ({ names, overflow }) => (
+  <>
+    {names.map((person, index) => (
+      <span key={`${person.text}-${index}`}>
+        {index > 0 ? ", " : ""}
+        <span title={person.title}>{person.text}</span>
+      </span>
+    ))}
+    {overflow > 0 ? ` +${overflow}` : ""}
+  </>
+);
+
+/** The beat's travellers: the cast list, or the legacy free-text field. */
+const travelerLine = (move) => {
   const people = (move?.people || []).filter((person) => person?.slug);
   if (!people.length) return move?.travelers ? supDigits(move.travelers) : null;
-  const names = people.slice(0, 3).map((person) => displayPersonName(person.name || person.slug));
-  const overflow = people.length - names.length;
-  return `${names.join(", ")}${overflow > 0 ? ` +${overflow}` : ""}`;
+  const names = people.slice(0, 3).map((person) => castName(person.name || person.slug));
+  return <Cast names={names} overflow={people.length - names.length} />;
 };
 
-/** Compact current-beat caption; the people themselves now move on the map. */
+const TravelerFoot = ({ children }) => (
+  <p className="mapStoryTravelerText">
+    <span className="mapStoryBullet" aria-hidden="true">●</span>
+    <strong>{labelOr("mapstory_traveling", "Traveling:")}</strong> {children}
+  </p>
+);
+
+/**
+ * Compact current-beat caption. Sentence first (overhaul Phase 2): the
+ * narrative is the card's primary text, then one meta row — scripture ref,
+ * duration, and the `from → to` leg demoted to a small line with its
+ * thumbnails — then the travellers as the foot. A leg that does not continue
+ * from the previous move is drawn dashed on the map, not narrated here.
+ */
 export function MapStoryMoveCard({ move, step, sizer = false }) {
-  const travelers = travelerText(move);
+  const travelers = travelerLine(move);
   const from = placeLabel(move.startName, move.start);
   const to = placeLabel(move.endName, move.end);
   return (
     <section className="mapStoryBeat">
       <div className="mapStoryBeatIndex" aria-hidden="true">{step + 1}</div>
       <div className="mapStoryBeatBody">
-        <div className="mapStoryLeg">
-          <span className="mapStoryLegPlace">
-            <PlaceThumb slug={move.start} sizer={sizer} />
-            <span className="mapStoryLegPlaceName" title={from}>{from}</span>
-          </span>
-          <span className="mapStoryArrow" aria-hidden="true">→</span>
-          <span className="mapStoryLegPlace">
-            <PlaceThumb slug={move.end} sizer={sizer} />
-            <span className="mapStoryLegPlaceName" title={to}>{to}</span>
-          </span>
-        </div>
+        {/* Word-safe fade clamp + in-place Read more (audit C4/H3: the CSS
+            ellipsis cut "ministerin…" with no way to read on in Layer 1).
+            Four lines: the median sentence (21–31 words) fits, so the pill —
+            and the stage reserve it costs every beat (B2 sizers) — is rare. */}
+        {move.description ? (
+          <ExpandableText className="mapStoryDesc" lines={4} fade>{move.description}</ExpandableText>
+        ) : null}
         <div className="mapStoryBeatMeta">
           <RefPill refText={move.ref} className="mapStoryRef" />
           {move.duration ? <span className="mapStoryDuration">{move.duration}</span> : null}
-          {move.detached ? (
-            <span
-              className="mapStoryDetached"
-              title={labelOr("mapstory_detached_title", "This movement begins a new geographic run")}
-            >
-              {labelOr("mapstory_detached", "story resumes elsewhere")}
+          <span className="mapStoryLeg">
+            <span className="mapStoryLegPlace">
+              <PlaceThumb slug={move.start} sizer={sizer} />
+              <span className="mapStoryLegPlaceName" title={from}>{from}</span>
             </span>
-          ) : null}
+            <span className="mapStoryArrow" aria-hidden="true">→</span>
+            <span className="mapStoryLegPlace">
+              <PlaceThumb slug={move.end} sizer={sizer} />
+              <span className="mapStoryLegPlaceName" title={to}>{to}</span>
+            </span>
+          </span>
         </div>
-        {/* Word-safe fade clamp + in-place Read more (audit C4/H3: the CSS
-            ellipsis cut "ministerin…" with no way to read on in Layer 1). */}
-        {move.description ? (
-          <ExpandableText className="mapStoryDesc" lines={3} fade>{move.description}</ExpandableText>
-        ) : null}
-        {travelers ? (
-          <p className="mapStoryTravelerText">
-            <span aria-hidden="true">●</span>
-            <strong>{labelOr("mapstory_traveling", "Traveling:")}</strong> {travelers}
-          </p>
-        ) : null}
+        {travelers ? <TravelerFoot>{travelers}</TravelerFoot> : null}
       </div>
     </section>
   );
@@ -82,8 +101,7 @@ export function MapStoryMoveCard({ move, step, sizer = false }) {
 
 /**
  * Whole-journey summary: the route as its heading and the whole cast. The
- * story's description is the tile header's dek now, so it is not repeated here
- * (overhaul 2026-11-28).
+ * story's description is the tile header's dek, so it is not repeated here.
  */
 export function MapStoryCompleteCard({ heading, travelers }) {
   return (
@@ -94,24 +112,22 @@ export function MapStoryCompleteCard({ heading, travelers }) {
         {/* The whole journey's cast, as the beats' foot line (blind story
             audit 2026-10-20 A1: the complete card had no foot, only slack). */}
         {travelers ? (
-          <p className="mapStoryTravelerText">
-            <span aria-hidden="true">●</span>
-            <strong>{labelOr("mapstory_traveling", "Traveling:")}</strong> {travelers}
-          </p>
+          <TravelerFoot>
+            <Cast names={travelers.names} overflow={travelers.overflow} />
+          </TravelerFoot>
         ) : null}
       </div>
     </section>
   );
 }
 
-/** Everyone who travels in the story, in order of appearance: "A, B, C +2". */
+/** Everyone who travels in the story, in order of appearance: `{ names, overflow }` or null. */
 export const journeyTravelers = (moves, max = 4) => {
   const seen = new Map();
   (moves || []).forEach((move) => (move?.people || []).forEach((person) => {
-    if (person?.slug && !seen.has(person.slug)) seen.set(person.slug, displayPersonName(person.name || person.slug));
+    if (person?.slug && !seen.has(person.slug)) seen.set(person.slug, castName(person.name || person.slug));
   }));
   const names = [...seen.values()];
   if (!names.length) return null;
-  const overflow = names.length - max;
-  return `${names.slice(0, max).join(", ")}${overflow > 0 ? ` +${overflow}` : ""}`;
+  return { names: names.slice(0, max), overflow: Math.max(0, names.length - max) };
 };

@@ -4,6 +4,7 @@ import path from "node:path";
 import { act, cleanup as cleanupAll, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { displayPersonName } from "../textUtils";
+import { legsOf } from "../mapStoryPath";
 import MapStoryTile, {
   homeStoryTitle,
   playbackTiming,
@@ -330,7 +331,11 @@ describe("MapStoryTile", () => {
     };
     const { container } = renderTile(broken);
     fireEvent.click(screen.getByLabelText("Next move"));
-    expect(within(container.querySelector(".mapStoryBeatLive")).getByText("story resumes elsewhere")).toBeTruthy();
+    // Phase 2: the break is drawn (dashed leg, legsOf().detached), not narrated —
+    // "story resumes elsewhere" puzzled first-time readers.
+    expect(legsOf(broken.moves)[1].detached).toBe(true);
+    expect(within(container.querySelector(".mapStoryBeatLive")).queryByText("story resumes elsewhere")).toBeNull();
+    expect(container.querySelector(".mapStoryDetached")).toBeNull();
   });
 
   test("reduced motion opens on the same still as everyone, without easing or churn", () => {
@@ -506,16 +511,21 @@ describe("MapStoryTile — story audit fixes (2026-10-16)", () => {
   });
 
   // Blind story audit A1: inside the frame the hint covered the bottom strip of
-  // the map (active marker, its label, the party). The playback-status row has
-  // a fixed height, so the hint replaces the legend there instead.
-  test("A1/B2: the paused hint sits in the fixed-height status row, not over the map", () => {
+  // the map (active marker, its label, the party). Phase 2 (2026-11-28): the
+  // status row is gone; the hint takes the move counter's place in the single
+  // fixed-height control row, so it is still never over the map and the tile
+  // still never grows (B2).
+  test("A1/B2: the paused hint sits in the fixed-height control row, not over the map", () => {
     const { container } = renderTile();
     fireEvent.click(screen.getByTestId("map-manipulate"));
     const hint = screen.getByText("Playback paused while you explore the map.");
     expect(container.querySelector(".mapTileFrame").contains(hint)).toBe(false);
-    expect(container.querySelector(".mapStoryPlaybackStatus").contains(hint)).toBe(true);
-    expect(container.querySelector(".mapStoryLegend")).toBeNull();
-    expect(rule(".mapStoryPlaybackStatus")).toMatch(/height:\s*28px/);
+    expect(container.querySelector(".mapStoryControls").contains(hint)).toBe(true);
+    expect(container.querySelector(".mapStoryPlaybackStatus")).toBeNull();
+    expect(rule(".mapStoryControls")).toMatch(/height:\s*44px/);
+    fireEvent.click(screen.getByTestId("map-recenter"));
+    expect(screen.queryByText("Playback paused while you explore the map.")).toBeNull();
+    expect(screen.getByText("Move 1 of 2")).toBeTruthy();
   });
 
   test("A1: the title wraps to two lines instead of a one-line ellipsis", () => {
@@ -536,9 +546,73 @@ describe("MapStoryTile — story audit fixes (2026-10-16)", () => {
     expect(rule(".mapStoryScrubber::-webkit-slider-runnable-track")).not.toMatch(/#c9a24b/);
     expect(rule(".mapStoryScrubber::-webkit-slider-thumb")).not.toMatch(/#c9a24b/);
     expect(rule(".mapStoryCompleteMark")).not.toMatch(/#c9a24b/);
-    // Now and Visited differ by size (as on the map), not by two close reds
-    const size = (sel) => Number((rule(sel).match(/width:\s*(\d+)px/) || [])[1]);
-    expect(size(".mapStoryLegend i.isActive")).toBeGreaterThan(size(".mapStoryLegend i.isVisited") + 2);
+  });
+});
+
+describe("MapStoryTile — overhaul Phase 2 (2026-11-28)", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../../Sampler.css"), "utf8");
+  const rule = (sel) => {
+    const i = css.indexOf(`${sel} {`);
+    return i < 0 ? "" : css.slice(i, css.indexOf("}", i));
+  };
+  const rem = (sel) => Number((rule(sel).match(/font-size:\s*([\d.]+)rem/) || [])[1]);
+
+  test("one 44px control row: play, prev, the move counter over a labeled slider, next; no legend", () => {
+    const { container } = renderTile();
+    const rows = container.querySelectorAll(".mapStoryControls");
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    expect(row.querySelectorAll("button")).toHaveLength(3);
+    expect(row.querySelectorAll('input[type="range"]')).toHaveLength(1);
+    expect(row.querySelector(".mapStoryMoveState").textContent).toBe("Move 1 of 2");
+    expect(screen.getByLabelText("Journey move")).toBeTruthy();
+    expect(container.querySelector(".mapStoryPlaybackStatus")).toBeNull();
+    expect(container.querySelector(".mapStoryLegend")).toBeNull();
+    expect(css.slice(css.indexOf("---- map-story tile"))).not.toMatch(/\.mapStoryLegend|\.mapStoryPlaybackStatus/);
+    expect(rule(".mapStoryControls")).toMatch(/height:\s*44px/);
+    expect(rule(".mapStoryControlButton")).toMatch(/width:\s*44px/);
+    expect(rule(".mapStoryControlButton")).toMatch(/height:\s*44px/);
+  });
+
+  test("sentence first: the narrative is the card's primary text, the leg a meta line beside the ref", () => {
+    const { container } = renderTile();
+    const body = container.querySelector(".mapStoryBeatLive .mapStoryBeatBody");
+    const order = [...body.children].map((el) => el.className.split(" ")[0]);
+    expect(order.indexOf("mapStoryDesc")).toBeLessThan(order.indexOf("mapStoryBeatMeta"));
+    expect(body.querySelector(".mapStoryBeatMeta .mapStoryLeg")).toBeTruthy();
+    expect(body.querySelector(".mapStoryBeatMeta .mapStoryRef")).toBeTruthy();
+    expect(body.querySelectorAll("img.mapStoryPlaceThumb")).toHaveLength(2);
+    expect(rem(".mapStoryTile .mapStoryDesc")).toBeGreaterThan(rem(".mapStoryLeg"));
+    expect(rule(".mapStoryTile .mapStoryDesc")).not.toMatch(/color:\s*#555/);
+  });
+
+  test("a multi-word person keeps the digit out of the name (title only); single names keep the superscript", () => {
+    const story = {
+      ...data,
+      moves: data.moves.map((m) => ({
+        ...m,
+        people: [{ slug: "lamanite-king1", name: "Lamanite King1" }, { slug: "alma2", name: "Alma2" }],
+      })),
+    };
+    const { container } = renderTile(story);
+    expect(container.textContent).not.toMatch(/Lamanite King[¹1]/);
+    expect(container.textContent).toMatch(/Lamanite King/);
+    expect(container.textContent).toMatch(/Alma²/);
+    const king = [...container.querySelectorAll("[title]")].find((el) => /Lamanite King/.test(el.getAttribute("title")));
+    expect(king.getAttribute("title")).toBe("Lamanite King 1");
+    const attrs = [...container.querySelectorAll("*")].map((el) => el.getAttribute("aria-label") || "").join(" ");
+    expect(attrs).not.toMatch(/Lamanite King[¹1]/);
+  });
+
+  test("the move card clamps at four lines so a Read more pill is the exception, not the reserve", () => {
+    const { container } = renderTile();
+    expect(container.querySelector(".mapStoryBeatLive .mapStoryDesc .clampLines").style.getPropertyValue("--clamp-lines")).toBe("4");
+  });
+
+  test("the party is hidden on the opening still and shown from the first Play or scrub", () => {
+    const inner = fs.readFileSync(path.resolve(__dirname, "../MapStoryTileInner.js"), "utf8");
+    expect(inner).toMatch(/showsParty\(/);
+    expect(rule(".mapStoryTravelerParty.isIntro")).toMatch(/visibility:\s*hidden/);
   });
 });
 

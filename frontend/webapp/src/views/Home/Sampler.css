@@ -2854,6 +2854,9 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
   will-change: left, top;
 }
 .mapStoryTravelerParty.isComplete { opacity: 0.78 !important; }
+/* The opening still is the journey alone; the party appears on the first
+   Play or scrub (showsParty, overhaul Phase 2). */
+.mapStoryTravelerParty.isIntro { visibility: hidden; }
 .mapStoryTravelerAvatar {
   position: relative;
   display: grid;
@@ -2917,31 +2920,21 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
 .mapStoryFallbackRoute i { flex: 1; border-top: 3px dashed #8e332c; }
 .mapStoryFallbackPlaces { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.55rem; font-size: 0.7rem; }
 
-.mapStoryPlaybackStatus {
-  display: flex;
-  height: 28px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.55rem;
-}
+/* One fixed-height control row (overhaul Phase 2): Play · Prev · [counter +
+   thin slider] · Next. Fixed 44px so neither the hint nor a two-digit counter
+   can grow the tile (B2). The status row and its legend are gone. */
+.mapStoryControls { display: flex; height: 44px; align-items: center; gap: 0.4rem; margin-top: 0.55rem; }
+.mapStoryTrack { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.5rem; }
 .mapStoryMoveState {
+  flex: 0 0 auto;
   color: #333;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.035em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .mapStoryMoveState.isComplete { color: #333; }
-.mapStoryLegend { display: flex; align-items: center; gap: 4px; color: var(--tile-meta); font-size: 0.66rem; }
-.mapStoryLegend i { width: 7px; height: 7px; margin-left: 3px; border-radius: 50%; background: #9f3029; }
-/* Now vs Visited read by SIZE, as on the map (big haloed active dot, small
-   visited dot) — not two near-identical reds (audit A4). */
-.mapStoryLegend i.isActive { width: 10px; height: 10px; box-shadow: 0 0 0 2px rgba(159, 48, 41, 0.22); }
-.mapStoryLegend i.isVisited { width: 6px; height: 6px; background: #a5524c; }
-.mapStoryLegend i.isFuture { background: #8a8a8a; opacity: 0.6; }
-
-.mapStoryControls { display: flex; align-items: center; gap: 0.4rem; }
 .mapStoryControlButton {
   display: grid;
   flex: 0 0 44px;
@@ -2964,6 +2957,7 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
 .mapStoryControlIcon { display: block; font-family: Arial, sans-serif; font-size: 1.35rem; font-weight: 700; line-height: 1; }
 .mapStoryControlButton.isPrimary .mapStoryControlIcon { font-size: 0.88rem; }
 .mapStoryScrubberLabel { display: flex; flex: 1; min-width: 0; align-items: center; }
+/* A progress hairline (4px track, 16px thumb) that is still a real slider. */
 .mapStoryScrubber {
   width: 100%;
   height: 28px;
@@ -2974,16 +2968,16 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
   cursor: pointer;
 }
 .mapStoryScrubber::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 4px;
   border-radius: 999px;
   background: linear-gradient(to right, #555 0 var(--map-story-progress), #dcdcdc var(--map-story-progress) 100%);
 }
-.mapStoryScrubber::-moz-range-track { height: 6px; border-radius: 999px; background: #dcdcdc; }
-.mapStoryScrubber::-moz-range-progress { height: 6px; border-radius: 999px; background: #555; }
+.mapStoryScrubber::-moz-range-track { height: 4px; border-radius: 999px; background: #dcdcdc; }
+.mapStoryScrubber::-moz-range-progress { height: 4px; border-radius: 999px; background: #555; }
 .mapStoryScrubber::-webkit-slider-thumb {
-  width: 20px;
-  height: 20px;
-  margin-top: -7px;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
   appearance: none;
   -webkit-appearance: none;
   border: 3px solid #fff;
@@ -2992,8 +2986,8 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
   box-shadow: 0 1px 5px rgba(35, 43, 38, 0.35);
 }
 .mapStoryScrubber::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border: 3px solid #fff;
   border-radius: 50%;
   background: #333;
@@ -3001,12 +2995,12 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
 }
 .mapStoryScrubber:focus-visible { border-radius: 999px; outline: 2px solid #c9a24b; outline-offset: 2px; }
 .mapStoryScrubber:focus:not(:focus-visible) { outline: none; }
-/* F2: a 44px touch row (the visible track stays 6px). */
+/* F2: a 44px touch hit (the visible track stays 4px) — it fits the 44px row. */
 @media (pointer: coarse) {
   .mapStoryScrubber { height: 44px; }
 }
-/* In the status row, in place of the legend (A1: over the map it hid the
-   active marker and the party; B2: a row of its own would grow the tile). */
+/* In the control row, in place of the counter and slider (A1: over the map it
+   hid the active marker and the party; B2: a row of its own would grow the tile). */
 .mapStoryInteractionHint {
   min-width: 0; overflow: hidden; color: var(--tile-meta);
   font-size: 0.66rem; font-style: italic; text-overflow: ellipsis; white-space: nowrap;
@@ -3048,18 +3042,20 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
    80-110px hole under short beats); the stage reserve is the tallest beat's
    own content, so the leftover under a short beat is small and at the foot. */
 .mapStoryBeatBody { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
-/* Leg row: two equal columns around the arrow; each place name may wrap to two
-   lines instead of ellipsizing both ends mid-word ("City of Za…"). */
+/* Leg line (Phase 2: a meta line beside the ref, no longer the card's
+   headline); each place name may wrap to two lines instead of ellipsizing
+   both ends mid-word ("City of Za…"). */
 .mapStoryLeg {
   display: grid;
   /* R6 A1: names hug the arrow; 1fr columns stranded it mid-card at tablet. */
   grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
   justify-content: start;
   align-items: center;
-  gap: 0.4rem;
-  color: #222;
-  font-size: 0.82rem;
-  font-weight: 720;
+  gap: 0.3rem;
+  min-width: 0;
+  color: #444;
+  font-size: 0.7rem;
+  font-weight: 650;
   line-height: 1.18;
 }
 .mapStoryLegPlace { display: flex; min-width: 0; align-items: center; gap: 0.34rem; }
@@ -3073,16 +3069,16 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
 }
 .mapStoryPlaceThumb {
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   object-fit: cover;
   border: 2px solid #fff;
-  border-radius: 0.4rem;
+  border-radius: 0.35rem;
   box-shadow: 0 1px 4px rgba(24, 34, 28, 0.28);
   background: #d7ddd3;
 }
 .mapStoryArrow { flex: 0 0 auto; color: var(--tile-meta); }
-.mapStoryBeatMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.25rem; }
+.mapStoryBeatMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-top: 0.4rem; }
 /* The ref is the shared RefPill chip (.scripture_link); only its touch hit
    area is tile-specific: an invisible ≥44px box around the small chip. */
 .mapStoryTile .mapStoryRef { position: relative; z-index: 1; } /* F2: above the description box, whose later paint cut the hit to 35px */
@@ -3108,15 +3104,14 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
   }
 }
 .mapStoryTile .mapStoryDuration { color: var(--tile-meta); font-size: 0.68rem; }
+/* Sentence first (Phase 2): the narrative is the card's primary text. */
 .mapStoryTile .mapStoryDesc {
-  margin: 0.34rem 0 0;
-  color: #555;
-  font-size: 0.77rem;
-  line-height: 1.35;
+  margin: 0.1rem 0 0;
+  color: #222;
+  font-size: 0.88rem;
+  line-height: 1.38;
 }
 .mapStoryTile .mapStoryDesc .tileCTA { margin-top: 0.2rem; }
-/* R6 beauty: a quiet editorial aside, not a dashed uppercase badge. */
-.mapStoryDetached { color: var(--tile-meta); font-size: 0.68rem; font-style: italic; }
 .mapStoryTravelerText { margin: 0.4rem 0 0; color: #555; font-size: 0.7rem; line-height: 1.25; }
 /* A1 (blind story audit 2026-10-20): the stage is the tallest beat, so a short
    beat had 60-170px of blank under its last line. The traveller line is now the
@@ -3130,7 +3125,8 @@ html[data-theme="dark"] .mapStoryTile .mapTileFrame {
 }
 .mapStoryStage .mapStoryBeatBody > :has(+ .mapStoryTravelerText) { margin-bottom: 0.45rem; }
 html[data-theme="dark"] .mapStoryStage .mapStoryTravelerText { border-top-color: #3a3a3a; }
-.mapStoryTravelerText > span { margin-right: 0.25rem; color: #888; font-size: 0.52rem; }
+/* the bullet only — the cast names are spans too (Cast), at the line's own size */
+.mapStoryTravelerText > .mapStoryBullet { margin-right: 0.25rem; color: #888; font-size: 0.52rem; }
 .mapStoryTravelerText strong { color: #333; }
 .mapStoryCompleteHeading { color: #222; font-size: 0.9rem; font-weight: 800; }
 
@@ -3170,7 +3166,6 @@ html[data-theme="dark"] .mapStoryTitle:hover { color: #fff; }
 html[data-theme="dark"] .mapStoryDek { color: #c4c4c4; }
 html[data-theme="dark"] .mapStoryCounts,
 html[data-theme="dark"] .mapStoryRoute,
-html[data-theme="dark"] .mapStoryLegend,
 html[data-theme="dark"] .mapStoryInteractionHint,
 html[data-theme="dark"] .mapStoryArrow,
 html[data-theme="dark"] .mapStoryFooter > span { color: #a3a3a3; }
@@ -3183,13 +3178,12 @@ html[data-theme="dark"] .mapStoryFallback { color: #e0e0e0; background: linear-g
 html[data-theme="dark"] .mapStoryBeat { border-color: #3a3a3a; background: #262626; }
 html[data-theme="dark"] .mapStoryBeatIndex { color: #1f1f1f; background: #e0e0e0; }
 html[data-theme="dark"] .mapStoryPlaceThumb { border-color: #3a3a3a; background: #333; }
-html[data-theme="dark"] .mapStoryLeg,
-html[data-theme="dark"] .mapStoryCompleteHeading { color: #f0f0f0; }
 html[data-theme="dark"] .mapStoryTile .mapStoryDesc,
+html[data-theme="dark"] .mapStoryCompleteHeading { color: #ececec; }
+html[data-theme="dark"] .mapStoryLeg,
 html[data-theme="dark"] .mapStoryTile .mapStoryDuration,
 html[data-theme="dark"] .mapStoryTravelerText { color: #c4c4c4; }
 html[data-theme="dark"] .mapStoryTravelerText strong { color: #e0e0e0; }
-html[data-theme="dark"] .mapStoryDetached { color: #a3a3a3; }
 html[data-theme="dark"] .mapStoryControlButton { color: #ddd; border-color: #4a4a4a; background: #2a2a2a; }
 html[data-theme="dark"] .mapStoryControlButton.isPrimary { color: #1f1f1f; border-color: #e0e0e0; background: #e0e0e0; }
 /* L3: the light hover (#000) outranked the dark primary and hid the glyph. */
@@ -3210,9 +3204,11 @@ html[data-theme="dark"] .mapStoryScrubber::-moz-range-track { background: #4a4a4
 }
 
 @media only screen and (max-width: 480px) {
-  .mapStoryTile .mapTileFrame { height: 270px; }
+  /* both selectors: the dark one in the base rule group outranked this
+     phone height, so dark phones kept the 292px frame (+22px) */
+  .mapStoryTile .mapTileFrame,
+  html[data-theme="dark"] .mapStoryTile .mapTileFrame { height: 270px; }
   .mapStoryCounts { font-size: 0.62rem; }
-  .mapStoryLegend { display: none; }
   /* transport keeps a full 44px target; the scrubber absorbs the squeeze */
   .mapStoryControlButton { min-width: 44px; }
   .mapStoryFooter { align-items: center; }

@@ -38,6 +38,20 @@ export const displayPersonName = (name) =>
   supDigits((name || "").replace(/^(.+?),\s*((?:[A-Z][\w'’-]*\s+)*of)\s*$/, "$2 $1").trim());
 
 /**
+ * A person as the map story names them: `{ text, title }`. A single-word name
+ * keeps its disambiguation superscript ("Alma²"); on a multi-word name the
+ * digit read as a footnote ("Lamanite King¹"), so the text drops it and the
+ * title keeps it ("Lamanite King 1") — map story overhaul Phase 2, 2026-11-28.
+ */
+export const castName = (name) => {
+  const display = displayPersonName(name);
+  const m = display.match(/^(.*\S\s\S.*?)([¹²³⁴])$/);
+  if (!m) return { text: display, title: display };
+  const digit = { "¹": 1, "²": 2, "³": 3, "⁴": 4 }[m[2]];
+  return { text: m[1].trim(), title: `${m[1].trim()} ${digit}` };
+};
+
+/**
  * Flatten app markup for plain-text contexts: {Name|slug} / [Name|slug] links
  * → display names, HTML stripped, digits superscripted, paren spacing tight.
  */
