@@ -1935,4 +1935,6 @@ const CommentFeed = ({ comments }) => {
 };
 
 export default TheaterWrapper;
+// Named exports for the L1 UX tests (__tests__/Theater.a11y.test.js); no runtime effect.
+export { TheaterProgressBar, PlaybackSettings };
 
