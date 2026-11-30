@@ -21,7 +21,8 @@
     "passage-windows:configure": "tsx scripts/configure-passage-windows.ts",
     "scripture-styles:validate": "tsx scripts/validate-scripture-styles.ts",
     "test:unit": "vitest run",
-    "test:int": "vitest run --config vitest.int.config.ts"
+    "test:int": "vitest run --config vitest.int.config.ts",
+    "schema:update": "UPDATE_SCHEMA_SNAPSHOT=1 vitest run test/graphql/schema.snapshot.test.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^3.0.69",

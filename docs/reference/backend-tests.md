@@ -56,3 +56,6 @@ What was fixed to get here (from 13 failing files / 43 failing tests): stale tes
 When you add a test that queries the database, name it `*.int.test.ts`; otherwise leave it `*.test.ts` and keep it hermetic.
 
 Dated plans and audits under `docs/` cite these files by their **old names** (`x.test.ts`); they are the same tests, now `x.int.test.ts`. Earlier notes that call some of them "known-failing, environmental" (e.g. `docs/plans/2026-07-15-home-sampler-redesign.md`) were describing exactly this set.
+
+## GraphQL schema snapshot
+`test/graphql/schema.snapshot.test.ts` (unit set, no DB) compares the schema the server builds with `backend/test/schema.snapshot.graphql`. A **breaking** change (removed/renamed field or type, changed type, new required argument) fails with the list of changes; a **non-breaking** change fails only because the snapshot is stale. After an intended change run `npm run schema:update` and commit the snapshot diff so API changes are visible in review.
