@@ -38,12 +38,18 @@ beforeEach(() => {
 });
 
 describe("SignIn form", () => {
-  // KNOWN DEFECT: views/User/SignIn.js:64-79 controls carry only a placeholder (and an emoji
-  // InputGroupText); no <label>/aria-label, so screen readers get no accessible name once typing starts.
-  it.fails("username and password controls have programmatic labels", () => {
+  it("username and password controls have programmatic labels", () => {
     mountSignIn();
     expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+  });
+
+  it("Enter in the USERNAME field submits too", () => {
+    BoMOnlineAPI.mockReturnValue(deferred().promise);
+    mountSignIn();
+    fill();
+    fireEvent.keyUp(document.getElementById("username"), { key: "Enter" });
+    expect(BoMOnlineAPI).toHaveBeenCalledTimes(1);
   });
 
   it("the password field masks input and Enter submits", () => {
@@ -65,9 +71,7 @@ describe("SignIn form", () => {
     expect(screen.getByRole("button", { name: "Logging in" })).toBeInTheDocument();
   });
 
-  // KNOWN DEFECT: SignIn.js:67-76 the submit Button is never `disabled` while pending (only the
-  // inputs are), so a second click (or Enter via the button) re-submits the credentials.
-  it.fails("the submit button is disabled while the request is pending", () => {
+  it("the submit button is disabled while the request is pending", () => {
     BoMOnlineAPI.mockReturnValue(deferred().promise);
     mountSignIn();
     fill();
@@ -91,9 +95,7 @@ describe("SignIn form", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Wrong username or password");
   });
 
-  // KNOWN DEFECT: SignIn.js:47-49 the .catch sets the message but never calls setBtnLoading(false),
-  // so after a network failure the inputs stay disabled and the user cannot retry without a reload.
-  it.fails("after a network failure the form is usable again", async () => {
+  it("after a network failure the form is usable again", async () => {
     BoMOnlineAPI.mockRejectedValue(new Error("down"));
     mountSignIn();
     fill();
@@ -101,9 +103,7 @@ describe("SignIn form", () => {
     expect(document.getElementById("username")).not.toBeDisabled();
   });
 
-  // KNOWN DEFECT: SignIn.js:82 the error Alert is not tied to the field (no aria-describedby /
-  // aria-invalid on #password), so the error is not exposed as the field's description.
-  it.fails("the error message is linked to the password field via aria-describedby", async () => {
+  it("the error message is linked to the password field via aria-describedby", async () => {
     BoMOnlineAPI.mockResolvedValue({ signin: { isSuccess: false, msg: "bad_credentials" } });
     mountSignIn();
     fill();

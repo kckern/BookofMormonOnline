@@ -1,6 +1,6 @@
 import "./User.css";
 import { useState } from "react";
-import { Button, Alert, Input, InputGroupText, InputGroup } from "reactstrap";
+import { Button, Alert, Input, InputGroupText, InputGroup, Label } from "reactstrap";
 
 import { SignUp } from "./SignUp.js"
 import { label } from "src/models/Utils";
@@ -45,6 +45,8 @@ export default function SignIn() {
       }
 
     }).catch(e => {
+      // a network failure must not leave the form disabled (the user could not retry without a reload)
+      setBtnLoading(false);
       setMessage("could_not_login");
     });
   }
@@ -55,17 +57,24 @@ export default function SignIn() {
   return <>
       <div className="loginGroup">
         <h5>{label("password_login")}</h5>
+        {/* Visually hidden labels: the placeholder disappears once the user types, and the emoji
+            addons carry no name, so each field needs a real programmatic label. */}
         <InputGroup>
-            <InputGroupText>
+            <InputGroupText aria-hidden="true">
               👤
             </InputGroupText>
+          <Label for="username" className="visually-hidden">{label("username")}</Label>
           <Input placeholder={label("username")} type="text" disabled={loadingButton} onChange={() => setNoSignUp(true)}
-            id="username" />
+            id="username"
+            onKeyUp={(e) => {
+              if (e.key === "Enter") loginwithpassword(setMessage, setLoadingButton)
+            }} />
         </InputGroup>
         <InputGroup>
-            <InputGroupText>
+            <InputGroupText aria-hidden="true">
               🔑
             </InputGroupText>
+          <Label for="password" className="visually-hidden">{label("password")}</Label>
           <Input
             id="password"
             placeholder={label("password")}
@@ -73,20 +82,22 @@ export default function SignIn() {
             type="password"
             disabled={loadingButton}
             autoComplete="off"
+            aria-invalid={message ? "true" : undefined}
+            aria-describedby={message ? "signin-error" : undefined}
             onKeyUp={(e) => {
               if (e.key === "Enter") loginwithpassword(setMessage, setLoadingButton)
             }}
           />
         </InputGroup>
         <div className="Login">
-          <Button className={"login"} onClick={() => loginwithpassword(setMessage, setLoadingButton)}>{label(loadingButton ? "logging_in" : "login")}</Button>
+          <Button className={"login"} disabled={loadingButton} onClick={() => loginwithpassword(setMessage, setLoadingButton)}>{label(loadingButton ? "logging_in" : "login")}</Button>
           <Button  className={"login"} onClick={e => setSignUp(document.getElementById("username").value || true)} >{label("signup")}</Button>
         </div>
         <div>
           <Button color="link" onClick={() => setRecoveryMode("password")}>{label("forgot_password")}</Button>
           <Button color="link" onClick={() => setRecoveryMode("username")}>{label("forgot_username")}</Button>
         </div>
-        {message ? <Alert color="danger" fade={true}>⚠️ {label(message)}</Alert> : null}
+        {message ? <Alert id="signin-error" color="danger" fade={true}>⚠️ {label(message)}</Alert> : null}
       </div>
 
     <SocialSignIn cancel={() => { }} setLoading={setLoading} /></>
