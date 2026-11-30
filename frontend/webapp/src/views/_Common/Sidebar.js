@@ -411,7 +411,8 @@ function LanguageSelect() {
            {langs[currentLang].label}
             </DropdownToggle>
         <DropdownMenu container={'.sidebar-wrapper'} className="languageDropdown">
-          <DropdownItem header>{label("lang_select")}</DropdownItem>
+          {/* a menu label, not a page heading: tag="div" keeps the .dropdown-header look without an h6 (it was the first heading on every page) */}
+          <DropdownItem header tag="div">{label("lang_select")}</DropdownItem>
           {Object.keys(langs).map((lang, index) => {
             return (
               <DropdownItem 

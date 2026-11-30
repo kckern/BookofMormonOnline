@@ -589,9 +589,9 @@ export default function ReadScripture() {
                     ) : (
                         <button className="btn btn-primary disabled" disabled>  ◀  </button>
                     )}
-                    <h3 className="title lg-4 text-center">
+                    <h1 className="title lg-4 text-center h3">
                         {activeChapterRef || label("menu_read")}
-                    </h3>
+                    </h1>
                     {nextChapterRef ? (
                         <button onClick={goToNextChapter} className="btn btn-primary">
                             {nextChapterRef} ▶

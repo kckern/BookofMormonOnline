@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { SkipLink, RouteAnnouncer } from "./ShellA11y";
 import { toast } from 'react-toastify';
 import Cookies from 'js-cookie';
 
@@ -184,6 +185,7 @@ function Main(props) {
     <AppControllerProvider appController={appController}>
     <MessengerProvider appController={appController}>
       <div className={"body"+(lang ? " "+lang: "") + (isDev ? " dev" : "")}>
+        <SkipLink />
         {/* app-wide scripture lookup: any scripture_link / RefPill click lands here */}
         <ScripturePopup />
         <Header {...props} isReady={true} />
@@ -197,6 +199,7 @@ function Main(props) {
         <main
           className="main-panel"
           id="main-panel"
+          tabIndex={-1}
           onClick={(e) => {
             appController.states.studyGroup.isDrawerOpen &&
               appController.functions.openDrawer(false);
@@ -207,6 +210,7 @@ function Main(props) {
           }}
         >
           <ScrollToTopOnPageChange />
+          <RouteAnnouncer />
           {/* /SHOW LOADER IN CASE DATA ARE FETCHING */}
           {!appController.preLoad ||
             (appController.states.user.user && appController.messenger === null) ? (
