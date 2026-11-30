@@ -1,5 +1,6 @@
 
 import Parser from "html-react-parser";
+import tokenLabel from "./tokenLabel";
 import ReactTooltip from "react-tooltip";
 import { tooltipTheme } from "src/utils/themeColors";
 import { Link } from "react-router-dom";
@@ -151,7 +152,7 @@ function PersonPlaceLink({ type, label, id, controller }) {
       onClick={handleClick}
       className={type}
     >
-      <strong>{label}</strong>
+      <strong>{tokenLabel(label)}</strong>
     </Link>
   );
 }
