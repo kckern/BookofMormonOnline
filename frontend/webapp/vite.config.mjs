@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
+import { noopScript } from "./config/noopScript.mjs";
 
 /**
  * Vite config, added ALONGSIDE react-scripts during the migration off CRA.
@@ -40,6 +41,20 @@ export default defineConfig(({ mode }) => {
       : "https://bookofmormon.online";
   const port = Number(process.env.PORT) || 8201;
 
+  // The Clicky anti-adblock script path is proxied by the Next front door in production; the dev
+  // and preview servers have no such route, so the SPA fallback answered it with index.html, which
+  // the browser then executed as JavaScript ("Unexpected token '<'" on every page, which also fails
+  // every e2e/route-walk assertion on uncaught page errors). Serve that one path as an empty script.
+  const clickyPath = (() => {
+    try { return env.REACT_APP_CLICKY_JS_PATH ? new URL(env.REACT_APP_CLICKY_JS_PATH, "http://local").pathname : null; }
+    catch { return null; }
+  })();
+  const devNoopAnalytics = {
+    name: "dev-noop-analytics",
+    configureServer(server) { server.middlewares.use(noopScript(clickyPath)); },
+    configurePreviewServer(server) { server.middlewares.use(noopScript(clickyPath)); },
+  };
+
   // Shared by `vite` (dev) and `vite preview`. Regex keys: string keys are
   // prefix matches, which would send /enos-1 to the backend along with /en.
   const proxy = {
@@ -55,7 +70,7 @@ export default defineConfig(({ mode }) => {
     // lazy() route imports), so that is a separate change. Until then, let
     // plugin-react's Babel transform cover .js as well as .jsx — overriding
     // esbuild's `include` instead stops .jsx being transformed at all.
-    plugins: [react({ include: /\.(js|jsx)$/ })],
+    plugins: [react({ include: /\.(js|jsx)$/ }), devNoopAnalytics],
 
     define: {
       // CRA inlined these; Vite does not touch process.env by default.
