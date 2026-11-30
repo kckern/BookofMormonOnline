@@ -131,6 +131,12 @@
 .sidebar .searchbox input:focus {
   outline: none;
 }
+/* keyboard focus must stay visible (WCAG 2.4.7): the plain :focus rule above removes the UA ring and
+   the placeholder is hidden on focus, so without this the user cannot tell where they are */
+.sidebar .searchbox input:focus-visible {
+  outline: 2px solid #c9a24b;
+  outline-offset: 2px;
+}
 
 .sidebar .searchbox input::placeholder {
   letter-spacing: 0.5em;
