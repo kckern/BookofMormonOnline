@@ -588,8 +588,8 @@ export default function ReadScripture() {
                 <div className="read-header-nav">
                     {/* Header prev/next = jump (full teardown via handleExplicitChapterNavigation); the footer next button = continue reading (appends). */}
                     {prevChapterRef ? (
-                        <button onClick={goToPreviousChapter} className="btn btn-primary">
-                            ◀ {prevChapterRef}
+                        <button onClick={goToPreviousChapter} className="btn btn-primary" aria-label={prevChapterRef}>
+                            ◀<span className="read-nav-label"> {prevChapterRef}</span>
                         </button>
                     ) : (
                         <button className="btn btn-primary disabled" disabled>  ◀  </button>
@@ -598,8 +598,8 @@ export default function ReadScripture() {
                         {activeChapterRef || label("menu_read")}
                     </h1>
                     {nextChapterRef ? (
-                        <button onClick={goToNextChapter} className="btn btn-primary">
-                            {nextChapterRef} ▶
+                        <button onClick={goToNextChapter} className="btn btn-primary" aria-label={nextChapterRef}>
+                            <span className="read-nav-label">{nextChapterRef} </span>▶
                         </button>
                     ) : (
                         <button className="btn btn-primary disabled" disabled>  ▶ </button>

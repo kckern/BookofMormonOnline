@@ -447,21 +447,32 @@ p.heading a.heading + a.heading::before{
     .read-block{
         flex-direction: column;
     }
-    /*  make header nav     flex-direction: column; */
+    /* One row on phones: ◀  Title  ▶. It used to stack the two buttons and the
+       title into three rows (~170px of chrome above the chapter grid); the
+       buttons now show only their arrows and carry the chapter name as their
+       accessible label. */
     .read-header-nav{
-        flex-direction: column;
-        align-items: flex-start;
-        margin-top: -3rem;
-        margin-bottom: 2rem;
-    }.read-header-nav h3{
-        margin-bottom: 0;
-        text-align: center;
-        width: 100%;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
     }
-    .read-header-nav .btn.btn-primary:last-child{
-       /* make this align right */
-         margin-left: auto;
-
+    .read-header-nav h1{
+        margin: 0;
+        font-size: 1.75rem;
+        line-height: 1.1;
+        text-align: center;
+        white-space: normal;
+    }
+    .read-header-nav .btn.btn-primary{
+        margin: 0;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+    .read-header-nav .read-nav-label{
+        display: none;
     }
     .read-section-footer{
         padding-bottom: 3rem;
@@ -470,7 +481,8 @@ p.heading a.heading + a.heading::before{
         margin: 1.5rem 0;
     }
     .chapter-nav {
-        margin-left: 0
+        margin-left: 0;
+        margin-top: 0; /* the desktop -2rem tucks under the header row; here it would cover the title */
     }
 
     /* Skeleton Loader Mobile Styles */

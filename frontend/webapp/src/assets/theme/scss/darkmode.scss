@@ -82,6 +82,12 @@ html[data-theme="dark"] {
     .read-content .read-section .read-section-header h4 {
         color: #DDD;
     }
+    .chapter-nav {
+        /* the grid's own fill shows in the unused cells after the last chapter;
+           the light #CCC read as a white block at the end of the dark grid */
+        background-color: #2a2a2a;
+        border-color: #555;
+    }
     .chapter-nav a {
         /* invert background color */
         background-color: #333;
