@@ -27,17 +27,24 @@ const fetcherFor = (codes: Record<string, number>) =>
 beforeEach(() => _resetAvatarCache());
 
 describe('resolveDerivedAvatars', () => {
-  it('keeps URLs whose asset exists; swaps missing ones to dicebear', async () => {
+  // resolveDerivedAvatars is deliberately NON-BLOCKING: on a cache miss it returns the dicebear
+  // fallback immediately and probes in the background, so a slow CDN never stalls a resolver. The
+  // probe result is used by the NEXT call.
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('first call returns the fallback without waiting; once probed, existing assets are kept and missing ones stay dicebear', async () => {
     const fetcher = fetcherFor({ [URL_OK]: 206, [URL_MISSING]: 404 });
-    const out = await resolveDerivedAvatars(
-      [
-        { url: URL_OK, seedKey: 'aaaa' },
-        { url: URL_MISSING, seedKey: 'bbbb' },
-      ],
-      fetcher,
-    );
-    expect(out.get(URL_OK)).toBe(URL_OK);
-    expect(out.get(URL_MISSING)).toBe(generateAvatarUrl('bbbb'));
+    const items = [
+      { url: URL_OK, seedKey: 'aaaa' },
+      { url: URL_MISSING, seedKey: 'bbbb' },
+    ];
+    const first = await resolveDerivedAvatars(items, fetcher);
+    expect(first.get(URL_OK)).toBe(generateAvatarUrl('aaaa')); // not blocked on the probe
+    expect(first.get(URL_MISSING)).toBe(generateAvatarUrl('bbbb'));
+    await settle(); // background probes finish
+    const second = await resolveDerivedAvatars(items, fetcher);
+    expect(second.get(URL_OK)).toBe(URL_OK);
+    expect(second.get(URL_MISSING)).toBe(generateAvatarUrl('bbbb'));
   });
 
   it('caches results — second resolve does not re-fetch', async () => {
@@ -47,11 +54,14 @@ describe('resolveDerivedAvatars', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('fails open on fetch errors (keeps the URL; frontend onError still covers it)', async () => {
+  it('fails open on fetch errors: once the probe has failed, the URL is kept (frontend onError still covers it)', async () => {
     const fetcher = vi.fn(async () => {
       throw new Error('network down');
     });
-    const out = await resolveDerivedAvatars([{ url: URL_OK, seedKey: 'aaaa' }], fetcher);
+    const items = [{ url: URL_OK, seedKey: 'aaaa' }];
+    await resolveDerivedAvatars(items, fetcher);
+    await settle();
+    const out = await resolveDerivedAvatars(items, fetcher);
     expect(out.get(URL_OK)).toBe(URL_OK);
   });
 

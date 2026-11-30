@@ -13,12 +13,19 @@
 Run the integration set on the dev host:
 `scripts/run-with-infisical-env.sh backend /run/user/$UID/t.env npm run test:int` (dev's DB user is read-only, so tests that write need a writable DB and are expected to fail there; they are slow, some take 20–30 s per test over the tunnel).
 
-Measured 2026-11-29 on a clean checkout, no credentials: unit **93 files / 643 tests pass in ~18 s**; before the split, 55 of 121 files failed on missing env or a database connection.
+Measured 2026-11-29 on a clean checkout, no credentials: unit **94 files / 656 tests pass in ~15 s**; before the split, 55 of 121 files failed on missing env or a database connection. (`avatarAssets` was first moved to the integration set by mistake; it is a hermetic test and runs in the unit set.)
 
 ## Integration baseline (dev host, 2026-11-29)
-`npm run test:int` with the dev credentials: **25 files, 12 pass, 13 fail; 173 tests pass, 43 fail, 11 skipped, ~6 min**. The failures are environmental, not regressions in the code under test: ~29 timeouts at the 30 s limit (the home-sampler and fax tests are slow over the database tunnel), ~12 writes denied by the read-only dev DB user (`avatarAssets`, `passwordreset`, `homesampler-wave1`, `readingplan/mutations` need a writable DB), and a handful of assertions (`passage-xrels`, `fax/showcase`, `group`, `homesampler`) that depend on live data. Treat this as the known baseline; do not gate anything on it. Triage ticket: "Integration suite: 43 failures on the dev host".
+`npm run test:int` with the dev credentials: **24 files — 23 pass, 1 skipped; 200 tests pass, 15 skipped, 0 fail; ~8.4 min** (files run one at a time: `fileParallelism: false`, because ~24 parallel pools exhausted the remote DB and the resolvers swallow those errors into empty lists, which looked like flaky "expected 0 to be greater than 0" failures). The integration project uses a 120 s test timeout (the unit project keeps 30 s) because the dev DB is reached through an SSH tunnel and home-sampler / fax-page / community queries routinely take 5–60 s.
 
-## Files named `*.int.test.ts` (25) — all need the live DB or its environment
+Skipped on the dev host (15), all with a reason in the test:
+- 9 need a **writable** DB (the dev user is read-only by design): `readingplan/mutations` (6), `mail/passwordreset` (3). `test/helpers/dbWritable.ts` reads the user's grants and the tests skip cleanly; run them against a writable DB to cover them.
+- 5 in `graphql/mutations.int.test.ts` were already conditional.
+- 1 in `faxpage-imagefile`: the un-indexed-edition test hunts random sampler seeds and skips if none turns up within a 90 s budget.
+
+What was fixed to get here (from 13 failing files / 43 failing tests): stale tests updated to current product behaviour — `botlist` requires authentication (C-5: anonymous gets `[]`, now asserted), `homethread` needs a channel the DB-configured channel policy lets anonymous users read (a `custom_type = 'public'` channel can be policy-private), `resolveDerivedAvatars` is deliberately non-blocking (that file never needed a DB and moved back to the unit set), relationship hubs/edges can be `matter` / `group` / `object` and their `reverse` flag is uniform per hub; hard-coded live-data fixtures replaced by lookups (`group` slug).
+
+## Files named `*.int.test.ts` (24) — all need the live DB or its environment
 | File |
 |---|
 | `test/fax/golden.int.test.ts` |
@@ -37,7 +44,6 @@ Measured 2026-11-29 on a clean checkout, no credentials: unit **93 files / 643 t
 | `test/graphql/passage-xrels.int.test.ts` |
 | `test/graphql/xrels-people-places.int.test.ts` |
 | `test/mail/passwordreset.int.test.ts` |
-| `test/messaging/avatarAssets.int.test.ts` |
 | `test/messaging/bots.int.test.ts` |
 | `test/messaging/channels.int.test.ts` |
 | `test/messaging/community-graphql.int.test.ts` |

@@ -10,6 +10,7 @@ import { nanoid } from 'nanoid';
 import type { DB } from '../../codegen/db.js';
 import { createResetToken, consumeResetToken } from '../../src/data/loaders/passwordreset.js';
 import { ConsoleMailer } from '../../src/mail/mailer.js';
+import { dbCanWrite } from '../helpers/dbWritable.js';
 
 function buildWriteDb(): Kysely<DB> {
   const user = process.env['MYSQL_WRITE_USER'] ?? process.env['MYSQL_USER'] ?? 'root';
@@ -25,7 +26,10 @@ function buildWriteDb(): Kysely<DB> {
     }),
   });
 }
-const hasWrite = !!(process.env['MYSQL_WRITE_USER'] || process.env['MYSQL_USER']);
+// Needs a user that can write (dev's read-only user cannot insert/delete reset tokens).
+const probeDb = buildWriteDb();
+const hasWrite = await dbCanWrite(probeDb);
+await probeDb.destroy();
 const itWrite = hasWrite ? it : it.skip;
 
 let db: Kysely<DB>;

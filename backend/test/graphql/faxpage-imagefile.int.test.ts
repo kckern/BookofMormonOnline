@@ -54,14 +54,17 @@ describe('faxPages.imageFile', () => {
     }
   });
 
-  it('an UN-INDEXED edition sets imageFile = page (no offset applied)', async () => {
+  it('an UN-INDEXED edition sets imageFile = page (no offset applied)', async (ctx) => {
+    // Hunts for a random sample that happens to be un-indexed. Each seed runs a full home sampler
+    // (~7 s over the DB tunnel), so the search is time-boxed and the test SKIPS (with the reason)
+    // when none turns up, instead of running for minutes and timing out.
+    const deadline = Date.now() + 90_000;
     let unindexed: Sample | null = null;
-    for (let seed = 1; seed <= 60 && !unindexed; seed++) {
+    for (let seed = 1; seed <= 60 && !unindexed && Date.now() < deadline; seed++) {
       const s = await exec(seed);
       if (s.faxPages.length && s.faxPages.every((p) => p.ref === null)) unindexed = s;
     }
-    if (unindexed) {
-      for (const p of unindexed.faxPages) expect(p.imageFile).toBe(p.page);
-    }
-  });
+    if (!unindexed) return ctx.skip(); // no un-indexed sample within the time budget
+    for (const p of unindexed.faxPages) expect(p.imageFile).toBe(p.page);
+  }, 180000);
 });

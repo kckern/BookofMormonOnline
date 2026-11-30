@@ -7,6 +7,7 @@
 import 'dotenv/config';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createYoga } from 'graphql-yoga';
+import { sql } from 'kysely';
 import { getDb, closeDb } from '../../src/data/db.js';
 import { buildSchema } from '../../src/graphql/schema.js';
 import { buildContext } from '../../src/graphql/context.js';
@@ -73,12 +74,19 @@ describe('Group', () => {
     expect(body.data.group.map((g: { slug: string }) => g.slug)).toEqual([groupSlug, secondGroupSlug]);
   }, 30000);
 
-  it('keeps connector words lowercase in de-slugged names', async () => {
-    // Fixed slug: church-of-the-lamb is a stable real dst_slug in bom_xrels.
-    const body = await gql(`{ group(slug: "church-of-the-lamb") { name } }`);
+  it('keeps connector words lowercase in de-slugged names', async (ctx) => {
+    // Pick a real dst_slug with a connector word from the live data instead of hard-coding one
+    // (the previous fixed slug, church-of-the-lamb, is no longer in bom_xrels).
+    const row = (await sql<{ dst_slug: string }>`
+      SELECT dst_slug FROM bom_xrels WHERE dst_type = 'group' AND dst_slug REGEXP '^[a-z]+(-[a-z]+)*-(of|the|and)-[a-z]+'
+      GROUP BY dst_slug ORDER BY COUNT(*) DESC LIMIT 1`.execute(db)).rows[0];
+    if (!row) return ctx.skip(); // live-data precondition: no connector-word slug in bom_xrels
+    const body = await gql(`{ group(slug: "${row.dst_slug}") { name } }`);
     expect(body.errors).toBeUndefined();
-    expect(body.data.group[0].name).toBe('Church of the Lamb');
-  }, 30000);
+    const words = row.dst_slug.split('-');
+    const expected = words.map((w, i) => (i > 0 && ['of', 'the', 'and'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+    expect(body.data.group[0].name).toBe(expected);
+  }, 120000);
 
   it('unknown group slug resolves to an empty list, not an error', async () => {
     const body = await gql(`{ group(slug: "no-such-group") { slug } }`);

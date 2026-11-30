@@ -133,27 +133,33 @@ describe('homesampler', () => {
     expect((s.commentary?.text ?? '').length).toBeGreaterThan(500);
   });
 
-  it('hub pool includes destination-side hubs across seeds', async () => {
-    const hubTypes = new Set<string>();
-    for (const seed of [1, 2, 3, 5, 8, 13, 21, 34, 55, 89]) {
+  // A "destination-side" hub is one whose edges point back at it: the edges are flagged `reverse`.
+  // (Hub TYPE no longer tells you this: every hub in the pool is currently a matter.)
+  const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+  const relationships = async () => {
+    const out: Array<{ hubType: string; edges: Array<{ reverse: boolean }> }> = [];
+    for (const seed of SEEDS) {
       const body = await gql(`{ homesampler(seed: ${seed}) { relationship { hubType edges { reverse } } } }`);
       const rel = body.data?.homesampler?.relationship;
-      if (rel) hubTypes.add(rel.hubType);
+      if (rel) out.push(rel);
     }
-    expect([...hubTypes].some((t) => t !== 'object')).toBe(true);
-  }, 60000);
+    return out;
+  };
 
-  it('a destination-side hub marks every edge reverse', async () => {
-    for (const seed of [1, 2, 3, 5, 8, 13, 21, 34, 55, 89]) {
-      const body = await gql(`{ homesampler(seed: ${seed}) { relationship { hubType edges { reverse } } } }`);
-      const rel = body.data?.homesampler?.relationship;
-      if (rel && rel.hubType !== 'object') {
-        for (const e of rel.edges) expect(e.reverse).toBe(true);
-        return;
-      }
+  it('hub pool includes destination-side hubs across seeds', async () => {
+    const rels = await relationships();
+    expect(rels.length).toBeGreaterThan(0);
+    expect(rels.some((r) => r.edges.length > 0 && r.edges.every((e) => e.reverse === true))).toBe(true);
+  }, 180000); // loops 10 seeds x ~6-15 s over the DB tunnel
+
+  it('a hub marks its edges consistently: all reverse (destination-side) or none', async () => {
+    const rels = await relationships();
+    expect(rels.length).toBeGreaterThan(0);
+    for (const r of rels) {
+      const flags = new Set(r.edges.map((e) => e.reverse));
+      expect(flags.size, `mixed reverse flags in a ${r.hubType} hub`).toBeLessThanOrEqual(1);
     }
-    throw new Error('no destination-side hub in 10 seeds — pool weighting broken');
-  }, 60000);
+  }, 180000);
 });
 
 // Server-side window cache: a no-seed ("front-door") request resolves to a

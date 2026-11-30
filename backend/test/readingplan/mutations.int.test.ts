@@ -5,6 +5,7 @@ import { Kysely, MysqlDialect, type MysqlDialectConfig } from 'kysely';
 import { createPool } from 'mysql2';
 import type { DB } from '../../codegen/db.js';
 import { createPlanForUser, endPlanForUser, updatePlanForUser } from '../../src/graphql/resolvers/readingplan.js';
+import { dbCanWrite } from '../helpers/dbWritable.js';
 
 function buildWriteDb(): Kysely<DB> {
   return new Kysely<DB>({
@@ -22,6 +23,8 @@ function buildWriteDb(): Kysely<DB> {
 }
 
 const db = buildWriteDb();
+// These tests create and delete reading plans: they need a user that can write (dev's is read-only).
+const writable = await dbCanWrite(db);
 const testUser = `test_rp_${nanoid(8)}`;
 let canWrite = false;
 
@@ -41,12 +44,12 @@ async function cleanup() {
 }
 
 beforeAll(async () => {
-  try { await db.selectFrom('bom_readingplan').select('guid').limit(1).execute(); canWrite = true; } catch { canWrite = false; }
+  canWrite = writable;
   await cleanup();
 });
 afterAll(async () => { await cleanup(); await db.destroy(); });
 
-describe('plan lifecycle', () => {
+describe.skipIf(!writable)('plan lifecycle', () => {
   it('creates an active plan with materialized segments', async () => {
     const res = await createPlanForUser(db, testUser, { config: JSON.stringify(CONFIG), startdate: '2026-07-15' });
     expect(res.isSuccess).toBe(true);
