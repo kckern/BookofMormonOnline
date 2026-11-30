@@ -18,7 +18,8 @@ import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import "./Main.css";
 import "./ToolTip.css";
 import "src/views/_Common/ScripturePanel.css";
-import Loader from "src/views/_Common/Loader";
+import Loader, { CalmLoader } from "src/views/_Common/Loader";
+import { useCalmLoading } from "src/hooks/useCalmLoading";
 import { seedDictionary } from "src/models/labelSeed";
 import { appControllerReducer, appInit } from "src/models/appController";
 import { MessengerProvider } from "src/contexts/MessengerContext";
@@ -176,6 +177,14 @@ function Main(props) {
     if (meta) meta.setAttribute("content", isDarkMode ? "#1a1a1a" : "#323b4d");
   }, [isDarkMode]);
 
+  // Startup gate: the first preload tick, and for a signed-in user the
+  // messenger bridge. Usually done well inside the calm delay, so no loader
+  // ever shows; when it does show it stays long enough not to flash.
+  const startupLoading =
+    !appController.preLoad ||
+    !!(appController.states.user.user && appController.messenger === null);
+  const startupPhase = useCalmLoading(startupLoading);
+
   if (apiFailure)
     return (
       <div className="body">
@@ -219,14 +228,13 @@ function Main(props) {
           <ScrollToTopOnPageChange />
           <RouteAnnouncer />
           {/* /SHOW LOADER IN CASE DATA ARE FETCHING */}
-          {!appController.preLoad ||
-            (appController.states.user.user && appController.messenger === null) ? (
-            <Loader />
+          {startupPhase !== "content" ? (
+            startupPhase === "loader" ? <Loader /> : <div className="calmLoaderPlaceholder" aria-busy="true" />
           ) : (
             <>
               <PopUp />
               <RouteErrorBoundary>
-              <Suspense fallback={<Loader />}>
+              <Suspense fallback={<CalmLoader />}>
                 <Routes>
                   {routes.map((x, i) => (
                       // v7 takes `element`, not children, and matches exactly by
@@ -243,9 +251,10 @@ function Main(props) {
                 </Routes>
               </Suspense>
               </RouteErrorBoundary>
-              <BottomMenu />
             </>
           )}
+          {/* outside the gate: the phone bottom bar is chrome, it never blinks */}
+          <BottomMenu />
         </main>
       </div>
     </MessengerProvider>

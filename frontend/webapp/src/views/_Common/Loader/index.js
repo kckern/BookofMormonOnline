@@ -2,6 +2,7 @@
 
 import React from "react"
 import logo from "../svg/logo.svg"
+import { useCalmLoading } from "src/hooks/useCalmLoading"
 // CSS
 import "./Style.css"
 
@@ -59,6 +60,14 @@ function Loader({ top }) {
       <LoadBar />
     </div>
   )
+}
+
+// Suspense fallback / gate placeholder that never flashes: nothing for the
+// first CALM_DELAY_MS, the full loader only if loading is still going on after.
+export function CalmLoader({ top }) {
+  const phase = useCalmLoading(true)
+  if (phase !== "loader") return <div className='calmLoaderPlaceholder' aria-busy='true' />
+  return <Loader top={top} />
 }
 
 export function Spinner({ top }) {
