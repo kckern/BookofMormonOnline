@@ -40,10 +40,11 @@ jobs:
         # at 0 errors, so this gates on real breakage (undefined identifiers,
         # unresolved or phantom imports) while its ~650 warnings stay advisory.
         run: cd frontend/webapp && npm run lint
-      - name: Test History section (vitest)
-        # Fast (~40s) unit/render tests for the History design system and pages.
-        # The browser layout harness (scripts/history-audit) needs a running app and
-        # backend, so it stays a manual/dev-host check.
-        run: cd frontend/webapp && npx vitest run src/views/History
+      - name: Test frontend (vitest)
+        # The whole webapp suite (272 files, ~2,460 tests, ~2.5 min on a clean checkout with
+        # CI=true; verified 2026-11-29). It was History-only before, so regressions elsewhere
+        # reached dev unseen. The browser harnesses (scripts/history-audit, e2e/run-readonly.sh)
+        # need a running app and backend, so they stay dev-host checks.
+        run: cd frontend/webapp && npx vitest run
       - name: Build Next (frontend/next)
         run: cd frontend/next && npm ci && npm run build
