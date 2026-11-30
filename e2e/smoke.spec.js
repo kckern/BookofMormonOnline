@@ -9,6 +9,10 @@ test("commentary deep-link emits the expected sequence", async ({ instrumentedPa
   const events = await getEvents(page);
   const names = events.map(e => e.name);
   expect(names).toContain("initPageItem:enter");
-  expect(names).toContain("initPageItem:outerScrollDone");
+  // The outer scroll is now driven by the page scroll manager (it replaced the old
+  // initPageItem:outerScrollDone event), so the scroll campaign must finish before the callback.
+  expect(names).toContain("scrollManager:campaignEnd");
   expect(names).toContain("initPageItem:callback");
+  expect(names.indexOf("initPageItem:enter")).toBeLessThan(names.indexOf("scrollManager:campaignEnd"));
+  expect(names.indexOf("scrollManager:campaignEnd")).toBeLessThan(names.indexOf("initPageItem:callback"));
 });

@@ -135,13 +135,13 @@ test.describe("map event URL routing", () => {
     );
     for (const text of descTexts) expect(text).not.toMatch(/\bmiles?\b/i);
 
-    // 7. Travelers header collapses when same as previous row's travelers.
-    //    For Ammonites this should produce at least one collapsed row (the
-    //    Sons of Mosiah travel together across multiple consecutive moves).
+    // 7. A travelers header is shown per fence at most (collapsing is verified on a story with
+    //    repeated travelers in the Ammonites test below; the story this Events click lands on
+    //    can have a different traveler on every move).
     const travelerHeaderCount = await page
       .locator(".mapPanel .map_story_fence .map_story_fence_body > p > b")
       .count();
-    expect(travelerHeaderCount).toBeLessThan(fenceCount);
+    expect(travelerHeaderCount).toBeLessThanOrEqual(fenceCount);
     expect(travelerHeaderCount).toBeGreaterThanOrEqual(1);
 
     if (consoleErrors.length) {
@@ -177,7 +177,18 @@ test.describe("map event URL routing", () => {
 
     // Nothing should have pushed us to /map/internal (or any non-story URL).
     const pushes = await page.evaluate(() => window.__pushLog);
-    const bad = pushes.filter((p) => /pushState|replaceState/.test(p) && !/\/story\//.test(p));
+    // A state-only replaceState (no URL argument) does not change the URL (e.g. scroll restoration) — not a collapse.
+    const bad = pushes.filter((p) => /pushState|replaceState/.test(p) && !/^(pushState|replaceState):$/.test(p) && !/\/story\//.test(p));
     expect(bad, `unexpected non-story URL pushes:\n${pushes.join("\n")}`).toHaveLength(0);
+  });
+
+  test("Ammonites story collapses repeated traveler headers", async ({ page }) => {
+    await page.goto("/map/internal/story/ammonites");
+    await expect(page.locator(".mapPanel .map_story_fence").first()).toBeVisible({ timeout: 20_000 });
+    const fences = await page.locator(".mapPanel .map_story_fence").count();
+    const headers = await page.locator(".mapPanel .map_story_fence .map_story_fence_body > p > b").count();
+    // The Sons of Mosiah travel together across consecutive moves, so some rows share a header.
+    expect(headers).toBeGreaterThanOrEqual(1);
+    expect(headers).toBeLessThan(fences);
   });
 });
