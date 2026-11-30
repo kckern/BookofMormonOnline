@@ -704,3 +704,92 @@ ul.source_tabs li:hover
 #popUp .source_tabs .maximize:hover {
   color: #c9a24b;
 }
+
+
+/* ── History document popup (type "history"; PopUp.js History()) ───────────
+   A finished document view rather than a utility window: paper header with the
+   meta line as a quiet kicker, a gold top rule, and the maximize / close
+   controls inline at the right instead of grey tabs hanging off the frame.
+   Scoped to #popUp.historycard so the people / places / matters popups keep
+   their own chrome. Colours come from the History tokens (history-tokens.css),
+   which follow the site's light/dark surface tokens. */
+#popUp.historycard {
+  overflow: hidden;
+  border: 1px solid var(--hx-line-strong, #bbb);
+  border-top: 3px solid var(--hx-gold, #c9a24b);
+  border-radius: var(--hx-r-md, 8px);
+  background: var(--hx-paper-raised, #fff);
+  color: var(--hx-ink-2, #333);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+#popUp.historycard .card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--hx-sp-3, 12px);
+  padding: 0.55rem 0.75rem 0.55rem 2rem;
+  border: 0;
+  border-bottom: 1px solid var(--hx-line, #ddd);
+  border-radius: 0;
+  background: var(--hx-paper-raised, #fff);
+}
+#popUp.historycard .card-header div.popupwindow_head {
+  flex: 1 1 auto;
+  min-width: 0;
+  order: 1;
+  margin: 0;
+  opacity: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--hx-ui-face);
+  font-size: var(--hx-fs-xs, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hx-ink-3, #777);
+}
+#popUp.historycard .card-header ul.source_tabs {
+  position: static;
+  order: 2;
+  display: flex;
+  gap: 2px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  float: none;
+}
+#popUp.historycard .card-header ul.source_tabs li,
+#popUp.historycard .card-header ul.source_tabs li.close {
+  position: static;
+  top: auto;
+  left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: var(--hx-r-sm, 4px);
+  background: none;
+  filter: none;
+  font-family: var(--hx-ui-face);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--hx-ink-3, #777);
+}
+#popUp.historycard .card-header ul.source_tabs li.close { font-size: 1.6rem; }
+#popUp.historycard .card-header ul.source_tabs li:hover,
+#popUp.historycard .card-header ul.source_tabs li.close:hover {
+  top: auto;
+  background: var(--hx-band, rgba(128, 128, 128, 0.1));
+  color: var(--hx-ink, #000);
+}
+#popUp.historycard .source_tabs .maximize:hover { color: var(--hx-gold, #c9a24b); }
+#popUp.historycard .card-body {
+  padding: 1.25rem 2rem 1.75rem;
+  background: var(--hx-paper-raised, #fff);
+  text-align: left;
+}
+/* beats the generic `#popUp h3` (centred, ruled) and `#popUp .transcript` padding */
+#popUp.historycard .hx-doc h3 { text-align: left; border-bottom: 0; padding-bottom: 0; font-size: 1.45rem; line-height: 1.2; }
+#popUp.historycard .hx-doc .transcript { padding: 0.75rem 0 0; }

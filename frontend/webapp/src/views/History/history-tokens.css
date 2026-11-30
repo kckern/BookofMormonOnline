@@ -3,7 +3,8 @@
    tokens (assets/theme/scss/darkmode/_tokens.scss) so dark mode comes for free.
    Spec: docs/specs/2026-11-29-history-design-system.md §4.2 */
 .hx,
-.historySourceCard {
+.historySourceCard,
+#popUp.historycard {
   --hx-paper: var(--surface-2, #f0f0f0);
   --hx-paper-raised: var(--surface-0, #fff);
   --hx-band: rgba(128, 128, 128, 0.1);
@@ -14,6 +15,7 @@
   --hx-line-strong: var(--border-strong, #bbb);
   --hx-gold: #c9a24b;
   --hx-gold-wash: rgba(201, 162, 75, 0.1);
+  --hx-gold-mark: rgba(201, 162, 75, 0.3);
   --hx-quote-face: "Scripture", Georgia, serif;
   --hx-ui-face: "Roboto", "Roboto Condensed", "Roboto Condensed Fallback", sans-serif;
   --hx-fs-xs: 0.68rem;

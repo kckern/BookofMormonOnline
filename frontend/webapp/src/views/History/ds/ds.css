@@ -228,8 +228,19 @@
 @media (prefers-reduced-motion: reduce) { .hx-skel-card { animation: none; } }
 
 /* ── DocumentContext ───────────────────────────────────────────────────── */
-.hx-doccontext { font-family: var(--hx-ui-face, sans-serif); font-size: var(--hx-fs-sm, 0.75rem); color: var(--hx-ink-3, #777); margin: 0 0 var(--hx-sp-3, 12px); }
+.hx-doccontext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.15rem;
+  row-gap: var(--hx-sp-1, 4px);
+  font-family: var(--hx-ui-face, sans-serif);
+  font-size: var(--hx-fs-sm, 0.75rem);
+  color: var(--hx-ink-3, #777);
+  margin: 0 0 var(--hx-sp-4, 16px);
+}
 .hx-doccontext a { color: var(--hx-ink-2, #444); text-decoration: none; }
-.hx-doccontext a:hover { text-decoration: underline; }
-.hx-doccontext-sep { opacity: 0.5; }
-.hx-doccontext-step { float: right; }
+.hx-doccontext a:hover { color: var(--hx-ink, #000); text-decoration: underline; text-decoration-color: var(--hx-gold, #c9a24b); text-underline-offset: 2px; }
+.hx-doccontext-sep { opacity: 0.5; padding: 0 0.15rem; }
+/* previous / next: a quiet pair of steps at the right end of the crumb row */
+.hx-doccontext-step { margin-left: auto; padding-left: var(--hx-sp-3, 12px); white-space: nowrap; font-weight: 700; }

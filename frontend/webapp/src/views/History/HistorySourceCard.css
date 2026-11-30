@@ -33,13 +33,13 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
   font-family: "Roboto", "Roboto Condensed", sans-serif;
   font-style: normal;
   font-size: 0.82em;
-  color: #555;
+  color: var(--hx-ink-3, #555);
 }
 .historySourceCard .historyLead .money_quote_speaker-prefix {
   font-family: "Roboto", "Roboto Condensed", sans-serif;
   font-style: normal;
   font-weight: 700;
-  color: #000;
+  color: var(--hx-ink, #000); /* was #000: black-on-dark in dark mode */
   margin-right: 0.15rem;
 }
 .historySourceCard .historyLead .money_quote_attribution {

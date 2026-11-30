@@ -2,55 +2,102 @@
    (HistoryBody). One stylesheet, tokenised, replacing the selector pairs that
    lived in PopUp.css (`#popUp.historycard X, .historyDrawer X`). Container
    chrome (modal sizing, drawer head/foot) stays with its container. */
+/* Quote: the document's voice, set in the reading serif like the cards' lead
+   quote. The mini-quote phrase is marked with a gold highlighter stroke instead of
+   the browser's yellow <mark> fill (which put white text on cream in dark mode). */
 .hx-doc .historyPopupQuote {
-  margin: 0.5rem 0 0.9rem;
-  padding: 0.5rem 0.9rem;
+  margin: 0 0 1.1rem;
+  padding: 0.15rem 0 0.15rem 1rem;
   border-left: 3px solid var(--hx-gold, #c9a24b);
-  font-size: 1.02rem;
-  line-height: 1.3;
+  font-family: var(--hx-quote-face);
+  font-size: 1.15rem;
+  line-height: 1.4;
   color: var(--hx-ink-2, #333);
+}
+.hx-doc .historyPopupQuote .miniHighlight {
+  padding: 0 0.05em;
+  color: var(--hx-ink, #000);
+  background: linear-gradient(transparent 58%, var(--hx-gold-mark, rgba(201, 162, 75, 0.3)) 0);
 }
 .hx-doc .historyPopupQuote .historyPopupQuoteBy {
   display: block;
-  margin-top: 0.35rem;
-  font-size: 0.82rem;
+  margin-top: 0.4rem;
+  font-family: var(--hx-ui-face);
+  font-size: 0.8rem;
+  font-style: normal;
   font-weight: 700;
+  text-align: right;
   color: var(--hx-ink-3, #555);
 }
-.hx-doc .historyPopupQuote .historyPopupQuoteBy.prefix { display: inline; margin: 0 0.25rem 0 0; }
-.hx-doc .historyPopupCitation {
-  margin: 0.4rem 0 0.8rem;
-  font-size: 0.82rem;
-  font-style: italic;
+.hx-doc .historyPopupQuote .historyPopupQuoteBy.prefix { display: inline; margin: 0 0.3rem 0 0; font-size: 0.85rem; text-align: left; color: var(--hx-ink, #000); }
+/* Source and Transcript carry a small label so the reader can tell the editor's
+   summary (teaser) from the citation and the document's own text. */
+.hx-doc .historyPopupCitation,
+.hx-doc .transcript { border-top: 1px solid var(--hx-line, #ddd); }
+.hx-doc .historyPopupCitation::before,
+.hx-doc .transcript::before {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--hx-ui-face);
+  font-size: var(--hx-fs-xs, 0.68rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--hx-ink-3, #777);
-  text-align: center;
 }
+.hx-doc .historyPopupCitation::before { content: "Source"; }
+.hx-doc .transcript::before { content: "Transcript"; }
+.hx-doc .historyPopupCitation {
+  margin: 1.1rem 0 0;
+  padding: 0.75rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--hx-ink-3, #777);
+  text-align: left;
+}
+.hx-doc .transcript {
+  margin: 1.1rem 0 0;
+  padding: 0.75rem 0 0;
+  font-family: var(--hx-quote-face);
+  font-size: 1rem;
+  line-height: 1.55;
+  text-align: left;
+  color: var(--hx-ink-2, #333);
+}
+.hx-doc .transcript p { margin: 0 0 0.75rem; }
+.hx-doc .transcript h1,
+.hx-doc .transcript h2 { font-family: var(--hx-ui-face); color: var(--hx-ink, #000); }
+.hx-doc .history_fax { margin-top: 1.1rem; }
 .hx-doc .history_fax img {
   width: 100%;
   margin-bottom: 1ex;
   background-color: var(--hx-line, #ddd);
-  border: 1px solid rgba(0, 0, 0, 0.33);
-  border-radius: 1em;
+  border: 1px solid var(--hx-line-strong, rgba(0, 0, 0, 0.33));
+  border-radius: var(--hx-r-sm, 4px);
   min-height: 3em;
 }
-.hx-doc .history_fax img:last-of-type { margin-bottom: 10vh; }
+.hx-doc .history_fax img:last-of-type { margin-bottom: 2rem; }
 
-/* Teaser and transcript use the plain reading style everywhere. The old boxed-grey
-   teaser / small-grey transcript / .thumbbox rules lived in History.css and only
-   applied when that page's stylesheet had happened to load; they were dropped so the
-   modal, drawer and entity page look the same on every route. */
-.hx-doc .teaser p { margin: 0 0 0.5rem; }
-.hx-doc .teaser ul { margin: 0 0 0.75rem; padding-left: 1.25rem; }
-.hx-doc .transcript > p:first-child { border-bottom: 1px dashed var(--hx-line, #ddd); padding-bottom: 1ex; font-size: smaller; color: var(--hx-ink-3, #888); text-align: center; }
+/* Teaser: the editor's summary in the plain reading style everywhere. `.hx-doc.hx`
+   outranks the dark theme's global `.teaser` box (assets/.../_history.scss). */
+.hx-doc.hx .teaser { margin: 0; padding: 0; border: 0; background: none; color: var(--hx-ink-2, #333); font-size: 0.95rem; line-height: 1.55; }
+.hx-doc .teaser p { margin: 0 0 0.6rem; }
+/* "Key Points:" — the paragraph that introduces the list reads as a label */
+.hx-doc .teaser p:has(+ ul) { margin: 0.9rem 0 0.35rem; font-family: var(--hx-ui-face); font-size: var(--hx-fs-xs, 0.68rem); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hx-ink-3, #777); }
+.hx-doc .teaser ul { margin: 0 0 0.25rem; padding-left: 1.1rem; }
+.hx-doc .teaser li { margin-bottom: 0.25rem; }
+.hx-doc .teaser li::marker { color: var(--hx-gold, #c9a24b); }
 
 /* Document heading: the popup's global `.popupwindow h3` letter-spaces every
    heading 2px, which set a sentence-long document title as a shouting banner. */
 .hx-doc h3 {
   letter-spacing: normal;
-  font-size: 1.35rem;
+  font-size: 1.45rem;
   font-weight: 800;
-  line-height: 1.25;
-  max-width: 40em;
-  margin: 0 auto 0.5rem;
+  line-height: 1.2;
+  max-width: none;
+  margin: 0 0 1rem;
+  text-align: left;
   color: var(--hx-ink, #212529);
 }
