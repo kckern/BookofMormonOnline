@@ -1,0 +1,1021 @@
+{
+  "meta": {
+    "recordedAt": "2026-11-30T05:18:15.736Z",
+    "base": "http://localhost:8201",
+    "lang": "en",
+    "routeId": "search-faith",
+    "appSha": "2c37183e",
+    "truncated": [
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.personList:435->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.placeList:188->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.matterList:476->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.publications:60->40"
+    ]
+  },
+  "entries": [
+    {
+      "key": "8b9831360a1676703f3afb93102cb1574663d558",
+      "rootFields": [
+        "searchAll"
+      ],
+      "query": "{searchAll(query:\"faith\"){semantic verseTotal verses{reference text slug page section narration speaker voice highlight{start end}}people{slug title snippet ref score}places{slug title snippet ref score}matters{slug title snippet ref score}commentary{slug title snippet ref score highlight{start end}}narration{slug title snippet ref score highlight{start end}}pages{slug title snippet ref score}events{slug title snippet ref score}}}",
+      "status": 200,
+      "body": {
+        "data": {
+          "searchAll": {
+            "semantic": false,
+            "verseTotal": 257,
+            "verses": [
+              {
+                "reference": "1 Nephi 1:20",
+                "text": "And when the Jews heard these things they were angry with him; yea, even as with the prophets of old, whom they had cast out, and stoned, and slain; and they also sought his life, that they might take it away.  But behold, I, Nephi, will show unto you that the tender mercies of the Lord are over all those whom he hath chosen, because of their faith, to make them mighty even unto the power of deliverance.",
+                "slug": "lehites/10",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Lehi’s Prophetic Call",
+                "narration": "{The people|jews} do not accept {Lehi|lehi1}, especially not his call to repentance; they set out to kill him.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 2:1",
+                "text": "For behold, it came to pass that the Lord spake unto my father, yea, even in a dream, and said unto him: Blessed art thou Lehi, because of the things which thou hast done; and because thou hast been faithful and declared unto this people the things which I commanded thee, behold, they seek to take away thy life.",
+                "slug": "lehites/11",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Escape Out of Jerusalem",
+                "narration": "{God|god} warns {Lehi|lehi1} in a dream to leave [Jerusalem|jerusalem-1], to escape the death threats against him.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "1 Nephi 2:19",
+                "text": "And it came to pass that the Lord spake unto me, saying: Blessed art thou, Nephi, because of thy faith, for thou hast sought me diligently, with lowliness of heart.",
+                "slug": "lehites/20",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Escape Out of Jerusalem",
+                "narration": "{Nephi|nephi1} receives a revelation assuring him of the blessings that come from obeying {God|god}’s commands; he is told that he is part of a larger plan: a pilgrimage to a [promised land|promised-land].",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "1 Nephi 3:16",
+                "text": "Wherefore, let us be faithful in keeping the commandments of the Lord; therefore let us go down to the land of our father's inheritance, for behold he left gold and silver, and all manner of riches.  And all this he hath done because of the commandments of the Lord.",
+                "slug": "lehites/30",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Trip Back to Jerusalem to Retrieve the Plates of Brass",
+                "narration": "{Nephi|nephi1} persuades them not to leave, and suggests they go to their old house in [Jerusalem|jerusalem-1], collect all their valuables, and present them to {Laban|laban} in exchange for the brass plates.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 3:21",
+                "text": "And it came to pass that after this manner of language did I persuade my brethren, that they might be faithful in keeping the commandments of God.",
+                "slug": "lehites/30",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Trip Back to Jerusalem to Retrieve the Plates of Brass",
+                "narration": "{Nephi|nephi1} persuades them not to leave, and suggests they go to their old house in [Jerusalem|jerusalem-1], collect all their valuables, and present them to {Laban|laban} in exchange for the brass plates.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 4:1",
+                "text": "And it came to pass that I spake unto my brethren, saying: Let us go up again unto Jerusalem, and let us be faithful in keeping the commandments of the Lord; for behold he is mightier than all the earth, then why not mightier than Laban and his fifty, yea, or even than his tens of thousands?",
+                "slug": "lehites/40",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "A Final Attempt at Getting the Brass Plates",
+                "narration": "{Nephi|nephi1}, putting his trust in the {Lord|god}, convinces his brothers to believe {the angel|angel-to-laman-and-lemuel} and go back.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 7:12",
+                "text": "Yea, and how is it that ye have forgotten that the Lord is able to do all things according to his will, for the children of men, if it so be that they exercise faith in him?  Wherefore, let us be faithful to him.",
+                "slug": "lehites/71",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Trip Back to Jerusalem to Retrieve Ishmael’s Family",
+                "narration": "{Nephi|nephi1} reproves them, and reminds them of the {Lord|god}’s past providence,  their responsibilities, and [Jerusalem|jerusalem-1]’s impending doom.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 7:13",
+                "text": "And if it so be that we are faithful to him, we shall obtain the land of promise; and ye shall know at some future period that the word of the Lord shall be fulfilled concerning the destruction of Jerusalem; for all things which the Lord hath spoken concerning the destruction of Jerusalem must be fulfilled.",
+                "slug": "lehites/71",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Trip Back to Jerusalem to Retrieve Ishmael’s Family",
+                "narration": "{Nephi|nephi1} reproves them, and reminds them of the {Lord|god}’s past providence,  their responsibilities, and [Jerusalem|jerusalem-1]’s impending doom.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 7:17",
+                "text": "But it came to pass that I prayed unto the Lord, saying: O Lord, according to my faith which is in thee, wilt thou deliver me from the hands of my brethren; yea, even give me strength that I may burst these bands with which I am bound.",
+                "slug": "lehites/73",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Trip Back to Jerusalem to Retrieve Ishmael’s Family",
+                "narration": "{Nephi|nephi1} prays for help.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 10:17",
+                "text": "And it came to pass after I, Nephi, having heard all the words of my father, concerning the things which he saw in a vision, and also the things which he spake by the power of the Holy Ghost, which power he received by faith on the Son of God--and the Son of God was the Messiah who should come--I, Nephi, was desirous also that I might see, and hear, and know of these things, by the power of the Holy Ghost, which is the gift of God unto all those who diligently seek him, as well in times of old as in the time that he should manifest himself unto the children of men.",
+                "slug": "lehites/95",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Nephi’s Response to Lehi’s Dream",
+                "narration": "{Nephi|nephi1} desires to understand more fully what his father had said and seen about the {Son of God|jesus-christ} and his gospel.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 12:10",
+                "text": "And these twelve ministers whom thou beholdest shall judge thy seed.  And, behold, they are righteous forever; for because of their faith in the Lamb of God their garments are made white in his blood.",
+                "slug": "lehites/nephis-vision/24",
+                "page": "Nephi’s Vision",
+                "section": "Jesus’ Visit to the Promised Land",
+                "narration": "{Nephi|nephi1} sees {twelve apostles|twelve-apostles} called.",
+                "speaker": "angel-to-nephi",
+                "voice": "vox_angel_to_nephi1"
+              },
+              {
+                "reference": "1 Nephi 12:11",
+                "text": "And the angel said unto me: Look!  And I looked, and beheld three generations pass away in righteousness; and their garments were white even like unto the Lamb of God.  And the angel said unto me: These are made white in the blood of the Lamb, because of their faith in him.",
+                "slug": "lehites/nephis-vision/25",
+                "page": "Nephi’s Vision",
+                "section": "Jesus’ Visit to the Promised Land",
+                "narration": "{Nephi|nephi1} sees the positive effect that {Jesus|jesus-christ}’ visit has on his civilization.",
+                "speaker": "angel-to-nephi",
+                "voice": "vox_angel_to_nephi1"
+              },
+              {
+                "reference": "1 Nephi 15:11",
+                "text": "Do ye not remember the things which the Lord hath said?--If ye will not harden your hearts, and ask me in faith, believing that ye shall receive, with diligence in keeping my commandments, surely these things shall be made known unto you.",
+                "slug": "lehites/101",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Nephi’s Response to Lehi’s Dream",
+                "narration": "{Nephi|nephi1} reproves them, and tells them that answers are waiting for them, but they must pray to receive them.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "1 Nephi 16:28",
+                "text": "And it came to pass that I, Nephi, beheld the pointers which were in the ball, that they did work according to the faith and diligence and heed which we did give unto them.",
+                "slug": "lehites/125",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Pass Through Shazer",
+                "narration": "The Liahona functions according to the faith of those who possess it.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 16:29",
+                "text": "And there was also written upon them a new writing, which was plain to be read, which did give us understanding concerning the ways of the Lord; and it was written and changed from time to time, according to the faith and diligence which we gave unto it. And thus we see that by small means the Lord can bring about great things.",
+                "slug": "lehites/124",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Pass Through Shazer",
+                "narration": "New writing had appeared on it, apparently showing where to go to hunt.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 17:15",
+                "text": "Wherefore, I, Nephi, did strive to keep the commandments of the Lord, and I did exhort my brethren to faithfulness and diligence.",
+                "slug": "lehites/141",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Arrival in Bountiful",
+                "narration": "{Nephi|nephi1} makes tools out of ore.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "1 Nephi 21:7",
+                "text": "Thus saith the Lord, the Redeemer of Israel, his Holy One, to him whom man despiseth, to him whom the nations abhorreth, to servant of rulers: Kings shall see and arise, princes also shall worship, because of the Lord that is faithful.",
+                "slug": "brass-plates/10",
+                "page": "Brass Plate Passage by Isaiah Quoted By Nephi",
+                "section": "God’s Servants",
+                "narration": "The {Messiah|jesus-christ} will be a light to the {Gentiles|gentiles}.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "2 Nephi 1:10",
+                "text": "But behold, when the time cometh that they shall dwindle in unbelief, after they have received so great blessings from the hand of the Lord--having a knowledge of the creation of the earth, and all men, knowing the great and marvelous works of the Lord from the creation of the world; having power given them to do all things by faith; having all the commandments from the beginning, and having been brought by his infinite goodness into this precious land of promise--behold, I say, if the day shall come that they will reject the Holy One of Israel, the true Messiah, their Redeemer and their God, behold, the judgments of him that is just shall rest upon them.",
+                "slug": "promised-land/lehi/6",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "Prophecies and Promises",
+                "narration": "Unbelief and rejection of {Christ|jesus-christ} will lead the judgement of {God|god}.",
+                "speaker": "lehi1",
+                "voice": "vox_lehi1"
+              },
+              {
+                "reference": "2 Nephi 1:31",
+                "text": "Wherefore, because thou hast been faithful thy seed shall be blessed with his seed, that they dwell in prosperity long upon the face of this land; and nothing, save it shall be iniquity among them, shall harm or disturb their prosperity upon the face of this land forever.",
+                "slug": "promised-land/lehi/17",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "Fatherly Counsel",
+                "narration": "To {Zoram|zoram1}, {Lehi|lehi1} gives the blessing of {Nephi|nephi1}, and promises that {Nephi|nephi1} and {Zoram|zoram1}’s posterities may both be secure in [this land|promised-land].",
+                "speaker": "lehi1",
+                "voice": "vox_lehi1"
+              },
+              {
+                "reference": "2 Nephi 2:28",
+                "text": "And now, my sons, I would that ye should look to the great Mediator, and hearken unto his great commandments; and be faithful unto his words, and choose eternal life, according to the will of his Holy Spirit;",
+                "slug": "promised-land/lehi/40",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "The Purpose of Life",
+                "narration": "Look to the great Mediator and be faithful to him, choosing eternal life instead of eternal death.",
+                "speaker": "lehi1",
+                "voice": "vox_lehi1"
+              },
+              {
+                "reference": "2 Nephi 3:19",
+                "text": "And the words which he shall write shall be the words which are expedient in my wisdom should go forth unto the fruit of thy loins.  And it shall be as if the fruit of thy loins had cried unto them from the dust; for I know their faith.",
+                "slug": "promised-land/lehi/64",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "Words to Joseph",
+                "speaker": "joseph1",
+                "voice": "vox_joseph"
+              },
+              {
+                "reference": "2 Nephi 3:21",
+                "text": "Because of their faith their words shall proceed forth out of my mouth unto their brethren who are the fruit of thy loins; and the weakness of their words will I make strong in their faith, unto the remembering of my covenant which I made unto thy fathers.",
+                "slug": "promised-land/lehi/68",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "Words to Joseph",
+                "speaker": "joseph1",
+                "voice": "vox_joseph"
+              },
+              {
+                "reference": "2 Nephi 3:24",
+                "text": "And there shall rise up one mighty among them, who shall do much good, both in word and in deed, being an instrument in the hands of God, with exceeding faith, to work mighty wonders, and do that thing which is great in the sight of God, unto the bringing to pass much restoration unto the house of Israel, and unto the seed of thy brethren.",
+                "slug": "promised-land/lehi/70",
+                "page": "Lehi’s Prophecies and Counsel to His Family",
+                "section": "Words to Joseph",
+                "narration": "A mighty one will be among your descendants, and will work mighty wonders in bringing about a restoration.",
+                "speaker": "lehi1",
+                "voice": "vox_lehi1"
+              },
+              {
+                "reference": "2 Nephi 6:11",
+                "text": "Wherefore, after they are driven to and fro, for thus saith the angel, many shall be afflicted in the flesh, and shall not be suffered to perish, because of the prayers of the faithful; they shall be scattered, and smitten, and hated; nevertheless, the Lord will be merciful unto them, that when they shall come to the knowledge of their Redeemer, they shall be gathered together again to the lands of their inheritance.",
+                "slug": "jacobs-two-day-sermon/5",
+                "page": "Jacob’s Two-day Sermon",
+                "section": "Day 1: Jacob Discusses Isaiah",
+                "narration": "{Jacob|jacob2} foretells the first coming of {Jesus Christ|jesus-christ} to the {Jews|jews} and how they will suffer and be scattered for rejecting {Him|jesus-christ}.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "2 Nephi 9:23",
+                "text": "And he commandeth all men that they must repent, and be baptized in his name, having perfect faith in the Holy One of Israel, or they cannot be saved in the kingdom of God.",
+                "slug": "jacobs-two-day-sermon/30",
+                "page": "Jacob’s Two-day Sermon",
+                "section": "Jacob’s Hymn of Praise",
+                "narration": "All people will be resurrected; even so, damnation will come upon those who reject {Jesus|jesus-christ}.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "2 Nephi 18:2",
+                "text": "And I took unto me faithful witnesses to record, Uriah the priest, and Zechariah the son of Jeberechiah.",
+                "slug": "isaiah/44",
+                "page": "Nephi’s Quotations of Isaiah",
+                "section": "Damascus and Samaria Fall",
+                "narration": "{God|god} tells {Isaiah|isaiah1} to write the word ”{Maher–shalal–hash–baz|maher-shalal-hash-baz}”in front of witnesses; {his wife|prophetess} then bears {a child|maher-shalal-hash-baz} who is given that name.",
+                "speaker": "isaiah1",
+                "voice": "vox_isaiah"
+              },
+              {
+                "reference": "2 Nephi 21:5",
+                "text": "And righteousness shall be the girdle of his loins, and faithfulness the girdle of his reins.",
+                "slug": "isaiah/64",
+                "page": "Nephi’s Quotations of Isaiah",
+                "section": "The Branch From Jesse",
+                "narration": "The stem of {Jesse|jesse} will be the example of righeousness.",
+                "speaker": "isaiah1",
+                "voice": "vox_isaiah"
+              },
+              {
+                "reference": "2 Nephi 25:25",
+                "text": "For, for this end was the law given; wherefore the law hath become dead unto us, and we are made alive in Christ because of our faith; yet we keep the law because of the commandments.",
+                "slug": "nephis-teachings/12",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "The Law of Moses and the Law of Christ",
+                "narration": "The {Nephites|nephites} keep to law of {Moses|moses} as it leads them to {Christ|jesus-christ}.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 26:13",
+                "text": "And that he manifesteth himself unto all those who believe in him, by the power of the Holy Ghost; yea, unto every nation, kindred, tongue, and people, working mighty miracles, signs, and wonders, among the children of men according to their faith.",
+                "slug": "nephis-teachings/18",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "Jesus’ Visit to the Inhabitants of the Earth",
+                "narration": "{God|god} manifests himself unto all nations.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 26:15",
+                "text": "After my seed and the seed of my brethren shall have dwindled in unbelief, and shall have been smitten by the Gentiles; yea, after the Lord God shall have camped against them round about, and shall have laid siege against them with a mount, and raised forts against them; and after they shall have been brought down low in the dust, even that they are not, yet the words of the righteous shall be written, and the prayers of the faithful shall be heard, and all those who have dwindled in unbelief shall not be forgotten.",
+                "slug": "nephis-teachings/19",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "The Last Days",
+                "narration": "In the last days, the posterity of {Nephi|nephites}’s brothers, the {Lamanites|lamanites}, will be spoken to by the fallen {Nephite|nephites} people.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 27:13",
+                "text": "And there is none other which shall view it, save it be a few according to the will of God, to bear testimony of his word unto the children of men; for the Lord God hath said that the words of the faithful should speak as if it were from the dead.",
+                "slug": "nephis-teachings/32",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "A Book that is Sealed",
+                "narration": "The book, kept secret from the world, will be witnessed by several people.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 27:23",
+                "text": "For behold, I am God; and I am a God of miracles; and I will show unto the world that I am the same yesterday, today, and forever; and I work not among the children of men save it be according to their faith.",
+                "slug": "nephis-teachings/34",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "A Book that is Sealed",
+                "narration": "The words will be brought forth by an uneducated man, witnessed by others, and will contain a sealed portion that must be hidden up again after they are viewed.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "2 Nephi 30:11",
+                "text": "And righteousness shall be the girdle of his loins, and faithfulness the girdle of his reins.",
+                "slug": "nephis-teachings/61",
+                "page": "Nephi’s Prophecies and Teachings",
+                "section": "The Jews, the Gentiles, the Restoration and the Gathering",
+                "narration": "Earth will become an [Eden|garden-of-eden].",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 31:15",
+                "text": "And I heard a voice from the Father, saying: Yea, the words of my Beloved are true and faithful.  He that endureth to the end, the same shall be saved.",
+                "slug": "nephis-testimony/7",
+                "page": "The Doctrine of Christ and Nephi’s Testimony",
+                "section": "Enduring to the End",
+                "narration": "Both the {Father|god} and the {Son|jesus-christ} assert the need to accept {Christ|jesus-christ} by baptism and endure faithfully to the end.",
+                "speaker": "god",
+                "voice": "vox_the_father"
+              },
+              {
+                "reference": "2 Nephi 31:19",
+                "text": "And now, my beloved brethren, after ye have gotten into this strait and narrow path, I would ask if all is done?  Behold, I say unto you, Nay; for ye have not come thus far save it were by the word of Christ with unshaken faith in him, relying wholly upon the merits of him who is mighty to save.",
+                "slug": "nephis-testimony/9",
+                "page": "The Doctrine of Christ and Nephi’s Testimony",
+                "section": "Enduring to the End",
+                "narration": "Continual progress is mandatory to receive eternal life.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 33:3",
+                "text": "But I, Nephi, have written what I have written, and I esteem it as of great worth, and especially unto my people.  For I pray continually for them by day, and mine eyes water my pillow by night, because of them; and I cry unto my God in faith, and I know that he will hear my cry.",
+                "slug": "nephis-testimony/16",
+                "page": "The Doctrine of Christ and Nephi’s Testimony",
+                "section": "Nephi’s Conclusion",
+                "narration": "He anguishes over the rebellious and the unbelievers.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "2 Nephi 33:7",
+                "text": "I have charity for my people, and great faith in Christ that I shall meet many souls spotless at his judgment-seat.",
+                "slug": "nephis-testimony/18",
+                "page": "The Doctrine of Christ and Nephi’s Testimony",
+                "section": "Nephi’s Conclusion",
+                "narration": "{Nephi|nephi1} praises {Jesus|jesus-christ} and hopes that all can accept him.",
+                "speaker": "nephi1",
+                "voice": "vox_nephi1"
+              },
+              {
+                "reference": "Jacob 1:5",
+                "text": "For because of faith and great anxiety, it truly had been made manifest unto us concerning our people, what things should happen unto them.",
+                "slug": "land-of-nephi/10",
+                "page": "The Land of Nephi",
+                "section": "Jacob’s Ministry",
+                "narration": "{Jacob|jacob2} works hard to persuade people to believe in {Jesus Christ|jesus-christ}.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Jacob 3:1",
+                "text": "But behold, I, Jacob, would speak unto you that are pure in heart.  Look unto God with firmness of mind, and pray unto him with exceeding faith, and he will console you in your afflictions, and he will plead your cause, and send down justice upon those who seek your destruction.",
+                "slug": "jacobs-address/14",
+                "page": "Jacob’s Address at the Temple",
+                "section": "Words to the Pure",
+                "narration": "Those that are the victims should be steadfast in the faith.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Jacob 4:6",
+                "text": "Wherefore, we search the prophets, and we have many revelations and the spirit of prophecy; and having all these witnesses we obtain a hope, and our faith becometh unshaken, insomuch that we truly can command in the name of Jesus and the very trees obey us, or the mountains, or the waves of the sea.",
+                "slug": "land-of-nephi/19",
+                "page": "The Land of Nephi",
+                "section": "Jacob’s Ministry",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Jacob 4:11",
+                "text": "Wherefore, beloved brethren, be reconciled unto him through the atonement of Christ, his Only Begotten Son, and ye may obtain a resurrection, according to the power of the resurrection which is in Christ, and be presented as the first-fruits of Christ unto God, having faith, and obtained a good hope of glory in him before he manifesteth himself in the flesh.",
+                "slug": "land-of-nephi/23",
+                "page": "The Land of Nephi",
+                "section": "Jacob’s Ministry",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Jacob 7:3",
+                "text": "And he labored diligently that he might lead away the hearts of the people, insomuch that he did lead away many hearts; and he knowing that I, Jacob, had faith in Christ who should come, he sought much opportunity that he might come unto me.",
+                "slug": "land-of-nephi/29",
+                "page": "The Land of Nephi",
+                "section": "Sherem the Anti-Christ",
+                "narration": "Some years later, a man named {Sherem|sherem} arrives, and starts teaching unchristian doctrines.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Jacob 7:5",
+                "text": "And he had hope to shake me from the faith, notwithstanding the many revelations and the many things which I had seen concerning these things; for I truly had seen angels, and they had ministered unto me.  And also, I had heard the voice of the Lord speaking unto me in very word, from time to time; wherefore, I could not be shaken.",
+                "slug": "land-of-nephi/30",
+                "page": "The Land of Nephi",
+                "section": "Sherem the Anti-Christ",
+                "narration": "{Sherem|sherem} knows that {Jacob|jacob2} is a firm believer, and wants to challenge his faith.",
+                "speaker": "jacob1",
+                "voice": "vox_jacob"
+              },
+              {
+                "reference": "Enos 1:8",
+                "text": "And he said unto me: Because of thy faith in Christ, whom thou hast never before heard nor seen. And many years pass away before he shall manifest himself in the flesh; wherefore, go to, thy faith hath made thee whole.",
+                "slug": "land-of-nephi/48",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "The voice explained that forgiveness is only possible because of {Jesus Christ|jesus-christ}.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "Enos 1:11",
+                "text": "And after I, Enos, had heard these words, my faith began to be unshaken in the Lord; and I prayed unto him with many long strugglings for my brethren, the Lamanites.",
+                "slug": "land-of-nephi/51",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "{Enos|enos}, with firmer faith, prayed for the {Lamanites|lamanites}.",
+                "speaker": "enos",
+                "voice": "vox_enos"
+              },
+              {
+                "reference": "Enos 1:12",
+                "text": "And it came to pass that after I had prayed and labored with all diligence, the Lord said unto me: I will grant unto thee according to thy desires, because of thy faith.",
+                "slug": "land-of-nephi/52",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "The {Lamanites|lamanites} were also promised blessings.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "Enos 1:14",
+                "text": "For at the present our strugglings were vain in restoring them to the true faith. And they swore in their wrath that, if it were possible, they would destroy our records and us, and also all the traditions of our fathers.",
+                "slug": "land-of-nephi/53",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "{Enos|enos} wanted his people’s record to be preserved even in case of annihilation.",
+                "speaker": "enos",
+                "voice": "vox_enos"
+              },
+              {
+                "reference": "Enos 1:15",
+                "text": "Wherefore, I knowing that the Lord God was able to preserve our records, I cried unto him continually, for he had said unto me: Whatsoever thing ye shall ask in faith, believing that ye shall receive in the name of Christ, ye shall receive it.",
+                "slug": "land-of-nephi/54",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "{God|god} grants according to faith.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "Enos 1:16",
+                "text": "And I had faith, and I did cry unto God that he would preserve the records; and he covenanted with me that he would bring them forth unto the Lamanites in his own due time.",
+                "slug": "land-of-nephi/54",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "{God|god} grants according to faith.",
+                "speaker": "enos",
+                "voice": "vox_enos"
+              },
+              {
+                "reference": "Enos 1:18",
+                "text": "And the Lord said unto me: Thy fathers have also required of me this thing; and it shall be done unto them according to their faith; for their faith was like unto thine.",
+                "slug": "land-of-nephi/55",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Early Ministry",
+                "narration": "{Enos|enos} was put at ease.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "Enos 1:20",
+                "text": "And I bear record that the people of Nephi did seek diligently to restore the Lamanites unto the true faith in God. But our labors were vain; their hatred was fixed, and they were led by their evil nature that they became wild, and ferocious, and a blood-thirsty people, full of idolatry and filthiness; feeding upon beasts of prey; dwelling in tents, and wandering about in the wilderness with a short skin girdle about their loins and their heads shaven; and their skill was in the bow, and in the cimeter, and the ax. And many of them did eat nothing save it was raw meat; and they were continually seeking to destroy us.",
+                "slug": "land-of-nephi/57",
+                "page": "The Land of Nephi",
+                "section": "Enos’ Prophecies and Continued Ministry",
+                "narration": "Vain attempts are again made to proselytize to the {Lamanites|lamanites}, who were becoming increasingly unruly.",
+                "speaker": "enos",
+                "voice": "vox_enos"
+              },
+              {
+                "reference": "Jarom 1:4",
+                "text": "And there are many among us who have many revelations, for they are not all stiffnecked. And as many as are not stiffnecked and have faith, have communion with the Holy Spirit, which maketh manifest unto the children of men, according to their faith.",
+                "slug": "land-of-nephi/63",
+                "page": "The Land of Nephi",
+                "section": "Jarom’s Ministry",
+                "narration": "Some {Nephites|nephites} become corrupt, while some remain faithful.",
+                "speaker": "jarom",
+                "voice": "vox_jarom"
+              },
+              {
+                "reference": "Jarom 1:7",
+                "text": "And it came to pass that they came many times against us, the Nephites, to battle. But our kings and our leaders were mighty men in the faith of the Lord; and they taught the people the ways of the Lord; wherefore, we withstood the Lamanites and swept them away out of our lands, and began to fortify our cities, or whatsoever place of our inheritance.",
+                "slug": "land-of-nephi/65",
+                "page": "The Land of Nephi",
+                "section": "Jarom’s Ministry",
+                "narration": "The {Lamanites|lamanites} execute several attacks and invasions, but the {Nephites|nephites} fend them off.",
+                "speaker": "jarom",
+                "voice": "vox_jarom"
+              },
+              {
+                "reference": "Mosiah 1:17",
+                "text": "Therefore, as they were unfaithful they did not prosper nor progress in their journey, but were driven back, and incurred the displeasure of God upon them; and therefore they were smitten with famine and sore afflictions, to stir them up in remembrance of their duty.",
+                "slug": "lehites/113",
+                "page": "Lehites in Jerusalem and Arabia",
+                "section": "Departure from the Valley of Lemuel",
+                "narration": "In the morning, {Lehi|lehi1} awakes to find a special compass–like ball called the Liahona; it is designed to lead them through the desert.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 2:41",
+                "text": "And moreover, I would desire that ye should consider on the blessed and happy state of those that keep the commandments of God.  For behold, they are blessed in all things, both temporal and spiritual; and if they hold out faithful to the end they are received into heaven, that thereby they may dwell with God in a state of never-ending happiness.  O remember, remember that these things are true; for the Lord God hath spoken it.",
+                "slug": "benjamin/34",
+                "page": "King Benjamin’s Speech",
+                "section": "Counsel and Advice",
+                "narration": "Remember how happy and blessed are those who keep {God|god}’s commandments.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 3:9",
+                "text": "And lo, he cometh unto his own, that salvation might come unto the children of men even through faith on his name; and even after all this they shall consider him a man, and say that he hath a devil, and shall scourge him, and shall crucify him.",
+                "slug": "benjamin/41",
+                "page": "King Benjamin’s Speech",
+                "section": "Words From an Angel",
+                "speaker": "angel-to-benjamin",
+                "voice": "vox_angel_to_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 3:12",
+                "text": "But wo, wo unto him who knoweth that he rebelleth against God!  For salvation cometh to none such except it be through repentance and faith on the Lord Jesus Christ.",
+                "slug": "benjamin/44",
+                "page": "King Benjamin’s Speech",
+                "section": "Words From an Angel",
+                "speaker": "angel-to-benjamin",
+                "voice": "vox_angel_to_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 3:21",
+                "text": "And behold, when that time cometh, none shall be found blameless before God, except it be little children, only through repentance and faith on the name of the Lord God Omnipotent.",
+                "slug": "benjamin/53",
+                "page": "King Benjamin’s Speech",
+                "section": "Words From an Angel",
+                "speaker": "angel-to-benjamin",
+                "voice": "vox_angel_to_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 4:3",
+                "text": "And it came to pass that after they had spoken these words the Spirit of the Lord came upon them, and they were filled with joy, having received a remission of their sins, and having peace of conscience, because of the exceeding faith which they had in Jesus Christ who should come, according to the words which king Benjamin had spoken unto them.",
+                "slug": "benjamin/61",
+                "page": "King Benjamin’s Speech",
+                "section": "Intermission",
+                "narration": "The {Holy Ghost|holy-spirit} manifests to them that their wishes were granted.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 4:6",
+                "text": "I say unto you, if ye have come to a knowledge of the goodness of God, and his matchless power, and his wisdom, and his patience, and his long-suffering towards the children of men; and also, the atonement which has been prepared from the foundation of the world, that thereby salvation might come to him that should put his trust in the Lord, and should be diligent in keeping his commandments, and continue in the faith even unto the end of his life, I mean the life of the mortal body--",
+                "slug": "benjamin/65",
+                "page": "King Benjamin’s Speech",
+                "section": "Salvation",
+                "narration": "A knowledge of {God|god} should lead to diligence in keeping his commandments.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 4:11",
+                "text": "And again I say unto you as I have said before, that as ye have come to the knowledge of the glory of God, or if ye have known of his goodness and have tasted of his love, and have received a remission of your sins, which causeth such exceedingly great joy in your souls, even so I would that ye should remember, and always retain in remembrance, the greatness of God, and your own nothingness, and his goodness and long-suffering towards you, unworthy creatures, and humble yourselves even in the depths of humility, calling on the name of the Lord daily, and standing steadfastly in the faith of that which is to come, which was spoken by the mouth of the angel.",
+                "slug": "benjamin/70",
+                "page": "King Benjamin’s Speech",
+                "section": "Belief in God",
+                "narration": "Taste of {God|god}’s love, and receive a remission of your sins.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 4:21",
+                "text": "And now, if God, who has created you, on whom you are dependent for your lives and for all that ye have and are, doth grant unto you whatsoever ye ask that is right, in faith, believing that ye shall receive, O then, how ye ought to impart of the substance that ye have one to another.",
+                "slug": "benjamin/80",
+                "page": "King Benjamin’s Speech",
+                "section": "Remission of Sins",
+                "narration": "We should share their substance one with another, because we are all indebted to {God|god} for our lives and existence.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 4:30",
+                "text": "But this much I can tell you, that if ye do not watch yourselves, and your thoughts, and your words, and your deeds, and observe the commandments of God, and continue in the faith of what ye have heard concerning the coming of our Lord, even unto the end of your lives, ye must perish.  And now, O man, remember, and perish not.",
+                "slug": "benjamin/89",
+                "page": "King Benjamin’s Speech",
+                "section": "Remission of Sins",
+                "narration": "Watch yourselves, keep the commandments, and look forward to the coming of the {Lord|god}.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 5:4",
+                "text": "And it is the faith which we have had on the things which our king has spoken unto us that has brought us to this great knowledge, whereby we do rejoice with such exceedingly great joy.",
+                "slug": "benjamin/91",
+                "page": "King Benjamin’s Speech",
+                "section": "Audience Reaction",
+                "narration": "The people unanimously state that {God|god} has changed their hearts, and they are willing to enter into a covenant with {God|god} to do his will.",
+                "speaker": "benjamins-audience",
+                "voice": "vox_multitude_listening_to_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 5:7",
+                "text": "And now, because of the covenant which ye have made ye shall be called the children of Christ, his sons, and his daughters; for behold, this day he hath spiritually begotten you; for ye say that your hearts are changed through faith on his name; therefore, ye are born of him and have become his sons and his daughters.",
+                "slug": "benjamin/93",
+                "page": "King Benjamin’s Speech",
+                "section": "A New Name",
+                "narration": "The people reacted the way {Benjamin|benjamin} wanted them to—having made a covenant, they are now to be known by their new name: the Children of {Christ|jesus-christ}.",
+                "speaker": "benjamin",
+                "voice": "vox_king_benjamin"
+              },
+              {
+                "reference": "Mosiah 8:18",
+                "text": "Thus God has provided a means that man, through faith, might work mighty miracles; therefore he becometh a great benefit to his fellow beings.",
+                "slug": "recolonization/118",
+                "page": "Recolonization of the Land of Nephi",
+                "section": "Limhi’s Private Meeting With Ammon",
+                "narration": "{Ammon|ammon1} and {Limhi|limhi} discuss the topics of prophecy, seership, and miracles.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 10:13",
+                "text": "And again, that they were wronged while in the land of their first inheritance, after they had crossed the sea, and all this because that Nephi was more faithful in keeping the commandments of the Lord--therefore he was favored of the Lord, for the Lord heard his prayers and answered them, and he took the lead of their journey in the wilderness.",
+                "slug": "recolonization/17",
+                "page": "Recolonization of the Land of Nephi",
+                "section": "Zeniff’s Reign in Lehi–Nephi and Shilom",
+                "speaker": "zeniff",
+                "voice": "vox_zeniff"
+              },
+              {
+                "reference": "Mosiah 18:7",
+                "text": "And it came to pass after many days there were a goodly number gathered together at the place of Mormon, to hear the words of Alma.  Yea, all were gathered together that believed on his word, to hear him.  And he did teach them, and did preach unto them repentance, and redemption, and faith on the Lord.",
+                "slug": "alma/2",
+                "page": "Alma and his Followers",
+                "section": "Abinadi’s Words as Taught by Alma",
+                "narration": "{Alma|alma1} relocates his preaching operation to a luscious place called [Mormon|place-of-mormon], bringing many followers with him.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 18:20",
+                "text": "Yea, even he commanded them that they should preach nothing save it were repentance and faith on the Lord, who had redeemed his people.",
+                "slug": "alma/9",
+                "page": "Alma and his Followers",
+                "section": "Alma’s Church",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 18:21",
+                "text": "And he commanded them that there should be no contention one with another, but that they should look forward with one eye, having one faith and one baptism, having their hearts knit together in unity and in love one towards another.",
+                "slug": "alma/10",
+                "page": "Alma and his Followers",
+                "section": "Alma’s Church",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 21:30",
+                "text": "And also that king Noah and his priests had caused the people to commit so many sins and iniquities against God; and they also did mourn for the death of Abinadi; and also for the departure of Alma and the people that went with him, who had formed a church of God through the strength and power of God, and faith on the words which had been spoken by Abinadi.",
+                "slug": "recolonization/120",
+                "page": "Recolonization of the Land of Nephi",
+                "section": "Limhi’s Private Meeting With Ammon",
+                "narration": "{Ammon|ammon2} grieves at the misfortunes that the people have suffered through.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 23:21",
+                "text": "Nevertheless the Lord seeth fit to chasten his people; yea, he trieth their patience and their faith.",
+                "slug": "alma/23",
+                "page": "Alma and his Followers",
+                "section": "Relocation to Helam",
+                "narration": "Sore trials and afflictions are foreshadowed.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 24:16",
+                "text": "And it came to pass that so great was their faith and their patience that the voice of the Lord came unto them again, saying: Be of good comfort, for on the morrow I will deliver you out of bondage.",
+                "slug": "alma/34",
+                "page": "Alma and his Followers",
+                "section": "Alma’s People in Slavery",
+                "narration": "The {Lord|god} promises upcoming freedom from slavery.",
+                "speaker": "jesus-christ",
+                "voice": "vox_the_lord"
+              },
+              {
+                "reference": "Mosiah 25:15",
+                "text": "And Alma did speak unto them, when they were assembled together in large bodies, and he went from one body to another, preaching unto the people repentance and faith on the Lord.",
+                "slug": "zarahemla/46",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Zarahemla is Joined by More People",
+                "narration": "{Mosiah|mosiah2} turns the time over to {Alma|alma1}, who gives a sermon about remembering the {Lord|god}.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 25:22",
+                "text": "And thus, notwithstanding there being many churches they were all one church, yea, even the church of God; for there was nothing preached in all the churches except it were repentance and faith in God.",
+                "slug": "zarahemla/49",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Zarahemla is Joined by More People",
+                "narration": "After receiving a legal sanction from {Mosiah|mosiah2}, {Alma|alma1} establishes a centralized church with seven branches in [Zarahemla|land-of-zarahemla].",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 26:4",
+                "text": "And they would not be baptized; neither would they join the church.  And they were a separate people as to their faith, and remained so ever after, even in their carnal and sinful state; for they would not call upon the Lord their God.",
+                "slug": "zarahemla/51",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Persecution for the Church",
+                "narration": "Years later, the rising generation begins to show apathy and unbelief regarding their fathers’ religion, and thus separate themselves from the people of faith.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Mosiah 26:15",
+                "text": "Blessed art thou, Alma, and blessed are they who were baptized in the waters of Mormon.  Thou art blessed because of thy exceeding faith in the words alone of my servant Abinadi.",
+                "slug": "zarahemla/58",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Persecution for the Church",
+                "speaker": "jesus-christ",
+                "voice": "vox_jesus_christ"
+              },
+              {
+                "reference": "Mosiah 26:16",
+                "text": "And blessed are they because of their exceeding faith in the words alone which thou hast spoken unto them.",
+                "slug": "zarahemla/58",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Persecution for the Church",
+                "speaker": "jesus-christ",
+                "voice": "vox_jesus_christ"
+              },
+              {
+                "reference": "Mosiah 27:14",
+                "text": "And again, the angel said: Behold, the Lord hath heard the prayers of his people, and also the prayers of his servant, Alma, who is thy father; for he has prayed with much faith concerning thee that thou mightest be brought to the knowledge of the truth; therefore, for this purpose have I come to convince thee of the power and authority of God, that the prayers of his servants might be answered according to their faith.",
+                "slug": "zarahemla/71",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Alma and Mosiah’s Sons’ Rebellion",
+                "narration": "{The angel|angel-to-alma} convinces {Alma|alma1} of his wrongs, and commands him to cease his harmful activity.",
+                "speaker": "angel-to-alma",
+                "voice": "vox_angel_to_alma2"
+              },
+              {
+                "reference": "Mosiah 27:33",
+                "text": "But notwithstanding all this, they did impart much consolation to the church, confirming their faith, and exhorting them with long-suffering and much travail to keep the commandments of God.",
+                "slug": "zarahemla/79",
+                "page": "Zarahemla Under Monarchial Rule",
+                "section": "Alma and Mosiah’s Sons Reformed",
+                "narration": "{Alma|alma2} and the {sons of Mosiah|sons-of-mosiah}, having repented, become ministers in the church and go about teaching the gospel, strengthening the members, and repairing the damage they have done.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Alma 1:25",
+                "text": "Now this was a great trial to those that did stand fast in the faith; nevertheless, they were steadfast and immovable in keeping the commandments of God, and they bore with patience the persecution which was heaped upon them.",
+                "slug": "reign-of-judges/12",
+                "page": "Zarahemla Under Judicial Rule",
+                "section": "Prosperity",
+                "narration": "Those who remain in the church endure their hardships faithfully.",
+                "speaker": "mormon2",
+                "voice": "vox_mormon"
+              },
+              {
+                "reference": "Alma 2:30",
+                "text": "And it came to pass that Alma, being a man of God, being exercised with much faith, cried, saying: O Lord, have mercy and spare my life, that I may be an instrument in thy hands to save and preserve this people.",
+                "slug": "reign-of-judges/29",
+                "page": "Zarahemla Under Judicial Rule",
+                "section": "Amlicite–Nephite Battle",
+                "narration": "{Alma|alma2} and {Amlici|amlici} meet in a hostile showdown; they engage in swordfight, and {Alma|alma2} prays for strength.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 5:12",
+                "text": "And according to his faith there was a mighty change wrought in his heart.  Behold I say unto you that this is all true.",
+                "slug": "reign-of-judges/zarahemla-sermon/8",
+                "page": "Alma’s Sermon to the Church in Zarahemla",
+                "section": "Introduction and Reminders",
+                "narration": "The answer is found in the words of {Abinadi|abinadi}, as taught to {Alma|alma1}’s father.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 5:13",
+                "text": "And behold, he preached the word unto your fathers, and a mighty change was also wrought in their hearts, and they humbled themselves and put their trust in the true and living God.  And behold, they were faithful until the end; therefore they were saved.",
+                "slug": "reign-of-judges/zarahemla-sermon/8",
+                "page": "Alma’s Sermon to the Church in Zarahemla",
+                "section": "Introduction and Reminders",
+                "narration": "The answer is found in the words of {Abinadi|abinadi}, as taught to {Alma|alma1}’s father.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 5:15",
+                "text": "Do ye exercise faith in the redemption of him who created you?  Do you look forward with an eye of faith, and view this mortal body raised in immortality, and this corruption raised in incorruption, to stand before God to be judged according to the deeds which have been done in the mortal body?",
+                "slug": "reign-of-judges/zarahemla-sermon/10",
+                "page": "Alma’s Sermon to the Church in Zarahemla",
+                "section": "Meeting God at the Day of Judgment",
+                "narration": "Do you have faith in the redemption and resurrection?",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 7:6",
+                "text": "But behold, I trust that ye are not in a state of so much unbelief as were your brethren; I trust that ye are not lifted up in the pride of your hearts; yea, I trust that ye have not set your hearts upon riches and the vain things of the world; yea, I trust that you do not worship idols, but that ye do worship the true and the living God, and that ye look forward for the remission of your sins, with an everlasting faith, which is to come.",
+                "slug": "reign-of-judges/gideon/4",
+                "page": "Alma’s Sermon to the People of Gideon",
+                "section": "A Contrast to Zarahemla",
+                "narration": "{Alma|alma2} trusts that the idolatry and wickedness which was in [Zarahemla|zarahemla] is not present in [Gideon|gideon].",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 7:14",
+                "text": "Now I say unto you that ye must repent, and be born again; for the Spirit saith if ye are not born again ye cannot inherit the kingdom of heaven; therefore come and be baptized unto repentance, that ye may be washed from your sins, that ye may have faith on the Lamb of God, who taketh away the sins of the world, who is mighty to save and to cleanse from all unrighteousness.",
+                "slug": "reign-of-judges/gideon/10",
+                "page": "Alma’s Sermon to the People of Gideon",
+                "section": "Following Christ",
+                "narration": "{Alma|alma2} exhorts the people to be born again in {Jesus Christ|jesus-christ}, to humble themselves, and trust in and follow {Christ|jesus-christ} to be led to eternal life.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 7:17",
+                "text": "And now my beloved brethren, do you believe these things?  Behold, I say unto you, yea, I know that ye believe them; and the way that I know that ye believe them is by the manifestation of the Spirit which is in me.  And now because your faith is strong concerning that, yea, concerning the things which I have spoken, great is my joy.",
+                "slug": "reign-of-judges/gideon/11",
+                "page": "Alma’s Sermon to the People of Gideon",
+                "section": "Following Christ",
+                "narration": "{Alma|alma2} is pleased that the people of [Gideon|gideon] believe and accept his words.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 7:24",
+                "text": "And see that ye have faith, hope, and charity, and then ye will always abound in good works.",
+                "slug": "reign-of-judges/gideon/15",
+                "page": "Alma’s Sermon to the People of Gideon",
+                "section": "Conclusion and Blessing",
+                "narration": "{Alma|alma2} encourages the people to be mindful of their responsibilities and to develop {Christ|jesus-christ}like attributes.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 7:27",
+                "text": "And now, may the peace of God rest upon you, and upon your houses and lands, and upon your flocks and herds, and all that you possess, your women and your children, according to your faith and good works, from this time forth and forever.  And thus I have spoken.  Amen.",
+                "slug": "reign-of-judges/gideon/16",
+                "page": "Alma’s Sermon to the People of Gideon",
+                "section": "Conclusion and Blessing",
+                "narration": "{Alma|alma2} leaves his blessings upon the people of [Gideon|gideon].",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 8:15",
+                "text": "Blessed art thou, Alma; therefore, lift up thy head and rejoice, for thou hast great cause to rejoice; for thou hast been faithful in keeping the commandments of God from the time which thou receivedst thy first message from him.  Behold, I am he that delivered it unto you.",
+                "slug": "reign-of-judges/ammonihah/5",
+                "page": "Alma’s Ministry in Ammonihah",
+                "section": "Angelic Visit",
+                "narration": "As he was traveling, {the same angel|angel-to-alma} that appeared to him as a youth appears again and comforts {Alma|alma2}.",
+                "speaker": "angel-to-alma",
+                "voice": "vox_angel_to_alma2"
+              },
+              {
+                "reference": "Alma 9:20",
+                "text": "Yea, after having been such a highly favored people of the Lord; yea, after having been favored above every other nation, kindred, tongue, or people; after having had all things made known unto them, according to their desires, and their faith, and prayers, of that which has been, and which is, and which is to come;",
+                "slug": "reign-of-judges/ammonihah/26",
+                "page": "Alma’s Ministry in Ammonihah",
+                "section": "Continued Preaching",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 9:27",
+                "text": "And behold, he cometh to redeem those who will be baptized unto repentance, through faith on his name.",
+                "slug": "reign-of-judges/ammonihah/32",
+                "page": "Alma’s Ministry in Ammonihah",
+                "section": "Continued Preaching",
+                "speaker": "angels",
+                "voice": "vox_angel_to_many_people"
+              },
+              {
+                "reference": "Alma 12:30",
+                "text": "And they began from that time forth to call on his name; therefore God conversed with men, and made known unto them the plan of redemption, which had been prepared from the foundation of the world; and this he made known unto them according to their faith and repentance and their holy works.",
+                "slug": "reign-of-judges/ammonihah/antioniah/9",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "The Plan of Redemption",
+                "narration": "From then on, people began to call on {God|god}’s name, and {God|god} taught the plan of redemption to the people by conversing with them.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 13:3",
+                "text": "And this is the manner after which they were ordained--being called and prepared from the foundation of the world according to the foreknowledge of God, on account of their exceeding faith and good works; in the first place being left to choose good or evil; therefore they having chosen good, and exercising exceedingly great faith, are called with a holy calling, yea, with that holy calling which was prepared with, and according to, a preparatory redemption for such.",
+                "slug": "reign-of-judges/ammonihah/antioniah/16",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "Priests After the Holy Order",
+                "narration": "Priests were foreordained from the foundation of the world, and called because of their faith and goodness after being left to choose.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 13:4",
+                "text": "And thus they have been called to this holy calling on account of their faith, while others would reject the Spirit of God on account of the hardness of their hearts and blindness of their minds, while, if it had not been for this they might have had as great privilege as their brethren.",
+                "slug": "reign-of-judges/ammonihah/antioniah/17",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "Priests After the Holy Order",
+                "narration": "Others reject the {Spirit|holy-spirit} of {God|god} and harden their hearts, thereby becoming ineligible for this same calling.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 13:10",
+                "text": "Now, as I said concerning the holy order, or this high priesthood, there were many who were ordained and became high priests of God; and it was on account of their exceeding faith and repentance, and their righteousness before God, they choosing to repent and work righteousness rather than to perish;",
+                "slug": "reign-of-judges/ammonihah/antioniah/23",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "Priests After the Holy Order",
+                "narration": "Faith, repentance, and righteousness accounted for those who were ordained to become high priests of {God|god}.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 13:18",
+                "text": "But Melchizedek having exercised mighty faith, and received the office of the high priesthood according to the holy order of God, did preach repentance unto his people.  And behold, they did repent; and Melchizedek did establish peace in the land in his days; therefore he was called the prince of peace, for he was the king of Salem; and he did reign under his father.",
+                "slug": "reign-of-judges/ammonihah/antioniah/31",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "Melchizedek",
+                "narration": "{Melchizedek|melchizedek} taught repentance, established peace, and was called the prince of peace.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 13:29",
+                "text": "Having faith on the Lord; having a hope that ye shall receive eternal life; having the love of God always in your hearts, that ye may be lifted up at the last day and enter into his rest.",
+                "slug": "reign-of-judges/ammonihah/antioniah/42",
+                "page": "Alma’s Words to Antionah and the People",
+                "section": "Repentence is Granted",
+                "narration": "Have faith, hope and love, that you may be lifted up into the rest of {God|god}.",
+                "speaker": "alma2",
+                "voice": "vox_alma2"
+              },
+              {
+                "reference": "Alma 14:15",
+                "text": "Behold, ye see that ye had not power to save those who had been cast into the fire; neither has God saved them because they were of thy faith.  And the judge smote them again upon their cheeks, and asked: What say ye for yourselves?",
+                "slug": "reign-of-judges/ammonihah/109",
+                "page": "Alma’s Ministry in Ammonihah",
+                "section": "Alma and Amulek in Prison",
+                "narration": "After the burning, {the chief judge|ammonihah-chief-judge} approaches {Alma|alma2} and {Amulek|amulek}, slaps them across the face, and tells them that they are powerless, despite their {God|god}.",
+                "speaker": "ammonihah-chief-judge",
+                "voice": "vox_chief_judge_of_ammonihah"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

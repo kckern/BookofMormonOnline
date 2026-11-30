@@ -1,0 +1,21 @@
+{
+  "name": "bom-ux",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hermetic UX test harness for frontend/webapp (see docs/reference/ux-harness.md)",
+  "type": "module",
+  "scripts": {
+    "ux": "node bin/ux.mjs",
+    "ux:record": "node bin/record.mjs",
+    "ux:lint": "node bin/lint.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.1",
+    "@playwright/test": "1.60.0",
+    "pngjs": "7.0.0"
+  },
+  "overrides": {
+    "playwright-core": "1.60.0",
+    "playwright": "1.60.0"
+  }
+}

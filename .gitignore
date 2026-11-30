@@ -79,3 +79,12 @@ docs/audits/data-backups/
 
 # data-migration dumps (contain user rows)
 backend/migrations/out/
+
+# ux/ harness (hermetic UX tests): fixtures, baselines and package files are source, not data dumps
+!ux/package.json
+!ux/package-lock.json
+!ux/quarantine.json
+!ux/baselines/*.json
+!ux/fixtures/**/*.json
+ux/report/
+ux/test-results/

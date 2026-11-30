@@ -1,0 +1,1 @@
+{ "delayMs": 2500, "rootFields": ["read", "history", "personList", "placeList", "division", "searchAll", "markdown"] }

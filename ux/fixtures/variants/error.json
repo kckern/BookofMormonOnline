@@ -1,0 +1,5 @@
+{
+  "read": { "errors": [{ "message": "ux: forced error" }] },
+  "history": { "errors": [{ "message": "ux: forced error" }] },
+  "searchAll": { "errors": [{ "message": "ux: forced error" }] }
+}

@@ -1,0 +1,1722 @@
+{
+  "meta": {
+    "recordedAt": "2026-11-30T05:18:15.734Z",
+    "base": "http://localhost:8201",
+    "lang": "en",
+    "routeId": "places",
+    "appSha": "2c37183e",
+    "truncated": [
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.personList:435->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.placeList:188->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.matterList:476->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.publications:60->40"
+    ]
+  },
+  "entries": [
+    {
+      "key": "b80ff812293e437e105776015b6035e3d33b30b4",
+      "rootFields": [
+        "placeList"
+      ],
+      "query": "{placeList:place{slug name label info occupants type location}}",
+      "status": 200,
+      "body": {
+        "data": {
+          "placeList": [
+            {
+              "slug": "jerusalem-1",
+              "name": "Jerusalem1",
+              "label": "Jerusalem",
+              "info": "Capital of the kingdom of Judah",
+              "occupants": "I",
+              "type": "C",
+              "location": "W"
+            },
+            {
+              "slug": "judah",
+              "name": "Judah",
+              "label": "Judah",
+              "info": "Southern kingdom of Israelites",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "israel",
+              "name": "Israel",
+              "label": "Israel",
+              "info": "Northern kingdom of Israelites aka Ephraim.",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "babylon",
+              "name": "Babylon",
+              "label": "Babylon",
+              "info": "Hostile empire; conquerers of Judah",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "lehis-inheritance",
+              "name": "Land of Lehi’s Inheritance",
+              "label": "Lehi’s Inheritance",
+              "info": "Lehi's estate outside Jerusalem",
+              "occupants": "NLO",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "red-sea-borders",
+              "name": "Borders near the Red Sea",
+              "label": "Red Sea Borders",
+              "info": "Lehi's route along the Red Sea shore",
+              "occupants": "NLO",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "river-laman",
+              "name": "River Laman",
+              "label": "River/Laman",
+              "info": "River emptying into Red Sea",
+              "occupants": "NLOI",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "valley-of-lemuel",
+              "name": "Valley of Lemuel",
+              "label": "Valley of/Lemuel",
+              "info": "Lehite campsite near borders of Red Sea",
+              "occupants": "NLOI",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "promised-land",
+              "name": "The Promised Land",
+              "label": "Promised Land",
+              "info": "Land inhabited by the Jaredites, Lehites, and Mulekites",
+              "occupants": "JMLN",
+              "type": "L",
+              "location": "O"
+            },
+            {
+              "slug": "cavity-of-a-rock",
+              "name": "Cavity of a Rock",
+              "label": "Cavity of a Rock",
+              "info": "Hiding place of Lehi's sons near Jerusalem",
+              "occupants": "NLO",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "red-sea-crossing",
+              "name": "Red Sea Crossing",
+              "label": "Red Sea Crossing",
+              "info": "Where Israel passed through on dry ground",
+              "occupants": "I",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "egypt",
+              "name": "Egypt",
+              "label": "Egypt",
+              "info": "Hostile empire; former oppressors of Israelites",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "bethabara",
+              "name": "Bethabara",
+              "label": "Bethabara",
+              "info": "Place on the east bank of the Jordan, where John was baptizing",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "jordan-river",
+              "name": "Jordan River",
+              "label": "Jordan/River",
+              "info": "River in Palestine",
+              "occupants": "I",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "nazareth",
+              "name": "Nazareth",
+              "label": "Nazareth",
+              "info": "City of Christ's childhood",
+              "occupants": "I",
+              "type": "C",
+              "location": "W"
+            },
+            {
+              "slug": "zion",
+              "name": "Zion",
+              "label": "Zion",
+              "info": "City of God",
+              "occupants": "O",
+              "type": "O",
+              "location": "O"
+            },
+            {
+              "slug": "shazer",
+              "name": "Shazer",
+              "label": "Shazer",
+              "info": "Lehite rest stop in Arabia",
+              "occupants": "NLO",
+              "type": "C",
+              "location": "W"
+            },
+            {
+              "slug": "fertile-wilderness",
+              "name": "Fertile Wilderness",
+              "label": "Fertile/Wilderness",
+              "info": "Wilderness where Nephi breaks his bow",
+              "occupants": "L",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "nahom",
+              "name": "Nahom",
+              "label": "Nahom",
+              "info": "Place in Arabian desert",
+              "occupants": "NLO",
+              "type": "C",
+              "location": "W"
+            },
+            {
+              "slug": "bountiful",
+              "name": "Land of Bountiful1",
+              "label": "Bountiful",
+              "info": "Area in southern Arabia, near sea",
+              "occupants": "NLO",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "irreantum",
+              "name": "Irreantum",
+              "label": "Irreantum",
+              "info": "Probably an arm of Indian Ocean off southeastern Arabia",
+              "occupants": "O",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "canaan",
+              "name": "Land of Canaan",
+              "label": "Canaan",
+              "info": "Israel's promised land west of Jordan",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "first-inheritance",
+              "name": "Land of First Inheritance",
+              "label": "First Inheritance",
+              "info": "Near the Lehites' original landing point",
+              "occupants": "L",
+              "type": "L",
+              "location": "F"
+            },
+            {
+              "slug": "chaldea",
+              "name": "Chaldea",
+              "label": "Chaldea",
+              "info": "Babylonian region",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "sinim",
+              "name": "Sinim",
+              "label": "Sinim",
+              "info": "Distant land, possibly China",
+              "occupants": "O",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "garden-of-eden",
+              "name": "Garden of Eden",
+              "label": "Garden of Eden",
+              "info": "Setting in which humans live in divine presence",
+              "occupants": "O",
+              "type": "O",
+              "location": "O"
+            },
+            {
+              "slug": "land-of-nephi",
+              "name": "Land of Nephi",
+              "label": "Land of Nephi",
+              "info": "Land established by Nephi, later occupied by Lamanites, Zeniffites",
+              "occupants": "L",
+              "type": "L",
+              "location": "NF"
+            },
+            {
+              "slug": "bashan",
+              "name": "Bashan",
+              "label": "Bashan",
+              "info": "Country east of the  Jordan river",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "lebanon",
+              "name": "Lebanon",
+              "label": "Lebanon",
+              "info": "Middle Eastern Country",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "tarshish",
+              "name": "Tarshish",
+              "label": "Tarshish",
+              "info": "Possibly the city Tarsus",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "syria",
+              "name": "Syria",
+              "label": "Syria",
+              "info": "Northern neighbor to Israel, aka Aram",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "damascus",
+              "name": "Damascus",
+              "label": "Damascus",
+              "info": "Capitol of Syria",
+              "occupants": "O",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "samaria",
+              "name": "Samaria",
+              "label": "Samaria",
+              "info": "Captial of the Northern Kingdom of Israel",
+              "occupants": "O",
+              "type": "C",
+              "location": "W"
+            },
+            {
+              "slug": "assyria",
+              "name": "Assyria",
+              "label": "Assyria",
+              "info": "Hostile empire; conquerers of Israel",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "waters-of-shiloah",
+              "name": "Waters of Shiloah",
+              "label": "Shiloah",
+              "info": "Pool near Jerusalem1",
+              "occupants": "I",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "naphtali",
+              "name": "Land of Naphtali",
+              "label": "Naphtali",
+              "info": "Israelite Territory",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "zebulun",
+              "name": "Land of Zebulun",
+              "label": "Zebulun",
+              "info": "Israelite Territory",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "arpad",
+              "name": "Arpad",
+              "label": "Arpad",
+              "info": "City in Northwest Syria, currently called Tell Rif'at",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "calno",
+              "name": "Calno",
+              "label": "Calno",
+              "info": "Possibly town near Babylon",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "carchemish",
+              "name": "Carchemish",
+              "label": "Carchemish",
+              "info": "Middle Eastern Land",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "hamath",
+              "name": "Hamath",
+              "label": "Hamath",
+              "info": "Syrian city",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "aiath",
+              "name": "Aiath",
+              "label": "Aiath",
+              "info": "Also known as Ai, possibly Et-Tell",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "michmash",
+              "name": "Michmash",
+              "label": "Michmash",
+              "info": "A Town in the territory of Benjamin",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "migron",
+              "name": "Migron",
+              "label": "Migron",
+              "info": "Small place north of Jerusalem",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "geba",
+              "name": "Geba",
+              "label": "Geba",
+              "info": "Levitical city of Benjamin",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "ramath",
+              "name": "Ramath",
+              "label": "Ramath",
+              "info": "Assyrian city destroyed by divine decree",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "anathoth",
+              "name": "Anathoth",
+              "label": "Anathoth",
+              "info": "Levite city near old Jerusalem",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "gallim",
+              "name": "Gallim",
+              "label": "Gallim",
+              "info": "Probably in Benjamin, to the north of Jerusalem.",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "gibeah",
+              "name": "Gibeah of Saul",
+              "label": "Gibeah of Saul",
+              "info": "King Saul's birthplace",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "laish",
+              "name": "Laish",
+              "label": "Laish",
+              "info": "Northernmost town of the Kingdom of Israel",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "gebim",
+              "name": "Gebim",
+              "label": "Gebim",
+              "info": "Small place north of Jerusalem",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "madmenah",
+              "name": "Madmenah",
+              "label": "Madmenah",
+              "info": "Location near Jerusalem",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "nob",
+              "name": "Nob",
+              "label": "Nob",
+              "info": "Small town in Judah",
+              "occupants": "I",
+              "type": "T",
+              "location": "W"
+            },
+            {
+              "slug": "oreb",
+              "name": "Rock of Oreb",
+              "label": "Rock of Oreb",
+              "info": "Where the Midianite leader Oreb was killed",
+              "occupants": "I",
+              "type": "T",
+              "location": "W"
+            },
+            {
+              "slug": "elam",
+              "name": "Elam",
+              "label": "Elam",
+              "info": "One of the oldest recorded civilizations",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "pathros",
+              "name": "Pathros",
+              "label": "Pathros",
+              "info": "Location in upper Egypt",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "shinar",
+              "name": "Shinar",
+              "label": "Shinar",
+              "info": "Ancient name for Mesopotamia",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "cush",
+              "name": "Cush",
+              "label": "Cush",
+              "info": "Probably a name for Ethiopia",
+              "occupants": "O",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "ammon",
+              "name": "Ammon",
+              "label": "Ammon",
+              "info": "Eastern neighbor of Israel",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "edom",
+              "name": "Edom",
+              "label": "Edom",
+              "info": "Southern neighbor to Israel, descendants of Esau",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "moab",
+              "name": "Moab",
+              "label": "Moab",
+              "info": "Eastern neighbor of Judah",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "media",
+              "name": "Media",
+              "label": "Media",
+              "info": "Persian land of the Medes",
+              "occupants": "O",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "gomorrah",
+              "name": "Gomorrah",
+              "label": "Gomorrah",
+              "info": "Wicked City of the Old World",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "sodom",
+              "name": "Sodom",
+              "label": "Sodom",
+              "info": "Wicked City of the Old World",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "palestina",
+              "name": "Palestina",
+              "label": "Palestina",
+              "info": "Western neighbor to Judah, land of the Philistines",
+              "occupants": "I",
+              "type": "N",
+              "location": "W"
+            },
+            {
+              "slug": "land-of-zarahemla",
+              "name": "Land of Zarahemla",
+              "label": "Zarahemla",
+              "info": "A general reference to the area near the city of Zarahemla",
+              "occupants": "NM",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "great-tower",
+              "name": "The Great Tower",
+              "label": "The Great Tower",
+              "info": "Near the home of the Jaredites, Presumably the Tower of Babel",
+              "occupants": "O",
+              "type": "O",
+              "location": "W"
+            },
+            {
+              "slug": "shilom",
+              "name": "City of and Land of Shilom",
+              "label": "Shilom",
+              "info": "Small region next to land of Lehi-Nephi",
+              "occupants": "L",
+              "type": "CL",
+              "location": "N"
+            },
+            {
+              "slug": "hill-shilom",
+              "name": "Hill Shilom",
+              "label": "Hill/Shilom",
+              "info": "Hill in the land of Shilom",
+              "occupants": "L",
+              "type": "CL",
+              "location": "N"
+            },
+            {
+              "slug": "shilom-fields",
+              "name": "Shilom Fields",
+              "label": "Shilom/Fields",
+              "info": "Livestock grazing area near Shilom",
+              "occupants": "L",
+              "type": "CL",
+              "location": "N"
+            },
+            {
+              "slug": "land-northward",
+              "name": "Land Northward",
+              "label": "Land Northward",
+              "info": "The great land beyond Desolation and the narrow neck",
+              "occupants": "N",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "nephi",
+              "name": "City of Nephi",
+              "label": "Nephi",
+              "info": "City established by Nephi, later occupied by Lamanites, Zeniffites",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "shemlon",
+              "name": "Land of Shemlon",
+              "label": "Shemlon",
+              "info": "Region bordering on land of Lehi-Nephi",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "nephi-wilderness",
+              "name": "Wilderness near Nephi",
+              "label": "Wilderness/near Nephi",
+              "info": "Site of Noah’s execution",
+              "occupants": "N",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "east-wilderness",
+              "name": "East Wilderness",
+              "label": "East/Wilderness",
+              "info": "Lamanite area in Zarahemla",
+              "occupants": "L",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "south-wilderness",
+              "name": "South Wilderness",
+              "label": "South/Wilderness",
+              "info": "Lamanite area",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "mount-sinai",
+              "name": "Mount Sinai",
+              "label": "Mount/Sinai",
+              "info": "Mountain where Moses received the Ten Commandments",
+              "occupants": "I",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "place-of-mormon",
+              "name": "Place of Mormon",
+              "label": "Place of Mormon",
+              "info": "Region near city of Lehi-Nephi",
+              "occupants": "L",
+              "type": "T",
+              "location": "N"
+            },
+            {
+              "slug": "waters-of-mormon",
+              "name": "Waters of Mormon",
+              "label": "Waters of/Mormon",
+              "info": "Baptismal waters for over two hundred Nephites",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "forest-of-mormon",
+              "name": "Forest of Mormon",
+              "label": "Forest of/Mormon",
+              "info": "Near waters of Mormon",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "helam",
+              "name": "Land of Helam",
+              "label": "Helam",
+              "info": "Land inhabited by people of Alma1",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "amulon",
+              "name": "Land of Amulon",
+              "label": "Amulon",
+              "info": "Settled by Amulon and priests, between Zarahemla and Nephi",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "valley-of-alma",
+              "name": "Valley of Alma",
+              "label": "Valley/of Alma",
+              "info": "Rest stop for Alma and his followers",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "hill-manti",
+              "name": "Hill Manti",
+              "label": "Hill/Manti",
+              "info": "Near city of Zarahemla",
+              "occupants": "N",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "hill-amnihu",
+              "name": "Hill Amnihu",
+              "label": "Hill/Amnihu",
+              "info": "Site of the Initial Amlicite Strike",
+              "occupants": "N",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "sidon-river",
+              "name": "Sidon River",
+              "label": "Sidon/River",
+              "info": "Major river flowing through the land of Zarahemla",
+              "occupants": "NM",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "valley-of-gideon",
+              "name": "Land and Valley of Gideon",
+              "label": "Gideon",
+              "info": "East of river Sidon",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "minon",
+              "name": "Minon",
+              "label": "Minon",
+              "info": "Nephite land on west bank of river Sidon",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "zarahemla",
+              "name": "City of Zarahemla",
+              "label": "Zarahemla",
+              "info": "Major capital of Nephites, originally founded by Mulekites",
+              "occupants": "NM",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "hermounts",
+              "name": "Hermounts",
+              "label": "Hermounts",
+              "info": "Wilderness on west and north",
+              "occupants": "L",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "gideon",
+              "name": "City of Gideon",
+              "label": "Gideon",
+              "info": "Suburb of Zarahemla, location of battle, preaching, and other events",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "melek",
+              "name": "Melek",
+              "label": "Melek",
+              "info": "Nephite land west of Sidon",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "ammonihah",
+              "name": "City of Ammonihah",
+              "label": "Ammonihah",
+              "info": "Wicked Nephite city, 'Desolation of Nehors'",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "aaron",
+              "name": "City of Aaron",
+              "label": "Aaron",
+              "info": "Alma's planned destination after rejection in Ammonihah",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "salem",
+              "name": "Salem",
+              "label": "Salem",
+              "info": "Ancient name for Jerusalem",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "sidom",
+              "name": "Land of Sidom",
+              "label": "Sidom",
+              "info": "City near Ammonihah where Zeezrom, Alma and Amulek retreat",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "manti",
+              "name": "City and Land of Manti",
+              "label": "Manti",
+              "info": "Most southerly land of Nephites",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "ishmael",
+              "name": "Land of Ishmael",
+              "label": "Ishmael",
+              "info": "Portion of land of Nephi",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "waters-of-sebus",
+              "name": "Waters of Sebus",
+              "label": "Sebus",
+              "info": "Watering place in land of Ishmael",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "middoni",
+              "name": "Middoni",
+              "label": "Middoni",
+              "info": "Lamanite land, location of Lamanite prison",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "jerusalem-2",
+              "name": "Jerusalem2",
+              "label": "Jerusalem",
+              "info": "Lamanite city and land in land of Nephi",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "ani-anti",
+              "name": "Ani-Anti",
+              "label": "Ani-Anti",
+              "info": "Lamanite village visited by Nephite Missionaries",
+              "occupants": "L",
+              "type": "T",
+              "location": "N"
+            },
+            {
+              "slug": "sea-west",
+              "name": "Sea West",
+              "info": "Body of water on west of Nephite lands",
+              "occupants": "O",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "sea-east",
+              "name": "Sea East",
+              "label": "Sea/East",
+              "info": "Body of water east of Nephite lands",
+              "occupants": "O",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "strip-of-wilderness",
+              "name": "Narrow Strip of Wilderness",
+              "label": "Narrow Strip/of Wilderness",
+              "info": "Rough boundary terrain",
+              "occupants": "O",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "land-bountiful",
+              "name": "Land of Bountiful2",
+              "label": "Bountiful",
+              "info": "Nephite territory north of Zarahemla",
+              "occupants": "N",
+              "type": "L",
+              "location": "B"
+            },
+            {
+              "slug": "land-of-desolation",
+              "name": "Land of Desolation",
+              "label": "Desolation",
+              "info": "Land Northward",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "narrow-pass",
+              "name": "Narrow Pass",
+              "label": "Narrow/Pass",
+              "info": "Mountain pass in the narrow neck",
+              "occupants": "JN",
+              "type": "G",
+              "location": "B"
+            },
+            {
+              "slug": "narrow-neck",
+              "name": "Narrow Neck of Land",
+              "label": "Narrow/Neck",
+              "info": "Isthmus separating the main land from the land Northward",
+              "occupants": "JN",
+              "type": "G",
+              "location": "B"
+            },
+            {
+              "slug": "shimnilom",
+              "name": "Shimnilom",
+              "label": "Shimnilom",
+              "info": "City in the Land of Nephi",
+              "occupants": "I",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "lemuel",
+              "name": "City of Lemuel",
+              "label": "Lemuel",
+              "info": "Lamanite city",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "midian",
+              "name": "Land of Midian",
+              "label": "Midian",
+              "info": "Lamanite land east of Lehi-Nephi",
+              "occupants": "L",
+              "type": "L",
+              "location": "N"
+            },
+            {
+              "slug": "jershon",
+              "name": "Land of Jershon",
+              "label": "Jershon",
+              "info": "Land on east by sea, south of land Bountiful",
+              "occupants": "NL",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "antionum",
+              "name": "Land of Antionum",
+              "label": "Antionum",
+              "info": "Home of the Zoramites, visited by Nephite Missionaries",
+              "occupants": "O",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "hill-onidah",
+              "name": "Hill Onidah",
+              "label": "Hill/Onidah",
+              "info": "In land of Antionum",
+              "occupants": "O",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "siron",
+              "name": "Siron",
+              "label": "Siron",
+              "info": "City near Antionum where Corianton meets Isabel",
+              "occupants": "O",
+              "type": "T",
+              "location": "Z"
+            },
+            {
+              "slug": "hill-riplah",
+              "name": "Hill Riplah",
+              "label": "Hill/Riplah",
+              "info": "East of river Sidon, near land of Manti",
+              "occupants": "N",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "onidah",
+              "name": "Place of Onidah",
+              "label": "Place of/Onidah",
+              "info": "Gathering place for dissatisfied Lamanites",
+              "occupants": "L",
+              "type": "T",
+              "location": "N"
+            },
+            {
+              "slug": "mount-antipas",
+              "name": "Mount Antipas",
+              "label": "Mount/Antipas",
+              "info": "Gathering place for Lehonti and the peaceful Lamanites",
+              "occupants": "L",
+              "type": "G",
+              "location": "N"
+            },
+            {
+              "slug": "noah",
+              "name": "City and Land of Noah",
+              "label": "Noah",
+              "info": "In land of Zarahemla, near Ammonihah",
+              "occupants": "N",
+              "type": "CL",
+              "location": "Z"
+            },
+            {
+              "slug": "moroni",
+              "name": "City of and Land of Moroni",
+              "label": "Moroni",
+              "info": "In southeast of Nephite lands",
+              "occupants": "N",
+              "type": "CL",
+              "location": "Z"
+            },
+            {
+              "slug": "nephihah",
+              "name": "City of Nephihah",
+              "label": "Nephihah",
+              "info": "Nephite refuge captured and lost by the Lamanites",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "lehi",
+              "name": "City of and Land of1 Lehi",
+              "label": "Lehi",
+              "info": "Land adjoining land of Morianton and containing city of Lehi",
+              "occupants": "N",
+              "type": "CL",
+              "location": "Z"
+            },
+            {
+              "slug": "morianton",
+              "name": "City of and Land of Morianton",
+              "label": "Morianton",
+              "info": "Area settled by Morianton2",
+              "occupants": "N",
+              "type": "CL",
+              "location": "Z"
+            },
+            {
+              "slug": "mulek",
+              "name": "City of Mulek",
+              "label": "Mulek",
+              "info": "Nephite city south of Bountiful",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "gid",
+              "name": "City of Gid",
+              "label": "Gid",
+              "info": "City invaded by Lamanites and used as a prison camp to detain Nephites",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "omner",
+              "name": "City of Omner",
+              "label": "Omner",
+              "info": "Nephite city by seashore on east borders",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "city-of-bountiful",
+              "name": "City of Bountiful",
+              "label": "Bountiful",
+              "info": "Major Nephite city in the northeastern quadrant",
+              "occupants": "N",
+              "type": "C",
+              "location": "B"
+            },
+            {
+              "slug": "judea",
+              "name": "City of Judea",
+              "label": "Judea",
+              "info": "Nephite city",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "cumeni",
+              "name": "City of Cumeni",
+              "label": "Cumeni",
+              "info": "Nephite city fought for by Helaman",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "zeezrom",
+              "name": "City of Zeezrom",
+              "label": "Zeezrom",
+              "info": "Nephite city on southwest frontier",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "antiparah",
+              "name": "Antiparah",
+              "label": "Antiparah",
+              "info": "City captured by the Lamanites and Regained by Helaman and Antipus",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "city-by-the-sea",
+              "name": "City by the Sea",
+              "label": "City by/the Sea",
+              "info": "Nephite city on the west coast",
+              "occupants": "N",
+              "type": "CW",
+              "location": "Z"
+            },
+            {
+              "slug": "moronis-camp",
+              "name": "Moroni’s Camp",
+              "label": "Moroni’s Camp",
+              "info": "Nephite Military Post",
+              "occupants": "N",
+              "type": "T",
+              "location": "Z"
+            },
+            {
+              "slug": "plains-of-nephihah",
+              "name": "Plains of Nephihah",
+              "label": "Plains of/Nephihah",
+              "info": "Near the city of Nephihah",
+              "occupants": "N",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "hagoth",
+              "name": "Hagoth",
+              "label": "Hagoth",
+              "info": "Hagoth's Shipbuilding Site",
+              "occupants": "N",
+              "type": "O",
+              "location": "B"
+            },
+            {
+              "slug": "gadianton-hideouts",
+              "name": "Gadianton Hideouts",
+              "label": "Gadianton Hideouts",
+              "info": "Mountain and wilderness strongholds of the robbers",
+              "occupants": "NL",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "sea-south",
+              "name": "Sea South",
+              "label": "Sea/South",
+              "info": "Body of water south of Nephite and Lamanite lands",
+              "occupants": "O",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "sea-north",
+              "name": "Sea North",
+              "label": "Sea/North",
+              "info": "Body of water north of Nephite lands",
+              "occupants": "O",
+              "type": "G",
+              "location": "Z"
+            },
+            {
+              "slug": "nephite-refuge",
+              "name": "Nephite Refuge",
+              "label": "Nephite Refuge",
+              "info": "Location for Nephite centralization",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "moronihah",
+              "name": "City of Moronihah",
+              "label": "Moronihah",
+              "info": "Iniquitous Nephite city",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "gilgal",
+              "name": "City of Gilgal",
+              "label": "Gilgal",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "J",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "mocum",
+              "name": "City of Mocum",
+              "label": "Mocum",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "onihah",
+              "name": "Onihah",
+              "label": "Onihah",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "gadiandi",
+              "name": "City of Gadiandi",
+              "label": "Gadiandi",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "gadiomnah",
+              "name": "City of Gadiomnah",
+              "label": "Gadiomnah",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "gimgimno",
+              "name": "City of Gimgimno",
+              "label": "Gimgimno",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "jacob",
+              "name": "City of Jacob",
+              "label": "Jacob",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "jacobugath",
+              "name": "Jacobugath",
+              "label": "Jacobugath",
+              "info": "City of followers of Jacob4",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "gad",
+              "name": "City of Gad",
+              "label": "Gad",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "josh",
+              "name": "City of Josh",
+              "label": "Josh",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "kishkumen",
+              "name": "City of Kishkumen",
+              "label": "Kishkumen",
+              "info": "Wicked city destroyed at the crucifixion",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "laman",
+              "name": "City of Laman",
+              "label": "Laman",
+              "info": "City destroyed at the crucifixion",
+              "occupants": "L",
+              "type": "C",
+              "location": "N"
+            },
+            {
+              "slug": "horeb",
+              "name": "Horeb",
+              "label": "Horeb",
+              "info": "Mountains on the Sinai Penninsula",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "antum",
+              "name": "Land of Antum",
+              "label": "Antum",
+              "info": "Northern Land visited by Mormon and Ammoron",
+              "occupants": "J",
+              "type": "L",
+              "location": "D"
+            },
+            {
+              "slug": "hill-shim",
+              "name": "Hill Shim",
+              "label": "Hill/Shim",
+              "info": "Hill in the land Northward",
+              "occupants": "JN",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "angola",
+              "name": "City of Angola",
+              "label": "Angola",
+              "info": "Retreat for Mormon's Army",
+              "occupants": "N",
+              "type": "C",
+              "location": "Z"
+            },
+            {
+              "slug": "david",
+              "name": "Land of David",
+              "label": "David",
+              "info": "Nephite land on the West Coast",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "joshua",
+              "name": "Land of Joshua",
+              "label": "Joshua",
+              "info": "Land in borders west, by seashore",
+              "occupants": "N",
+              "type": "L",
+              "location": "Z"
+            },
+            {
+              "slug": "jashon",
+              "name": "City and Land of Jashon",
+              "label": "Jashon",
+              "info": "Nephite retreat near Ammoron's record burial site",
+              "occupants": "N",
+              "type": "CL",
+              "location": "D"
+            },
+            {
+              "slug": "shem",
+              "name": "City of and Land of2 Shem",
+              "label": "Shem",
+              "info": "Nephite land north of Antum and Jashon",
+              "occupants": "N",
+              "type": "CL",
+              "location": "D"
+            },
+            {
+              "slug": "desolation",
+              "name": "City of Desolation",
+              "label": "Desolation",
+              "info": "Northern Nephite City",
+              "occupants": "N",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "teancum",
+              "name": "City of Teancum",
+              "label": "Teancum",
+              "info": "By seashore near city of Desolation",
+              "occupants": "L",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "boaz",
+              "name": "Boaz",
+              "label": "Boaz",
+              "info": "Nephite retreat and battle ground",
+              "occupants": "N",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "jordan",
+              "name": "City of Jordan",
+              "label": "Jordan",
+              "info": "Nephite retreat maintained by Mormon",
+              "occupants": "N",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "hill-cumorah",
+              "name": "Hill Cumorah",
+              "label": "Hill/Cumorah",
+              "info": "Meeting place for battle, record depository; also known as Hill Ramah",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "valley-of-nimrod",
+              "name": "Gathering place for Jaredites",
+              "label": "Jaredite Gathering",
+              "info": "In Mesopotamia",
+              "occupants": "J",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "moriancumer",
+              "name": "Moriancumer",
+              "label": "Moriancumer",
+              "info": "Mesopotamian costal region",
+              "occupants": "J",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "shelem",
+              "name": "Shelem",
+              "label": "Shelem",
+              "info": "Mountain in Mesopotamia",
+              "occupants": "I",
+              "type": "L",
+              "location": "W"
+            },
+            {
+              "slug": "moron",
+              "name": "Land of Moron",
+              "label": "Moron",
+              "info": "North of the great land of Desolation",
+              "occupants": "J",
+              "type": "L",
+              "location": "D"
+            },
+            {
+              "slug": "hill-ephraim",
+              "name": "Hill Ephraim",
+              "label": "Hill/Ephraim",
+              "info": "Hill in the Northern Region",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "nehor",
+              "name": "City of Nehor",
+              "label": "Nehor",
+              "info": "Battleground for Corihor and Shule",
+              "occupants": "J",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "heth",
+              "name": "Land of Heth",
+              "label": "Heth",
+              "info": "Land in the Northern Region",
+              "occupants": "J",
+              "type": "L",
+              "location": "D"
+            },
+            {
+              "slug": "ablom",
+              "name": "Ablom",
+              "label": "Ablom",
+              "info": "Refuge for Omer and his family",
+              "occupants": "J",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "great-jaredite-city",
+              "name": "Great Jaredite City",
+              "label": "Jaredite/City",
+              "info": "Jaredite population hub near the narrow neck of land",
+              "occupants": "J",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "sea-divides-land",
+              "name": "Sea that divides the land",
+              "label": "Inlet",
+              "info": "Inlet in Jaredite Lands",
+              "occupants": "J",
+              "type": "G",
+              "location": "B"
+            },
+            {
+              "slug": "mount-zerin",
+              "name": "Mount Zerin",
+              "label": "Mount/Zerin",
+              "info": "Mountain, Presumably in Mesopotamia",
+              "occupants": "J",
+              "type": "G",
+              "location": "W"
+            },
+            {
+              "slug": "valley-of-gilgal",
+              "name": "Valley of Gilgal",
+              "label": "Valley/of Gilgal",
+              "info": "Jaredite battle region",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "plains-of-heshlon",
+              "name": "Plains of Heshlon",
+              "label": "Plains of/Heshlon",
+              "info": "Battlegroud of Coriantum and Shared",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "wilderness-of-akish",
+              "name": "Wilderness of Akish",
+              "label": "Akish",
+              "info": "Jaredite Refuge and Battle Area",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "plains-of-agosh",
+              "name": "Plains of Agosh",
+              "label": "Plains of/Agosh",
+              "info": "Jaredite battle area",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "valley-of-corihor",
+              "name": "Land and Valley of Corihor",
+              "label": "Corihor",
+              "info": "Military Campground of the Army of Shiz",
+              "occupants": "J",
+              "type": "L",
+              "location": "D"
+            },
+            {
+              "slug": "hill-comron",
+              "name": "Hill Comron",
+              "label": "Hill/Comron",
+              "info": "Hill near Valley of Shur",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "valley-of-shurr",
+              "name": "Valley of Shurr",
+              "label": "Valley of/Shurr",
+              "info": "Coriantumr's base camp",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "waters-of-ripliancum",
+              "name": "Waters of Ripliancum",
+              "label": "Ripliancum",
+              "info": "Aquatic Region in the Land Northward",
+              "occupants": "J",
+              "type": "G",
+              "location": "D"
+            },
+            {
+              "slug": "ogath",
+              "name": "Ogath",
+              "label": "Ogath",
+              "info": "Place near hill Ramah",
+              "occupants": "J",
+              "type": "L",
+              "location": "D"
+            },
+            {
+              "slug": "sherrizah",
+              "name": "Sherrizah",
+              "label": "Sherrizah",
+              "info": "Nephite stronghold conquered by Lamanites",
+              "occupants": "NL",
+              "type": "C",
+              "location": "D"
+            },
+            {
+              "slug": "moriantum",
+              "name": "Moriantum",
+              "label": "Moriantum",
+              "info": "Nephite area",
+              "occupants": "N",
+              "type": "L",
+              "location": "D"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

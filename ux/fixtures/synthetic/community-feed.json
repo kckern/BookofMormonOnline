@@ -1,0 +1,34 @@
+{
+  "meta": { "synthetic": true, "note": "HAND-WRITTEN. Obviously fake names; never record user content (ux/fixtures/README.md)." },
+  "entries": [
+    {
+      "rootFields": ["homegroups", "leaderboard"],
+      "body": {
+        "data": {
+          "homegroups": [
+            {
+              "url": "synthetic-group-0001",
+              "name": "Synthetic Study Group",
+              "description": "A made-up group used only by the UX test harness.",
+              "grouping": "featured_groups",
+              "privacy": "public",
+              "picture": null,
+              "latest": {
+                "id": "synthetic-msg-0001",
+                "timestamp": 1790000000000,
+                "msg": "Test message for layout checks.",
+                "user": { "user_id": null, "nickname": "Test Reader A", "picture": null, "progress": 0, "finished": 0, "lastseen": 0, "laststudied": 0, "bookmark": null, "public": 1, "isBot": 0 }
+              },
+              "requests": 0,
+              "members": [
+                { "user_id": null, "nickname": "Test Reader A", "picture": null, "progress": 0, "finished": 0, "lastseen": 0, "laststudied": 0, "bookmark": null, "public": 1, "isBot": 0 },
+                { "user_id": null, "nickname": "Test Reader B", "picture": null, "progress": 0, "finished": 0, "lastseen": 0, "laststudied": 0, "bookmark": null, "public": 1, "isBot": 0 }
+              ]
+            }
+          ],
+          "leaderboard": { "recentFinishers": [], "currentProgress": [] }
+        }
+      }
+    }
+  ]
+}

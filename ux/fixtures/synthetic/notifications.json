@@ -1,0 +1,6 @@
+{
+  "meta": { "synthetic": true, "note": "Placeholder for the notifications panel (the web app receives these over the socket today; no GraphQL root yet)." },
+  "entries": [
+    { "rootFields": ["notifications"], "body": { "data": { "notifications": [{ "id": "synthetic-n-1", "type": "test", "title": "Test Reader A replied to your comment", "read": false }] } } }
+  ]
+}

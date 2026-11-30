@@ -43,6 +43,26 @@ jobs:
         # (3% tolerance). Prints a table to the job summary. Intended growth: run
         # `node scripts/bundle-budget.mjs --update` and commit the new budget.
         run: cd frontend/webapp && node scripts/bundle-budget.mjs
+      - name: UX harness (ux/, fixture mode)
+        # Hermetic browser checks: `vite preview` of the build above + recorded fixtures, ZERO network
+        # (UX_ASSERT_NO_EGRESS=1 turns any stray non-local request into an infra failure, exit 2). No
+        # backend or DB involved. Exit codes: 1 gate failed, 2 infra (fixture miss/unmocked request), 3 lint.
+        # Report goes to the job summary; ux/report is uploaded on failure. See docs/reference/ux-harness.md.
+        env:
+          UX_ASSERT_NO_EGRESS: '1'
+          UX_WORKERS: '2'
+        run: |
+          cd ux && npm ci
+          npm run ux:lint
+          npx playwright install --with-deps chromium
+          npm run ux -- --tag pr --mode fixture --check smoke,layout
+      - name: Upload UX report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ux-report
+          path: ux/report
+          if-no-files-found: ignore
       - name: Lint frontend source
         # Application source only — test files are excluded because
         # eslint-config-react-app/jest no longer loads (its jest env fails under

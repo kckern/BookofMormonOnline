@@ -1,0 +1,367 @@
+{
+  "meta": {
+    "recordedAt": "2026-11-30T05:18:15.733Z",
+    "base": "http://localhost:8201",
+    "lang": "en",
+    "routeId": "people",
+    "appSha": "2c37183e",
+    "truncated": [
+      "personList:$.data.personList:435->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.personList:435->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.placeList:188->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.matterList:476->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.publications:60->40"
+    ]
+  },
+  "entries": [
+    {
+      "key": "cf2ad9b7cd12fff743d3c79d0892e5d84cbdcc15",
+      "rootFields": [
+        "personList"
+      ],
+      "query": "{personList:person{slug name title classification identification unit date}}",
+      "status": 200,
+      "body": {
+        "data": {
+          "personList": [
+            {
+              "slug": "nephi1",
+              "name": "Nephi1",
+              "title": "Son of Lehi1, prophet and founder of Nephites",
+              "classification": "HPWR",
+              "identification": "N",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "jerusalem-prophets",
+              "name": "Jerusalem Prophets",
+              "title": "Prophets Urging Jerusalem’s Repentance",
+              "classification": "P",
+              "identification": "I",
+              "unit": "G"
+            },
+            {
+              "slug": "lehi1",
+              "name": "Lehi1",
+              "title": "Hebrew prophet who led his followers to promised land.",
+              "classification": "P",
+              "identification": "O",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "laman1",
+              "name": "Laman1",
+              "title": "Eldest son of Lehi1",
+              "classification": "O",
+              "identification": "L",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "lemuel",
+              "name": "Lemuel",
+              "title": "Second son of Lehi1",
+              "classification": "O",
+              "identification": "L",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "sam",
+              "name": "Sam",
+              "title": "Third son of Lehi1",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "sariah",
+              "name": "Sariah",
+              "title": "Wife of Lehi",
+              "classification": "O",
+              "identification": "O",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "laban",
+              "name": "Laban",
+              "title": "Custodian of brass plates",
+              "classification": "H",
+              "identification": "O",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "zoram1",
+              "name": "Zoram1",
+              "title": "Servant of Laban",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "ishmael1",
+              "name": "Ishmael1",
+              "title": "An Ephraimite from Jerusalem",
+              "classification": "O",
+              "identification": "O",
+              "unit": "I",
+              "date": "600 B.C."
+            },
+            {
+              "slug": "ishmaels-daughter",
+              "name": "Ishmael's Daughter",
+              "title": "Pleader with Laman and Lemuel on behalf of Nephi",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "ishmaels-daughters",
+              "name": "Ishmael’s Daughters",
+              "title": "Wives to Lehi’s sons and Zoram",
+              "classification": "O",
+              "identification": "N",
+              "unit": "G"
+            },
+            {
+              "slug": "ishmaels-sons",
+              "name": "Ishmael1’s Sons",
+              "title": "Lehite travelers, sympathizers with Laman and Lemuel",
+              "classification": "O",
+              "identification": "L",
+              "unit": "G"
+            },
+            {
+              "slug": "wife-of-nephi",
+              "name": "Wife of Nephi",
+              "title": "Daughter of Ishmael",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "disciples-of-christ",
+              "name": "Twelve Disciples of Christ",
+              "title": "Witnesses of Jesus Christ",
+              "classification": "O",
+              "identification": "N",
+              "unit": "GO"
+            },
+            {
+              "slug": "lamanites",
+              "name": "Lamanites",
+              "title": "Descendant of Laman1, later any person who rejects the gospel",
+              "classification": "O",
+              "identification": "L",
+              "unit": "C"
+            },
+            {
+              "slug": "nephites",
+              "name": "Nephites",
+              "title": "Descendants of Nephi1 and his followers, later any person who accepts gospel",
+              "classification": "O",
+              "identification": "N",
+              "unit": "C"
+            },
+            {
+              "slug": "jacob2",
+              "name": "Jacob2",
+              "title": "Brother of Nephi, prophet and historian",
+              "classification": "HP",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "joseph2",
+              "name": "Joseph2",
+              "title": "Son of Lehi1",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I",
+              "date": "595 B.C."
+            },
+            {
+              "slug": "children-of-lehi",
+              "name": "Children of Lehi",
+              "title": "Progeny of Prophet Lehi",
+              "classification": "O",
+              "identification": "O",
+              "unit": "C"
+            },
+            {
+              "slug": "zenock",
+              "name": "Zenock",
+              "title": "Prophet of Israel",
+              "classification": "P",
+              "identification": "O",
+              "unit": "I"
+            },
+            {
+              "slug": "zenos",
+              "name": "Zenos",
+              "title": "Prophet of Israel",
+              "classification": "P",
+              "identification": "O",
+              "unit": "I"
+            },
+            {
+              "slug": "nephis-prophet",
+              "name": "Nephi’s Prophet",
+              "title": "Anonymous Prophet Quoted by Nephi",
+              "classification": "P",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "lehis-daughters",
+              "name": "Lehi's Daughters",
+              "title": "Early Lehites, wives to Ishmael's sons",
+              "classification": "O",
+              "identification": "L",
+              "unit": "G"
+            },
+            {
+              "slug": "jacobites",
+              "name": "Jacobites",
+              "title": "Descendants of Jacob1",
+              "classification": "O",
+              "identification": "N",
+              "unit": "S"
+            },
+            {
+              "slug": "josephites",
+              "name": "Josephites",
+              "title": "Descendants of Joseph2",
+              "classification": "O",
+              "identification": "N",
+              "unit": "S"
+            },
+            {
+              "slug": "lemuelites",
+              "name": "Lemuelites",
+              "title": "Descendants of Lemuel",
+              "classification": "O",
+              "identification": "L",
+              "unit": "S"
+            },
+            {
+              "slug": "zoramites1",
+              "name": "Zoramites1",
+              "title": "Descendants of Zoram1",
+              "classification": "O",
+              "identification": "N",
+              "unit": "S"
+            },
+            {
+              "slug": "nephite-king",
+              "name": "Nephite King",
+              "title": "Second king of the land of Nephi",
+              "classification": "R",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "vineyard-lord",
+              "name": "Vineyard Lord",
+              "title": "Steward and Guardian of the Vineyard",
+              "classification": "O",
+              "identification": "H",
+              "unit": "I"
+            },
+            {
+              "slug": "vineyard-servant",
+              "name": "Vineyard Servant",
+              "title": "Assistant in the Vineyard",
+              "classification": "O",
+              "identification": "H",
+              "unit": "I"
+            },
+            {
+              "slug": "sherem",
+              "name": "Sherem",
+              "title": "Anti-Christ",
+              "classification": "O",
+              "identification": "N",
+              "unit": "I",
+              "date": "fifth century B.C.]"
+            },
+            {
+              "slug": "enos",
+              "name": "Enos",
+              "title": "Nephite prophet, record keeper",
+              "classification": "HP",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "enos-prophets",
+              "name": "Prophets of Enos’ Day",
+              "title": "Opposed by Resisting Society",
+              "classification": "P",
+              "identification": "N",
+              "unit": "G"
+            },
+            {
+              "slug": "jarom",
+              "name": "Jarom",
+              "title": "Nephite prophet",
+              "classification": "HP",
+              "identification": "N",
+              "unit": "I",
+              "date": "420 B.C."
+            },
+            {
+              "slug": "omni",
+              "name": "Omni",
+              "title": "Nephite record keeper",
+              "classification": "H",
+              "identification": "N",
+              "unit": "I",
+              "date": "361 B.C."
+            },
+            {
+              "slug": "amaron",
+              "name": "Amaron",
+              "title": "Son of Omni, Nephite record keeper",
+              "classification": "H",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "chemish",
+              "name": "Chemish",
+              "title": "Nephite record keeper, son of Omni",
+              "classification": "H",
+              "identification": "N",
+              "unit": "I"
+            },
+            {
+              "slug": "abinadom",
+              "name": "Abinadom",
+              "title": "Nephite historian, son of Chemish ",
+              "classification": "H",
+              "identification": "N",
+              "unit": "I",
+              "date": "279 - 130 B.C."
+            },
+            {
+              "slug": "amaleki1",
+              "name": "Amaleki1",
+              "title": "Nephite record keeper",
+              "classification": "H",
+              "identification": "N",
+              "unit": "I",
+              "date": "130 B.C."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -6,7 +6,7 @@ Book of Mormon Online - an interactive scripture study platform for the Book of 
 ## Architecture
 
 ### Frontend (`/frontend/webapp/`)
-- React 17; view state via per-view controllers (immutable useReducer + React context — see docs/plans/2026-07-15-controller-state-migration.md).
+- React 19 + react-router 7 (Vite); GraphQL via axios in `src/models/BoMOnlineAPI.js` (no Apollo client); view state via per-view controllers (immutable useReducer + React context — see docs/plans/2026-07-15-controller-state-migration.md).
 - Bootstrap 5 + Sass for styling
 - Socket.io for real-time features
 - Rich text editing via react-quill-new (CKEditor and TinyMCE were removed 2026-09-25 — both were declared but never imported, and a vendored tinymce 5.10.2 was being served publicly from public/tinymce)

@@ -1,0 +1,6 @@
+{
+  "meta": { "synthetic": true, "note": "Guest study state: no bookmark, nothing in progress." },
+  "entries": [
+    { "rootFields": ["mybookmark"], "body": { "data": {} } }
+  ]
+}

@@ -1,0 +1,2042 @@
+{
+  "meta": {
+    "recordedAt": "2026-11-30T05:18:15.732Z",
+    "base": "http://localhost:8201",
+    "lang": "en",
+    "routeId": "read-1-nephi-1",
+    "appSha": "2c37183e",
+    "truncated": [
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.personList:435->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.placeList:188->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.matterList:476->40",
+      "personList+placeList+matterList+division+fax+labels+tokensignin+publications:$.data.publications:60->40",
+      "passagenotes_0+passagenotes_1+passagenotes_2:$.data.passagenotes_0.commentary:76->40",
+      "passagenotes_0+passagenotes_1+passagenotes_2:$.data.passagenotes_1.commentary:100->40",
+      "passagenotes_0+passagenotes_1+passagenotes_2:$.data.passagenotes_1.refs:79->40"
+    ]
+  },
+  "entries": [
+    {
+      "key": "021fd6d7a589ca0d657db4bc8c2e2d8b381b88db",
+      "rootFields": [
+        "read"
+      ],
+      "query": "{read(ref:\"1 Nephi 1\"){ref verse_id verse_count prev_ref next_ref sections{ref heading verse_id verse_count blocks{ref verse_id verse_count person_slug voice lines{ref verse_num verse_id text format}}}}}",
+      "status": 200,
+      "body": {
+        "data": {
+          "read": {
+            "ref": "1 Nephi 1",
+            "verse_id": 31103,
+            "verse_count": 20,
+            "next_ref": "1 Nephi 2",
+            "sections": [
+              {
+                "ref": "1 Nephi 1:1-3",
+                "heading": "Nephi₁’s Introduction ｢360｣",
+                "verse_id": 31103,
+                "verse_count": 3,
+                "blocks": [
+                  {
+                    "ref": "1 Nephi 1:1-3",
+                    "verse_id": 31103,
+                    "verse_count": 3,
+                    "person_slug": "nephi1",
+                    "voice": "vox_nephi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:1",
+                        "verse_num": 1,
+                        "verse_id": 31103,
+                        "text": "THE FIRST BOOK OF NEPHI",
+                        "format": "§"
+                      },
+                      {
+                        "ref": "1 Nephi 1:1",
+                        "verse_num": 1,
+                        "verse_id": 31103,
+                        "text": "HIS REIGN AND MINISTRY",
+                        "format": "§"
+                      },
+                      {
+                        "ref": "1 Nephi 1:1",
+                        "verse_num": 1,
+                        "verse_id": 31103,
+                        "text": "An account of Lehi and his wife Sariah, and his four sons, being called, (beginning at the eldest) Laman, Lemuel, Sam, and Nephi. The Lord warns Lehi to depart out of the land of Jerusalem, because he prophesieth unto the people concerning their iniquity and they seek to destroy his life. He taketh three days’ journey into the wilderness with his family. Nephi taketh his brethren and returneth to the land of Jerusalem after the record of the Jews. The account of their sufferings. They take the daughters of Ishmael to wife. They take their families and depart into the wilderness. Their sufferings and afflictions in the wilderness. The course of their travels. They come to the large waters. Nephi’s brethren rebel against him. He confoundeth them, and buildeth a ship. They call the name of the place Bountiful. They cross the large waters into the promised land, and so forth. This is according to the account of Nephi; or in other words, I, Nephi, wrote this record.",
+                        "format": "¶i"
+                      },
+                      {
+                        "ref": "1 Nephi 1:1",
+                        "verse_num": 1,
+                        "verse_id": 31103,
+                        "text": "I, Nephi, having been born of goodly parents, therefore I was taught somewhat in all the learning of my father; and having seen many afflictions in the course of my days, nevertheless, having been highly favored of the Lord in all my days; yea, having had a great knowledge of the goodness and the mysteries of God, therefore I make a record of my proceedings in my days.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:2",
+                        "verse_num": 2,
+                        "verse_id": 31104,
+                        "text": "Yea, I make a record in the language of my father, which consists of the learning of the Jews and the language of the Egyptians."
+                      },
+                      {
+                        "ref": "1 Nephi 1:3",
+                        "verse_num": 3,
+                        "verse_id": 31105,
+                        "text": "And I know that the record which I make is true; and I make it with mine own hand; and I make it according to my knowledge."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ref": "1 Nephi 1:4-17",
+                "heading": "Lehi₁’s Commission",
+                "verse_id": 31106,
+                "verse_count": 17,
+                "blocks": [
+                  {
+                    "ref": "1 Nephi 1:4-13",
+                    "verse_id": 31106,
+                    "verse_count": 10,
+                    "person_slug": "nephi1",
+                    "voice": "vox_nephi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:4",
+                        "verse_num": 4,
+                        "verse_id": 31106,
+                        "text": "For it came to pass in the commencement of the first year of the reign of Zedekiah, king of Judah, (my father, Lehi, having dwelt at Jerusalem in all his days); and in that same year there came many prophets, prophesying unto the people that they must repent, or the great city Jerusalem must be destroyed.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:5",
+                        "verse_num": 5,
+                        "verse_id": 31107,
+                        "text": "Wherefore it came to pass that my father, Lehi, as he went forth prayed unto the Lord, yea, even with all his heart, in behalf of his people."
+                      },
+                      {
+                        "ref": "1 Nephi 1:6",
+                        "verse_num": 6,
+                        "verse_id": 31108,
+                        "text": "And it came to pass as he prayed unto the Lord, there came a pillar of fire and dwelt upon a rock before him; and he saw and heard much; and because of the things which he saw and heard he did quake and tremble exceedingly."
+                      },
+                      {
+                        "ref": "1 Nephi 1:7",
+                        "verse_num": 7,
+                        "verse_id": 31109,
+                        "text": "And it came to pass that he returned to his own house at Jerusalem; and he cast himself upon his bed, being overcome with the Spirit and the things which he had seen.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:8",
+                        "verse_num": 8,
+                        "verse_id": 31110,
+                        "text": "And being thus overcome with the Spirit, he was carried away in a vision, even that he saw the heavens open, and he thought he saw God sitting upon his throne, surrounded with numberless concourses of angels in the attitude of singing and praising their God."
+                      },
+                      {
+                        "ref": "1 Nephi 1:9",
+                        "verse_num": 9,
+                        "verse_id": 31111,
+                        "text": "And it came to pass that he saw One descending out of the midst of heaven, and he beheld that his luster was above that of the sun at noon-day.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:10",
+                        "verse_num": 10,
+                        "verse_id": 31112,
+                        "text": "And he also saw twelve others following him, and their brightness did exceed that of the stars in the firmament."
+                      },
+                      {
+                        "ref": "1 Nephi 1:11",
+                        "verse_num": 11,
+                        "verse_id": 31113,
+                        "text": "And they came down and went forth upon the face of the earth; and the first came and stood before my father, and gave unto him a book, and bade him that he should read."
+                      },
+                      {
+                        "ref": "1 Nephi 1:12",
+                        "verse_num": 12,
+                        "verse_id": 31114,
+                        "text": "And it came to pass that as he read, he was filled with the Spirit of the Lord."
+                      },
+                      {
+                        "ref": "1 Nephi 1:13",
+                        "verse_num": 13,
+                        "verse_id": 31115,
+                        "text": "And he read, saying:"
+                      }
+                    ]
+                  },
+                  {
+                    "ref": "1 Nephi 1:13",
+                    "verse_id": 31115,
+                    "verse_count": 1,
+                    "person_slug": "lehi1",
+                    "voice": "vox_lehi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:13",
+                        "verse_num": 13,
+                        "verse_id": 31115,
+                        "text": "Wo, wo, unto Jerusalem, for I have seen thine abominations!"
+                      }
+                    ]
+                  },
+                  {
+                    "ref": "1 Nephi 1:13-14",
+                    "verse_id": 31115,
+                    "verse_count": 2,
+                    "person_slug": "nephi1",
+                    "voice": "vox_nephi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:13",
+                        "verse_num": 13,
+                        "verse_id": 31115,
+                        "text": "Yea, and many things did my father read concerning Jerusalem—that it should be destroyed, and the inhabitants thereof; many should perish by the sword, and many should be carried away captive into Babylon."
+                      },
+                      {
+                        "ref": "1 Nephi 1:14",
+                        "verse_num": 14,
+                        "verse_id": 31116,
+                        "text": "And it came to pass that when my father had read and seen many great and marvelous things, he did exclaim many things unto the Lord; such as:",
+                        "format": "¶"
+                      }
+                    ]
+                  },
+                  {
+                    "ref": "1 Nephi 1:14",
+                    "verse_id": 31116,
+                    "verse_count": 1,
+                    "person_slug": "lehi1",
+                    "voice": "vox_lehi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:14",
+                        "verse_num": 14,
+                        "verse_id": 31116,
+                        "text": "Great and marvelous are thy works, O Lord God Almighty! Thy throne is high in the heavens, and thy power, and goodness, and mercy are over all the inhabitants of the earth; and, because thou art merciful, thou wilt not suffer those who come unto thee that they shall perish!"
+                      }
+                    ]
+                  },
+                  {
+                    "ref": "1 Nephi 1:15-17",
+                    "verse_id": 31117,
+                    "verse_count": 3,
+                    "person_slug": "nephi1",
+                    "voice": "vox_nephi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:15",
+                        "verse_num": 15,
+                        "verse_id": 31117,
+                        "text": "And after this manner was the language of my father in the praising of his God; for his soul did rejoice, and his whole heart was filled, because of the things which he had seen, yea, which the Lord had shown unto him.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:16",
+                        "verse_num": 16,
+                        "verse_id": 31118,
+                        "text": "And now I, Nephi, do not make a full account of the things which my father hath written, for he hath written many things which he saw in visions and in dreams; and he also hath written many things which he prophesied and spake unto his children, of which I shall not make a full account.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:17",
+                        "verse_num": 17,
+                        "verse_id": 31119,
+                        "text": "But I shall make an account of my proceedings in my days. Behold, I make an abridgment of the record of my father, upon plates which I have made with mine own hands; wherefore, after I have abridged the record of my father then will I make an account of mine own life."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ref": "1 Nephi 1:18-20",
+                "heading": "Lehi₁ Prophesies to the Jews",
+                "verse_id": 31120,
+                "verse_count": 3,
+                "blocks": [
+                  {
+                    "ref": "1 Nephi 1:18-20",
+                    "verse_id": 31120,
+                    "verse_count": 3,
+                    "person_slug": "nephi1",
+                    "voice": "vox_nephi1",
+                    "lines": [
+                      {
+                        "ref": "1 Nephi 1:18",
+                        "verse_num": 18,
+                        "verse_id": 31120,
+                        "text": "Therefore, I would that ye should know, that after the Lord had shown so many marvelous things unto my father, Lehi, yea, concerning the destruction of Jerusalem, behold he went forth among the people, and began to prophesy and to declare unto them concerning the things which he had both seen and heard.",
+                        "format": "¶"
+                      },
+                      {
+                        "ref": "1 Nephi 1:19",
+                        "verse_num": 19,
+                        "verse_id": 31121,
+                        "text": "And it came to pass that the Jews did mock him because of the things which he testified of them; for he truly testified of their wickedness and their abominations; and he testified that the things which he saw and heard, and also the things which he read in the book, manifested plainly of the coming of a Messiah, and also the redemption of the world."
+                      },
+                      {
+                        "ref": "1 Nephi 1:20",
+                        "verse_num": 20,
+                        "verse_id": 31122,
+                        "text": "And when the Jews heard these things they were angry with him; yea, even as with the prophets of old, whom they had cast out, and stoned, and slain; and they also sought his life, that they might take it away. But behold, I, Nephi, will show unto you that the tender mercies of the Lord are over all those whom he hath chosen, because of their faith, to make them mighty even unto the power of deliverance.",
+                        "format": "¶"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "04315665b6f8d3c1585f17ad76146599bd5f400b",
+      "rootFields": [
+        "passagenotes_0",
+        "passagenotes_1",
+        "passagenotes_2"
+      ],
+      "query": "{passagenotes_0:passagenotes(verse_ids:[31103,31104,31105]){commentary{id title preview reference}people{name slug title}places{name info slug}matters{slug name subtitle category}images{title file artist}chiasmus{chiasmus_id title reference scheme}refs{verse_id ref type significant}xrels{rel src_type src_slug src_name dst_type dst_slug dst_name note verse_id}}passagenotes_1:passagenotes(verse_ids:[31106,31107,31108,31109,31110,31111,31112,31113,31114,31115,31116,31117,31118,31119]){commentary{id title preview reference}people{name slug title}places{name info slug}matters{slug name subtitle category}images{title file artist}chiasmus{chiasmus_id title reference scheme}refs{verse_id ref type significant}xrels{rel src_type src_slug src_name dst_type dst_slug dst_name note verse_id}}passagenotes_2:passagenotes(verse_ids:[31120,31121,31122]){commentary{id title preview reference}people{name slug title}places{name info slug}matters{slug name subtitle category}images{title file artist}chiasmus{chiasmus_id title reference scheme}refs{verse_id ref type significant}xrels{rel src_type src_slug src_name dst_type dst_slug dst_name note verse_id}}}",
+      "status": 200,
+      "body": {
+        "data": {
+          "passagenotes_0": {
+            "commentary": [
+              {
+                "id": "1000001101",
+                "title": "A Record of Nephi’s People",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001102",
+                "title": "The Book of Mormon Language",
+                "preview": "In Mormon 9:32–33, Moroni indicates that the plates were written in reformed Egyptian that had been altered by the Nephites according to their manner of speech. Some scholars believe that reformed Egyptian was a type of shorthand. This suggests that reformed Egyptian must not have been as precise and accurate...",
+                "reference": "1 Nephi 1:1-3"
+              },
+              {
+                "id": "1000001103",
+                "title": "Headnote",
+                "preview": "The headnote is a summary of 1 Nephi and is part of the original text. The brief summaries at the head of each chapter are later additions for the reader’s convenience.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001201",
+                "title": "Many Afflictions, Yet Highly Favored",
+                "preview": "Nephi wrote of “many afflictions” yet also acknowledged many blessings from the Lord. His record recounts numerous trials he and others of his family endured while staying faithful and grateful to the Lord.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001301",
+                "title": "많은 고난을 겪었으나 은혜를 크게 입었나니",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001401",
+                "title": "Beaucoup d’afflictions, mais hautement favorisé",
+                "preview": "Néphi parle de « beaucoup d’afflictions » ; néanmoins, il reconnaît avoir reçu de nombreuses bénédictions du Seigneur. Ses annales font état de nombreuses épreuves que lui-même et d’autres membres de sa famille ont subies tout en demeurant fidèles et reconnaissants au Seigneur.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001501",
+                "title": "Trotz vieler Bedrängnisse wurde ihm viel Gunst erwiesen",
+                "preview": "Nephi schrieb von „vielen Bedrängnissen“, bestätigte aber auch, dass der Herr ihn sehr gesegnet hatte. Sein Bericht schildert zahllose Prüfungen, die er und andere Mitglieder seiner Familie ertrugen, während sie dem Herrn treu blieben und ihm dankbar waren.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001701",
+                "title": "Många lidanden, ändå storligen gynnad",
+                "preview": "Nephi skrev om ”många lidanden” men erkände också att han fått många välsignelser av Herren. Han redogör för en mängd prövningar som han och andra i hans familj utstod medan de förblev trofasta och tacksamma mot Herren. I kontrast till detta ser vi också att Laman och Lemuel, liksom många...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000001801",
+                "title": "«Высокое благоволение», несмотря на «многие страдания»",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000002101",
+                "title": "Goodly Parents",
+                "preview": "Nephi, in introducing himself, calls attention to the noble character of his parents. He recognizes the advantages that may come to a child through father and mother, both by means of heredity and superior home environments. He knew the value of parental teaching when coupled with a life worthy of...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000002102",
+                "title": "The Learning of My Father",
+                "preview": "In the Law the Jews were taught the divine origin of the heavens and the earth, through acts of creation; the beginning of the human race, the \"fall\" and its consequences and the promise of redemption. They were taught the lesson of sin and destruction in the flood, but also...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000002103",
+                "title": "Favored of the Lord",
+                "preview": "To Nephi the most valued favor was his knowledge of the goodness and the mysteries of God. Are we, perhaps, prone to look upon afflictions as evidence of divine disapproval and upon temporal advantages, such as wealth, health, pleasures, power, etc., as \"favors\"? Well, they may be blessings, but they...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000002104",
+                "title": "The Mysteries of God",
+                "preview": "These are truths known only by divine revelation. The doctrines of the incarnation, the birth, the death, the resurrection of Christ and, we may add, the salvation for the dead, are mysteries.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000004101",
+                "title": "“An Account of Lehi and His Wife Sariah and His Four Sons”",
+                "preview": "The essential elements are the identification of the writer, the writer's lineage, and at times a statement of the veracity or trustworthiness of the written text. The concept of the colophon was expanded in John A. Tvetnes' \"Colophons in the Book of Mormon\" in Rediscovering the Book of Mormon, ed....",
+                "reference": "1 Nephi 1:1-3"
+              },
+              {
+                "id": "1000004201",
+                "title": "“Born of Goodly Parents”",
+                "preview": "Culture: Nephi’s parents were reared in Old World culture, steeped in its understandings. Nephi’s early education and the formation of his character also took place in the Old World. The peoples of ancient Mediterranean cultures viewed themselves differently than modern Western Europeans and Americans, perhaps the most important being the...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000005101",
+                "title": "“Born of Goodly Parents”",
+                "preview": "This passage has evoked many discourses on the value of good parents, though it is not that to which Nephi was making reference. The use of this text for that purpose is nevertheless most appropriate. Few of life’s treasures are of greater value than righteous parents. What Nephi was explaining,...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000005102",
+                "title": "“Many Afflictions… Highly Favored of the Lord”",
+                "preview": "Life was not intended to be easy. The path of righteousness, that course leading to eternal life, is ever an upward climb and hence uninviting to many. Nephi saw afflictions and blessings as compatible companions. Surely anything that brings us nearer to God is a blessing.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000005103",
+                "title": "“Mysteries of God”",
+                "preview": "The mysteries of God are known only to those who have so lived as to enjoy the companionship of the Holy Ghost. Because of his faithfulness in the face of affliction, Nephi became a rightful heir to these hidden treasures of God.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000006101",
+                "title": "“A Record of My Proceedings”",
+                "preview": "The very first verse of the Book of Mormon points to its being a book of Hebrew origin. In keeping with traditional Hebrew custom, Lehi, as the family patriarch, was responsible for educating his sons. This education included lessons on the law, writings, prophets, and practices of Jewish religion and...",
+                "reference": "1 Nephi 1:1-3"
+              },
+              {
+                "id": "1000007101",
+                "title": "Nephi Seer of Olden Time",
+                "preview": "Among the most recognized and admired of the Lord’s prophet-servants, Nephi exemplifies faith, obedience, steadfastness, visionary leadership, and unflagging valor in cultivating and upholding the testimony of Jesus Christ as our Redeemer and Savior. As a younger contemporary of the prophet Jeremiah, peer of Daniel, and older contemporary of Ezekiel,...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000007102",
+                "title": "“Parents”",
+                "preview": "Goodly parents teach their children concerning the goodness of God and the principles of the gospel of Jesus Christ.Nephi conveys to his readers his gratitude for parental instruction and guidance within the family circle. It is a reminder of the solemn duty of parents to love and instruct their children.In...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000007103",
+                "title": "“Favored”",
+                "preview": "Obedience brings the favor of the Lord.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000008101",
+                "title": "“Having Been Born of Goodly Parents”",
+                "preview": "Nephi began his record with a note about his goodly parents. The adjective goodly may mean distinguished, esteemed, or respected—an allusion to both moral and spiritual status. These days we might consider using the term awesome. Nephi gave particular credit to his father, from whom he had received a proper...",
+                "reference": "1 Nephi 1:1-3"
+              },
+              {
+                "id": "1000009101",
+                "title": "“Goodly Parents”",
+                "preview": "To be a successful father or a successful mother is greater than to be a successful general or a successful statesman. One is universal and eternal greatness, the other is ephemeral… . Can it be arrested? … . The answer is yes … The Lord has given us a plan...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000009102",
+                "title": "Egyptian Colophon",
+                "reference": "1 Nephi 1:1-3"
+              },
+              {
+                "id": "1000010101",
+                "title": "“Born of Goodly Parents”",
+                "preview": "It’s important to note the very first thing Nephi tells us about himself: he has been born “of goodly parents.” He paints Lehi and Sariah, his father and mother, as righteous individuals who dared to defy society’s expectations in order to obey God’s commands.Readers of the Book of Mormon should...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000011101",
+                "title": "“Therefore I Make a Record of My Proceedings in My Days”",
+                "preview": "Now we will commence our study of the Book of Mormon. We start with the opening chapter written by the brilliant young prophet named Nephi. He begins by telling us something about himself. Here is Wendell Noble. Nephi turns out to be a very modest biographer. In this first verse...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000012101",
+                "title": "Nephis Introductory Statement",
+                "preview": "Nephi's introduction is typical of Egyptian writings. Hugh Nibley \"The first three verses of 1 Nephi, sharply set off from the rest of the text, are a typical colophon, a literary device that is highly characteristic of Egyptian compositions. Egyptian literary writings regularly close with the formula iw-f-pw 'thus it...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000012102",
+                "title": "“I Nephi Having Been Born of Goodly Parents”",
+                "preview": "Joseph F. Smith“After all, to do well those things which God ordained to be the common lot of all man-kind, is the truest greatness. To be a successful father or a successful mother is greater than to be a successful general or a successful statesman. I feel that I would...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000012103",
+                "title": "“I Was Taught Somewhat in All the Learning of My Father”",
+                "preview": "Lehi was known to be wealthy, and some have speculated that he was a merchant who had frequent trade with Egyptian merchants. There was considerable cultural influence from Egypt in Jerusalem at this time and Lehi certainly knew the Egyptian language. Lehi was also well versed in the things of...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000012104",
+                "title": "“Having Seen Many Afflictions in the Course of My Days Having Been Highly Favored of the Lord”",
+                "preview": "Nephi is making this record long after his arrival in the land of promise. His writings are more like his personal memoirs than a daily journal. This is significant because his record is colored by the wisdom and perspective of his age; unnecessary details of daily affairs are not included....",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000013101",
+                "title": "“Nephi”",
+                "preview": "According to Paul Hoskisson, there are six possible consonantal roots for the name Nephi that might conform to common Semitic noun pattern, however none of them seem to appear in Hebrew in any form that can be applied to the name Nephi. Although etymologies from Egyptian cannot be ruled out,...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000013102",
+                "title": "“I Was Taught Somewhat in All the Learning of My Father”",
+                "preview": "W. J. Moulton points out that in the Jewish culture, \"the parents were the chief teachers of their children and the home the only school. One might wonder what it was that Nephi's father taught his son, or why Nephi didn't choose to identify his father in this introduction to...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000013103",
+                "title": "“The Lord”",
+                "preview": "According to Susan Easton Black: The Book of Mormon prophets mentioned some form of Christ's name on an average of once every 1.7 verses. When we realize that a verse usually consists of one sentence, it appears that we cannot, on the average, read two sentences in the Book of...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000013104",
+                "title": "“Having Had a Great Knowledge of the Mysteries of God”",
+                "preview": "In another part of the Book of Mormon account, we find a circumstance that might shed some additional light on the term \"goodness.\" This is the same Mormon after whom the Book of Mormon is named. In parallel columns of similar passages from the Book of Mormon and from the...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000016101",
+                "title": "1 Nephi 1:1 Textual Variants",
+                "preview": "Of course, the repeated article is unexpected in English, thus the tendency to accidentally drop it. Moreover, there is no example in the text where the repeated article has been consciously edited out. Instead, the loss is sporadic and unsystematic and not restricted to any one period in the history...",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000018101",
+                "title": "What does goodly mean?",
+                "preview": "Goodly has a few definitions in the 1828 edition of Webster’s American Dictionary of the English Language. The first two definitions include the following:1.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000018102",
+                "title": "What do “goodly parents” have to do with education and learning language?",
+                "preview": "“Nephi began his record with a note about his goodly parents.",
+                "reference": "1 Nephi 1:1"
+              },
+              {
+                "id": "1000004801",
+                "title": "Title Page: Part I",
+                "preview": "The Book of Mormon. An Account Written by the Hand of Mormon upon Plates Taken from the Plates of Nephi.Comments.The title of The Book of Mormon consists of a title and a subtitle. They were written on the same line in the printer’s manuscript, but the compositor set them separately....",
+                "reference": "1 Nephi 1:2"
+              },
+              {
+                "id": "1000004802",
+                "title": "Title Page: Part II",
+                "preview": "Wherefore, it is an abridgment of the record of the people of Nephi, and also of the Lamanites—Written to the Lamanites, who are a remnant of the house of Israel; and also to Jew and Gentile—Written by way of commandment, and also by the spirit of prophecy and of revelation—Written...",
+                "reference": "1 Nephi 1:2"
+              }
+            ],
+            "people": [
+              {
+                "name": "Egyptians",
+                "slug": "egyptians",
+                "title": "People of Egypt, Oppressors of Israel"
+              },
+              {
+                "name": "Jews",
+                "slug": "jews",
+                "title": "Descendents of Judah, representatives of Israel"
+              },
+              {
+                "name": "Nephi1",
+                "slug": "nephi1",
+                "title": "Son of Lehi1, prophet and founder of Nephites"
+              },
+              {
+                "name": "Egyptians",
+                "slug": "egyptians",
+                "title": "People of Egypt, Oppressors of Israel"
+              },
+              {
+                "name": "Jews",
+                "slug": "jews",
+                "title": "Descendents of Judah, representatives of Israel"
+              },
+              {
+                "name": "Nephi1",
+                "slug": "nephi1",
+                "title": "Son of Lehi1, prophet and founder of Nephites"
+              }
+            ],
+            "matters": [
+              {
+                "slug": "family",
+                "name": "Family",
+                "subtitle": "Family roles in Nephite society",
+                "category": "society-and-custom"
+              },
+              {
+                "slug": "language",
+                "name": "Language",
+                "subtitle": "Inherited speech and writing preserved across generations",
+                "category": "language-and-literature"
+              },
+              {
+                "slug": "learning",
+                "name": "Learning",
+                "subtitle": "Education, literacy, and cultivated understanding",
+                "category": "language-and-literature"
+              },
+              {
+                "slug": "reformed-egyptian",
+                "name": "Reformed Egyptian",
+                "subtitle": "The Nephites' altered script used for their engraved records",
+                "category": "language-and-literature"
+              },
+              {
+                "slug": "family",
+                "name": "Family",
+                "subtitle": "Family roles in Nephite society",
+                "category": "society-and-custom"
+              },
+              {
+                "slug": "language",
+                "name": "Language",
+                "subtitle": "Inherited speech and writing preserved across generations",
+                "category": "language-and-literature"
+              },
+              {
+                "slug": "learning",
+                "name": "Learning",
+                "subtitle": "Education, literacy, and cultivated understanding",
+                "category": "language-and-literature"
+              },
+              {
+                "slug": "reformed-egyptian",
+                "name": "Reformed Egyptian",
+                "subtitle": "The Nephites' altered script used for their engraved records",
+                "category": "language-and-literature"
+              }
+            ],
+            "images": [
+              {
+                "title": "Reformed Egyptian",
+                "file": "brinkerhoff_characters_plat_HR.jpg",
+                "artist": "Community of Christ"
+              },
+              {
+                "title": "“I Nephi”",
+                "file": "Vol1_018.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“Taught Somewhat in All the Learning of My Father”",
+                "file": "Vol1_020.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“I Make a Record”",
+                "file": "BoM-Reader_018_05.jpg",
+                "artist": "Intellectual Reserve"
+              }
+            ],
+            "chiasmus": [
+              {
+                "chiasmus_id": "9ca9af736d",
+                "title": "Record of Knowledge",
+                "reference": "1 Nephi 1:1-3",
+                "scheme": "ABCDCBA"
+              }
+            ],
+            "refs": [
+              {
+                "verse_id": 12875,
+                "ref": "job 1:5",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 17017,
+                "ref": "prov 22:1",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 32703,
+                "ref": "enos 1:1",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 32794,
+                "ref": "mosiah 1:2",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 32796,
+                "ref": "mosiah 1:4",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 37105,
+                "ref": "morm 9:32",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 32798,
+                "ref": "mosiah 1:6",
+                "type": "xref",
+                "significant": 0
+              }
+            ],
+            "xrels": [
+              {
+                "rel": "paired-with",
+                "src_type": "matter",
+                "src_slug": "reformed-egyptian",
+                "src_name": "Reformed Egyptian",
+                "dst_type": "matter",
+                "dst_slug": "language",
+                "dst_name": "Language",
+                "note": "Reformed Egyptian is the specific inherited script within the broader concept of language (1 Nephi 1:2).",
+                "verse_id": 31104
+              },
+              {
+                "rel": "exemplified-by",
+                "src_type": "matter",
+                "src_slug": "reformed-egyptian",
+                "src_name": "Reformed Egyptian",
+                "dst_type": "people",
+                "dst_slug": "nephi1",
+                "dst_name": "Nephi1",
+                "note": "Writes his record in the mixed learning-of-the-Jews and language-of-the-Egyptians script (1 Nephi 1:2).",
+                "verse_id": 31104
+              }
+            ]
+          },
+          "passagenotes_1": {
+            "commentary": [
+              {
+                "id": "1000204801",
+                "title": "1 Nephi 1:3",
+                "preview": "Nephi makes an important statement. He gives his personal relationship to the text. He has written it himself, and he declares that it is a true record, according to his knowledge. This statement is a typical addition to an ancient document, and is called a colophon.A colophon served to identify...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301101",
+                "title": "Prophets to Warn the People",
+                "preview": "We know these included Jeremiah, Nahum, Habakkuk, and Zephaniah. In Jeremiah 35:15 a similar comment is made about numerous prophets being sent by the Lord to warn the people.",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301102",
+                "title": "Political Conditions",
+                "preview": "For three years the Pharaoh of Egypt exercised political control of the kingdom of Judah through the puppet Jehoiakim. Instead of Egyptian foreigners ruling their country, Babylonian foreigners took their place. Southern Palestine became a Babylonian vassal state. Unfortunately for all concerned, they allowed the quisling Jehoiakim, Jewish appointee of...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301201",
+                "title": "Prophets Warn the People",
+                "preview": "Babylonian world domination took control of the kingdom of Judah about 605 B.C. when Jehoiakim was king of Judah. Jehoiakim attempted a revolt against Babylon. Babylonian forces put Jerusalem under siege. Jehoiakim was either killed or captured. Zedekiah, the uncle of Jehoiakim, was appointed by Babylon to the throne. It...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301301",
+                "title": "선지자는 백성들에게 경고한다",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301401",
+                "title": "Des prophètes avertissent le peuple",
+                "preview": "Babylone, décidée à dominer le monde, s’empara du royaume de Juda vers 605 av. J.-C. alors que Jojakim était roi de Juda. Jojakim tenta une révolte contre Babylone. Les troupes babyloniennes assiégèrent Jérusalem. Jojakim fut tué ou capturé. Babylone mit sur le trône Sédécias, l’oncle de Jojakim. Ce fut une...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301501",
+                "title": "Propheten warnen das Volk",
+                "preview": "Das babylonisches Weltreich übernahm um 605 v. Chr. die Macht im Königreich Juda, als Jojachin dort König war. Jojachin wagte einen Aufstand gegen Babylon. Die babylonischen Streitkräfte belagerten Jerusalem. Jojachin wurde entweder getötet oder gefangen genommen. Zidkija, Jojachins Onkel, wurde von Babylon als König eingesetzt. Unter dem Volk Juda herrschte...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301701",
+                "title": "Profeter varnar folket",
+                "preview": "Det babyloniska världsherraväldet tog kontroll över Juda rike omkring 605 f. Kr. då Jojakim var kung över Juda. Jojakim försökte sig på en revolt mot Babylon. De babyloniska styrkorna belägrade Jerusalem. Jojakim blev antingen dödad eller tillfångatagen. Sidkia, farbror till Jojakim, utsågs av Babylon till tronen. Det var en tid...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000301801",
+                "title": "Пророки предостерегают народ",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000302101",
+                "title": "The First Year of the Reign of Zedekiah",
+                "preview": "That is the time in which the great story of Nephi begins. Zedekiah reigned between 597 and 586 B.C., and according to 2 Chronicles 36:11, he was twenty-one years of age, when Nebuchadnezzar, who had extended the Babylonian Empire to the coast of the Mediterranean, appointed him king over Judah....",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000303101",
+                "title": "The Date of the First Year of the Reign of Zedekiah King of Judah",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000303102",
+                "title": "“There Came Many Prophets Prophesying Unto the People”",
+                "preview": "Among these prophets is Jeremiah. The Book of Mormon would indicate that another prophet in Jerusalem during this period was Lehi. Jeremiah was evidently a descendant of Judah, and his writings are found in the Bible—the “stick of Judah.”",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000304101",
+                "title": "“The First Year of the Reign of Zedekiah”",
+                "preview": "Historical background: This verse provides critical time and culture grounding for our understanding of the Book of Mormon. In the first case, it provides us an opportunity to place a date on the beginning of the Book of Mormon events. All we need to do is find out the year...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000304201",
+                "title": "“The First Year of the Reign of Zedekiah”",
+                "preview": "History/Chronology: This verse provides critical temporal and cultural background for our understanding of the Book of Mormon because it provides a beginning date for Book of Mormon events. LDS scholar S. Kent Brown believes: “There is reason to believe that Lehi may have known Jeremiah personally. Jeremiah had grown up...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000305101",
+                "title": "“Many Prophets”",
+                "preview": "The testimony of no prophet stands alone. There may well have been others of whom we have no record.",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000306101",
+                "title": "“The First Year of the Reign of Zedekiah”",
+                "preview": "What period of time Lehi spent in Jerusalem after the first year of Zedekiah’s reign is not mentioned, but, since Nephi does not mention another year, it is generally assumed that he went into the wilderness that same year. “At Jerusalem” suggests the area of Jerusalem but not necessarily the...",
+                "reference": "1 Nephi 1:4-6"
+              },
+              {
+                "id": "1000307101",
+                "title": "Lehi, Visionary Guide to the Promised Land",
+                "preview": "We esteem Lehi as a visionary guide who alerts us to the destructive consequences of wickedness and pride, and who encourages us to gather our own families to the “promised land,” the holy places of security and well-being—stakes, homes, and temples—appointed by God for the blessing of His sons and...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000308101",
+                "title": "“There Came Many Prophets”",
+                "preview": "Nephi wrote that “there came many prophets, prophesying unto the people that they must repent, or the great city Jerusalem must be destroyed.” For such a dramatic and devastating destruction as was coming, the cast of prophets was indeed, as the Book of Mormon says, “many.”",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000309101",
+                "title": "“It Came to Pass”",
+                "preview": "Simply outrageous—as English historical texts… . Dramatic texts are held together by the constant repetition of … ‘It came to pass.’",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000309102",
+                "title": "“The Reign of Zedekiah”",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000309103",
+                "title": "Lehi Dwelt at Jerusalem",
+                "preview": "The preposition ‘at’ in this case could mean on, in, within, close by, or near. Lehi could have lived several miles away and still lived at Jerusalem. It is recorded at least 33 times throughout the Book of Mormon that Lehi and Nephi went out from “the land of Jerusalem.”...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000310101",
+                "title": "“The First Year of the Reign of Zedekiah”",
+                "preview": "The basic time frame of “the first year of the reign of Zedekiah” is around 598 BCE. Babylonian invaders had already made significant inroads into Judah by the time Zedekiah took the throne, and because he was installed by the Babylonian king Nebuchadnezzar as a sort of regional puppet ruler,...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000311101",
+                "title": "“The Great City Jerusalem Must Be Destroyed”",
+                "preview": "The first year of the reign of King Zedekiah was 600 B.C. and this is the year when the Book of Mormon begins. However, 600 B.C.was a terrible year for Jerusalem. Nebuchadnezzar, king of Babylon, made his first major assault on Jerusalem and temporarily besieged the city. He looted the...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000312101",
+                "title": "Lehi is a Biblical Name",
+                "preview": "Judges 15 records that the Philistines came to a place called \"Lehi\" to battle the men of Judah. Lehi was within the area given to the tribe of Judah after the Israelites had settled in Canaan. The name Lehi means \"jawbone\" or \"cheekbone\".",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000312102",
+                "title": "Why Was There More Than One Prophet in the Days of Lehi",
+                "preview": "Some students of the gospel identify so strongly with the president of the church as \"the Prophet\" that they are bothered by the presence of multiple prophets in Old Testament times. Who was the President of the Church in Lehi's day? Was there one predominant prophet? First of all, there...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000312103",
+                "title": "“There Came Many Prophets”",
+                "preview": "The justice of God requires that he warn the people before they are destroyed. 2 Kings 17:13 says Yet the Lord testified against Israel, and against Judah, by all the prophets, and by all the seers, saying, Turn ye from your evil ways. In the case of the Babylonian captivity,...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313101",
+                "title": "“The First Year of the Reign of Zedekiah - Spackman Theory”",
+                "preview": "The tablets were translated in 1956. In the title and superscription to the book of Third Nephi we find the following:The book of Nephi the son of Nephi, who was the son of Helaman. Today, however, the chronologists have gradually changed their date until now they are designating 598 B.C....",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313102",
+                "title": "“Lehi”",
+                "preview": "According to Lynn and Hope Hilton, of all the subjects we have advanced concerning the Lehi Trail, the one that evokes the greatest surprise is the Lihyanites. There was an ancient Arab tribe with that name. . . . Their name, \"Lihyan,\" means in English \"the people of Lehi.\" ....",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313103",
+                "title": "“In All His Days”",
+                "preview": "Lehi could have lived several miles away and still lived at Jerusalem. It is recorded at least 33 times throughout the Book of Mormon that Lehi and Nephi went out from “the land of Jerusalem.” According to David and JoAnn Seely, we do not know when or under what circumstances...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313104",
+                "title": "“There Came Many Prophets Prophesying Unto the People That They Must Repent”",
+                "preview": "According to David and JoAnn Seely, Jeremiah and Lehi are an interesting study in contrast. Both were prophets, but Lehi was called to leave Jerusalem and deliver his family from destruction, while Jeremiah was called to stay and witness the destruction and exile of his people… .The lives of Jeremiah...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313105",
+                "title": "“That”",
+                "preview": "The word “that” is found on the Original Manuscript and conforms to the frequency of use of this phrase in the rest of the Book of Mormon. We know the names of four of the prophets of that day--Lehi, Ezekiel, Jeremiah, Daniel. Lehi’s call was to lead a colony out...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000313106",
+                "title": "“The Great City Jerusalem”",
+                "preview": "According to John Sorenson, the distinction is significant. The terminology applied by Nephi to Jewish Jerusalem and Nazareth gives us an idea about the size and function of the settlements called cities in Book of Mormon terminology. Research on cities in the ancient Holy Land helps us grasp the meaning...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000316101",
+                "title": "1 Nephi 1:4 Textual Variants",
+                "preview": "There is no change in the level of ink ﬂow, which implies that the correction was immediate and reﬂects the reading of the original manuscript rather than editing on the part of Oliver. There really would have been no motivation for the scribe to have added this particular information about...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000316102",
+                "title": "1 Nephi 1:4 Textual Variants",
+                "preview": "The level of ink ﬂow is unchanged, so the correction seems to be immediate.",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000318101",
+                "title": "Why does the Book of Mormon repeatedly use the phrase “it came to pass”?",
+                "preview": "Biblical scholars have long known that the phrase “it came to pass” is a good translation of a common Hebrew element. Hugh Nibley points out that “it happened that” or “it came to pass” are also “standard Egyptian practice.” “In Egyptian,” according to Hugh Nibley, “these expressions were not merely...",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000318102",
+                "title": "When did the events in Jerusalem involving the prophet Lehi occur?",
+                "preview": "When did the events in Jerusalem involving the prophet Lehi occur?",
+                "reference": "1 Nephi 1:4"
+              },
+              {
+                "id": "1000304801",
+                "title": "1 Nephi 1:4",
+                "preview": "The prophets were prophesying that Babylon would destroy Jerusalem, but they were probably not believed because Babylon had already dominated Judah and Jerusalem. Zedekiah was king only because the Babylonians installed him. Thus, the prophets were not saying that Babylon would come, because it had already come. They were prophesying...",
+                "reference": "1 Nephi 1:5"
+              },
+              {
+                "id": "1000317102",
+                "title": "Many Prophets in Jerusalem",
+                "preview": "When an author writes a book, he tries to put the thesis statement clearly toward the beginning. First Nephi, Chapter One, is foundational. It establishes the foundational doctrine that the Lord speaks to His people through prophets. It is clear that, for Nephi, this doctrine must be understood upfront. Nephi...",
+                "reference": "1 Nephi 1:5"
+              },
+              {
+                "id": "1000317103",
+                "title": "Might Lehi Have Been Present at Urijah’s or Jeremiah’s Trials?",
+                "preview": "When Urijah was extradited from Egypt and was publicly executed and refused a burial, Lehi may well have been present. The killing of this prophet, who spoke out against the unrepentant leaders in Jerusalem, would have stood as a sober warning to any other prophets who dared to defy the...",
+                "reference": "1 Nephi 1:5"
+              },
+              {
+                "id": "1000317104",
+                "title": "Babylonian Rule and Jewish Rebellion",
+                "preview": "At the time of Lehi’s ministry, Jerusalem had already been conquered. Babylon had taken the first wave of people into captivity. Those left in Jerusalem were allowed to stay on the condition that if they behaved themselves, they would be made into a vassal state, and if they paid taxes...",
+                "reference": "1 Nephi 1:5"
+              }
+            ],
+            "people": [
+              {
+                "name": "Angels",
+                "slug": "angels",
+                "title": "Heavenly Hosts"
+              },
+              {
+                "name": "Babylonians",
+                "slug": "babylonians",
+                "title": "Conquerors of Jerusalem, Exilers of Jews"
+              },
+              {
+                "name": "Jerusalem Prophets",
+                "slug": "jerusalem-prophets",
+                "title": "Prophets Urging Jerusalem’s Repentance"
+              },
+              {
+                "name": "Judah",
+                "slug": "judah",
+                "title": "Son of Jacob, Father of Jews"
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Nephi1",
+                "slug": "nephi1",
+                "title": "Son of Lehi1, prophet and founder of Nephites"
+              },
+              {
+                "name": "Twelve Apostles",
+                "slug": "twelve-apostles",
+                "title": "The chosen of Jesus"
+              },
+              {
+                "name": "Zedekiah1",
+                "slug": "zedekiah1",
+                "title": "Last king of Judah"
+              },
+              {
+                "name": "Jerusalem Prophets",
+                "slug": "jerusalem-prophets",
+                "title": "Prophets Urging Jerusalem’s Repentance"
+              },
+              {
+                "name": "Judah",
+                "slug": "judah",
+                "title": "Son of Jacob, Father of Jews"
+              },
+              {
+                "name": "Zedekiah1",
+                "slug": "zedekiah1",
+                "title": "Last king of Judah"
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Angels",
+                "slug": "angels",
+                "title": "Heavenly Hosts"
+              },
+              {
+                "name": "Angels",
+                "slug": "angels",
+                "title": "Heavenly Hosts"
+              },
+              {
+                "name": "Twelve Apostles",
+                "slug": "twelve-apostles",
+                "title": "The chosen of Jesus"
+              },
+              {
+                "name": "Babylonians",
+                "slug": "babylonians",
+                "title": "Conquerors of Jerusalem, Exilers of Jews"
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Nephi1",
+                "slug": "nephi1",
+                "title": "Son of Lehi1, prophet and founder of Nephites"
+              }
+            ],
+            "places": [
+              {
+                "name": "Babylon",
+                "info": "Hostile empire; conquerers of Judah",
+                "slug": "babylon"
+              },
+              {
+                "name": "Jerusalem1",
+                "info": "Capital of the kingdom of Judah",
+                "slug": "jerusalem-1"
+              },
+              {
+                "name": "Judah",
+                "info": "Southern kingdom of Israelites",
+                "slug": "judah"
+              }
+            ],
+            "matters": [
+              {
+                "slug": "astronomy",
+                "name": "Astronomy",
+                "subtitle": "Heavenly bodies and celestial events",
+                "category": "natural-feature"
+              },
+              {
+                "slug": "book-given-to-lehi",
+                "name": "Book Given to Lehi",
+                "subtitle": "Book a heavenly messenger gives Lehi to read",
+                "category": "record"
+              },
+              {
+                "slug": "lehis-bed",
+                "name": "Lehi’s Bed",
+                "subtitle": "Bed in Lehi’s Jerusalem house where he collapses after his first vision",
+                "category": "building"
+              },
+              {
+                "slug": "lehis-house-at-jerusalem",
+                "name": "Lehi's House at Jerusalem",
+                "subtitle": "Family residence Lehi fled from",
+                "category": "building"
+              },
+              {
+                "slug": "lehis-pillar-of-fire",
+                "name": "Lehi's Pillar of Fire",
+                "subtitle": "Fire pillar that rested on a rock before Lehi",
+                "category": "sacred-object"
+              },
+              {
+                "slug": "lehis-record",
+                "name": "Lehi's Record",
+                "subtitle": "Record Lehi keeps of his life and visions",
+                "category": "record"
+              },
+              {
+                "slug": "rock-before-lehi",
+                "name": "Rock Before Lehi",
+                "subtitle": "Rock on which Lehi's pillar of fire rested",
+                "category": "natural-feature"
+              },
+              {
+                "slug": "swords",
+                "name": "Swords",
+                "subtitle": "War blade of Nephite, Lamanite, and Jaredite armies",
+                "category": "weapon"
+              },
+              {
+                "slug": "visions-and-dreams",
+                "name": "Visions and Dreams",
+                "subtitle": "Experiences recorded, interpreted, disputed, and acted upon",
+                "category": "religious-life"
+              },
+              {
+                "slug": "lehis-pillar-of-fire",
+                "name": "Lehi's Pillar of Fire",
+                "subtitle": "Fire pillar that rested on a rock before Lehi",
+                "category": "sacred-object"
+              },
+              {
+                "slug": "rock-before-lehi",
+                "name": "Rock Before Lehi",
+                "subtitle": "Rock on which Lehi's pillar of fire rested",
+                "category": "natural-feature"
+              },
+              {
+                "slug": "lehis-bed",
+                "name": "Lehi’s Bed",
+                "subtitle": "Bed in Lehi’s Jerusalem house where he collapses after his first vision",
+                "category": "building"
+              },
+              {
+                "slug": "lehis-house-at-jerusalem",
+                "name": "Lehi's House at Jerusalem",
+                "subtitle": "Family residence Lehi fled from",
+                "category": "building"
+              },
+              {
+                "slug": "astronomy",
+                "name": "Astronomy",
+                "subtitle": "Heavenly bodies and celestial events",
+                "category": "natural-feature"
+              },
+              {
+                "slug": "book-given-to-lehi",
+                "name": "Book Given to Lehi",
+                "subtitle": "Book a heavenly messenger gives Lehi to read",
+                "category": "record"
+              },
+              {
+                "slug": "swords",
+                "name": "Swords",
+                "subtitle": "War blade of Nephite, Lamanite, and Jaredite armies",
+                "category": "weapon"
+              },
+              {
+                "slug": "lehis-record",
+                "name": "Lehi's Record",
+                "subtitle": "Record Lehi keeps of his life and visions",
+                "category": "record"
+              },
+              {
+                "slug": "visions-and-dreams",
+                "name": "Visions and Dreams",
+                "subtitle": "Experiences recorded, interpreted, disputed, and acted upon",
+                "category": "religious-life"
+              }
+            ],
+            "images": [
+              {
+                "title": "Prophesying Unto The People",
+                "file": "lehi-preaching.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "Jerusalem's Destruction",
+                "file": "jerusalem-destroyed.jpg",
+                "artist": "Gary Kapp"
+              },
+              {
+                "title": "Lehi and the Pillar of Fire",
+                "file": "2-2.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "Lehi’s Vision",
+                "file": "2-3.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "Lehi and the Book",
+                "file": "2-4.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "“Prophesying Unto the People”",
+                "file": "2-1.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "“There Came Many Prophets”",
+                "file": "Vol1_022.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“They Must Repent”",
+                "file": "Vol1_024.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“There Came a Pillar of Fire”",
+                "file": "Vol1_026.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“He Saw God Sitting Upon His Throne”",
+                "file": "Vol1_027.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“One Descending Out of the Midst of Heaven”",
+                "file": "Vol1_028.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“Gave Unto Him a Book”",
+                "file": "Vol1_030.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“Jerusalem Should Be Destroyed”",
+                "file": "Vol1_032.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“Many Should Be Carried Away Captive”",
+                "file": "Vol1_034.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“His Whole Heart Was Filled”",
+                "file": "Vol1_035.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“My Father Lehi”",
+                "file": "BoM-Reader_018_02.jpg",
+                "artist": "Intellectual Reserve"
+              },
+              {
+                "title": "“Many Prophets”",
+                "file": "BoM-Reader_018_06.jpg",
+                "artist": "Intellectual Reserve"
+              },
+              {
+                "title": "“Overcome with the Spirit”",
+                "file": "BoM-Reader_018_07.jpg",
+                "artist": "Intellectual Reserve"
+              },
+              {
+                "title": "“Many Should Perish by the Sword”",
+                "file": "BoM-Reader_019_01.jpg",
+                "artist": "Intellectual Reserve"
+              }
+            ],
+            "chiasmus": [
+              {
+                "chiasmus_id": "ba8252e6f3",
+                "title": "Visions and Prophecies",
+                "reference": "1 Nephi 1:15-18",
+                "scheme": "ABCaDbDcDdDdDcDbEaEaDbDcDcDbCaB𝛼B𝛃B𝛾B𝜹B𝜹B𝛾B𝛃A𝛼"
+              }
+            ],
+            "refs": [
+              {
+                "verse_id": 10221,
+                "ref": "2kgs 24:18",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 12004,
+                "ref": "2chr 36:10",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 12009,
+                "ref": "2chr 36:15",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 15189,
+                "ref": "ps 79:3",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19281,
+                "ref": "jer 13:14",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 19448,
+                "ref": "jer 21:7",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19591,
+                "ref": "jer 26:18",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19593,
+                "ref": "jer 26:20",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19876,
+                "ref": "jer 37:1",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 20041,
+                "ref": "jer 44:30",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 20162,
+                "ref": "jer 49:34",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 20280,
+                "ref": "jer 52:3",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 31135,
+                "ref": "1ne 2:13",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31724,
+                "ref": "2ne 1:4",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 32927,
+                "ref": "mosiah 6:4",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 33775,
+                "ref": "alma 7:10",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 35669,
+                "ref": "hel 5:6",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 35805,
+                "ref": "hel 8:20",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 1582,
+                "ref": "ex 3:2",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 19649,
+                "ref": "jer 29:13",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 30371,
+                "ref": "james 5:16",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 31831,
+                "ref": "2ne 4:24",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 2978,
+                "ref": "lev 9:24",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 6676,
+                "ref": "judg 6:21",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 20466,
+                "ref": "ezek 1:1",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31345,
+                "ref": "1ne 11:14",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 35687,
+                "ref": "hel 5:24",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 41937,
+                "ref": "jsh 1:30",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 22025,
+                "ref": "dan 10:9",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 31584,
+                "ref": "1ne 17:47",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 31637,
+                "ref": "1ne 19:20",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 34398,
+                "ref": "alma 27:17",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 41927,
+                "ref": "jsh 1:20",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 7287,
+                "ref": "1sam 3:10",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31219,
+                "ref": "1ne 5:4",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 34685,
+                "ref": "alma 36:22",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 35711,
+                "ref": "hel 5:48",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 40667,
+                "ref": "dc 110:2",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 41291,
+                "ref": "dc 137:1",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19427,
+                "ref": "jer 20:4",
+                "type": "xref",
+                "significant": -1
+              }
+            ],
+            "xrels": [
+              {
+                "rel": "includes",
+                "src_type": "matter",
+                "src_slug": "houses",
+                "src_name": "Houses",
+                "dst_type": "matter",
+                "dst_slug": "lehis-house-at-jerusalem",
+                "dst_name": "Lehi's House at Jerusalem",
+                "note": "The family residence Lehi fled from (1 Nephi 1:7; 2:4).",
+                "verse_id": 31109
+              },
+              {
+                "rel": "owned-by",
+                "src_type": "matter",
+                "src_slug": "lehis-house-at-jerusalem",
+                "src_name": "Lehi's House at Jerusalem",
+                "dst_type": "people",
+                "dst_slug": "lehi1",
+                "dst_name": "Lehi1",
+                "note": "Lehi's family residence at Jerusalem (1 Nephi 1:7)",
+                "verse_id": 31109
+              },
+              {
+                "rel": "witnessed-by",
+                "src_type": "matter",
+                "src_slug": "lehis-house-at-jerusalem",
+                "src_name": "Lehi's House at Jerusalem",
+                "dst_type": "people",
+                "dst_slug": "lehi1",
+                "dst_name": "Lehi1",
+                "note": "Lehi overcome with vision upon his bed (1 Nephi 1:7)",
+                "verse_id": 31109
+              },
+              {
+                "rel": "spoken-by",
+                "src_type": "matter",
+                "src_slug": "astronomy",
+                "src_name": "Astronomy",
+                "dst_type": "people",
+                "dst_slug": "nephi1",
+                "dst_name": "Nephi1",
+                "note": "Describes vision of heavenly brightness (1 Nephi 1:9-10)",
+                "verse_id": 31111
+              },
+              {
+                "rel": "related-to",
+                "src_type": "matter",
+                "src_slug": "visions-and-dreams",
+                "src_name": "Visions and Dreams",
+                "dst_type": "matter",
+                "dst_slug": "records",
+                "dst_name": "Records",
+                "note": "Lehi's visions and dreams are explicitly said to be written (1 Nephi 1:17).",
+                "verse_id": 31119
+              }
+            ]
+          },
+          "passagenotes_2": {
+            "commentary": [
+              {
+                "id": "1001704201",
+                "title": "“He Began to Prophesy and to Declare Unto Them”",
+                "reference": "1 Nephi 1:18"
+              },
+              {
+                "id": "1001706101",
+                "title": "“Lehi Began to Prophesy”",
+                "preview": "Lehi now begins his active ministry as a special witness of the Lord. As a special witness of the Messiah, Lehi prophesies to his people. He becomes another witness along with the many prophets who had previously come to warn Jerusalem. It is typical of a wicked generation to reject...",
+                "reference": "1 Nephi 1:18-20"
+              },
+              {
+                "id": "1001709101",
+                "title": "Lehi the Missionary",
+                "reference": "1 Nephi 1:18"
+              },
+              {
+                "id": "1001710101",
+                "title": "“The Destruction of Jerusalem”",
+                "reference": "1 Nephi 1:18-19"
+              },
+              {
+                "id": "1001711101",
+                "title": "“The Redemption of the World”",
+                "preview": "In these two verses we learn that Lehi told the people of Jerusalem three things. First, he told them of their wickedness and abominations. Secondly he told them that unless they repented Jerusalem would be completely destroyed just like Jeremiah said it would. And third, Lehi told the people of...",
+                "reference": "1 Nephi 1:18-19"
+              },
+              {
+                "id": "1001716101",
+                "title": "1 Nephi 1:18 Textual Variants",
+                "reference": "1 Nephi 1:18"
+              },
+              {
+                "id": "1001704801",
+                "title": "1 Nephi 1:18-20",
+                "preview": "After Nephi’s aside in verses 16 and 17, he returns to the important part of his father’s story. It was certainly important to record Lehi’s divine commission as a prophet, and equally important to place that commission in the context of the times and the message. His calling was to...",
+                "reference": "1 Nephi 1:19-2:1"
+              },
+              {
+                "id": "1001717102",
+                "title": "Lehi Prophesies to Jerusalem Concerning its Destruction",
+                "preview": "In 605 BC, as Lehi began prophesying, the Assyrians had conquered Egypt. They may have over-stretched themselves, spreading their forces thin all the way down to Egypt. The Assyrians were now vulnerable on their east flank, and Babylon decided to move in and take over. These circumstances then allowed Babylon...",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001802101",
+                "title": "The Coming of a Messiah",
+                "preview": "The message of Lehi included a promise of the coming of the Redeemer of the world.",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001804101",
+                "title": "“They Were Angry with Him”",
+                "preview": "Verses 19 and 20 show two phases in the reaction of the sinful to the message of righteousness. The first is to mock, and the second is to attack. The Book of Mormon is quite instructive on the way in which the gospel can effect the unrighteous. For instance Lehi...",
+                "reference": "1 Nephi 1:19-20"
+              },
+              {
+                "id": "1001804201",
+                "title": "“They Also Sought His Life”",
+                "preview": "Hearing the truth causes pain to the sinful soul. The sinner who chooses to repent will still experience some form of moral or emotional pain, leading to godly sorrow, cleansing, and forgiveness.In contrast, the unrepentant sinner attempts to escape from the pain, often by one of the two reactions described...",
+                "reference": "1 Nephi 1:19-20"
+              },
+              {
+                "id": "1001805101",
+                "title": "“Even As with the Prophets of Old”",
+                "preview": "Persecution has been the common lot of prophets and righteous peoples of all ages. Paul described a prophet's lot as one of mockings, scourgings, bonds, and imprisonments.",
+                "reference": "1 Nephi 1:19-20"
+              },
+              {
+                "id": "1001805102",
+                "title": "“They Also Sought His Life”",
+                "preview": "Lehi was mocked and his life sought not alone because of his denouncing the wickednes of his people and his prophecy of doom for the inhabitants of Jerusalem but also because of his prophecy of the coming of a Messiah. Many prophets both before and after him had been or...",
+                "reference": "1 Nephi 1:19-20"
+              },
+              {
+                "id": "1001813101",
+                "title": "“The Jews Did Mock Him Because of the Things Which He Testified”",
+                "preview": "In 1 Nephi 1:19 it says that “the Jews did mock him because of the things which he testified.” The Jews loved to hear this heroic account of future glory so we know it was not for this ”coming of a Messiah\" that Lehi was mocked. However, there was another...",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001813102",
+                "title": "“The Jews Did Mock Him Lehi and They Sought His Life”",
+                "preview": "According to Tom Cherrington, one should take special notice of the order and meaning of Nephi's words in 1 Nephi 1:19-20. This is because the term \"mocking\" is an action which corresponds to someone telling someone else that they are wicked. So what caused the Jews to want to kill...",
+                "reference": "1 Nephi 1:19-20"
+              },
+              {
+                "id": "1001813104",
+                "title": "“Lehi Truly Testified of the Coming of the Messiah”",
+                "preview": "Then he saw other men sent forth to slay all in the city who did not carry this mark upon their foreheads--men, women, children--old and young alike. Yet when Christ, their Messiah, came, they crucified him for declaring himself to be the Son of God.“Messiah” is an Aramaic word meaning...",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001816101",
+                "title": "1 Nephi 1:19 Textual Variants",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001816102",
+                "title": "1 Nephi 1:19 Textual Variants",
+                "preview": "Of course, Christ is just the Greek translation of the Hebrew Messiah, so it too can be used as a common noun.",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001818101",
+                "title": "How does Lehi’s call follow the pattern of the calls of other ancient prophets?",
+                "preview": "Lehi’s prophetic call follows a pattern similar to the commissions of other prophets in the scriptures.",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001818102",
+                "title": "What wickedness led to the destruction of Jerusalem?",
+                "reference": "1 Nephi 1:19"
+              },
+              {
+                "id": "1001901201",
+                "title": "“Tender Mercies of the Lord”",
+                "preview": "Elder David A. Bednar of the Quorum of the Twelve Apostles described the “tender mercies of the Lord”:“I testify that the tender mercies of the Lord are real and that they do not occur randomly or merely by coincidence. Often the Lord’s timing of His tender mercies helps us to...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001901301",
+                "title": "“주의 친절하신 자비”",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001901401",
+                "title": "« Les tendres miséricordes du Seigneur »",
+                "preview": "David A. Bednar, du Collège des douze apôtres, a décrit « les tendres miséricordes du Seigneur » : « Je témoigne que les tendres miséricordes du Seigneur sont réelles et qu’elles ne se produisent pas fortuitement ou par simple coïncidence. Souvent, le moment que le Seigneur choisit pour accorder ses...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001901501",
+                "title": "„Die liebevolle, große Barmherzigkeit des Herrn“",
+                "preview": "Elder David A. Bednar vom Kollegium der Zwölf Apostel hat „die liebevolle, große Barmherzigkeit des Herrn“ beschrieben: „Ich bezeuge, dass es die liebevolle, große Barmherzigkeit des Herrn wirklich gibt und dass sie nicht wahllos oder zufällig auftritt. Umkehr, Sündenvergebung und ein ruhiges Gewissen sind Beispiele für die liebevolle, große Barmherzigkeit...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001901701",
+                "title": "”Herrens ömma barmhärtighet”",
+                "preview": "Äldste David A. Bednar i de tolv apostlarnas kvorum beskrev ”Herrens innerliga barmhärtighet”: ”Jag vittnar om att Herrens innerliga barmhärtighet är verklig och att den inte kommer slumpvis eller bara av en tillfällighet. Ofta är det Herrens val av tidpunkt för sin innerliga barmhärtighet som hjälper oss att både urskilja...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001901801",
+                "title": "«Щедрые милости Господа»",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001903101",
+                "title": "The Life of Lehi is Threatened",
+                "preview": "In order to understand why the people threatened the life of Lehi when he prophesied concerning the impending destruction of Jerusalem, it might be necessary to review briefly the historical situation in the Near East about 600 B.C. When the Book of Mormon record begins in Jerusalem about 600 B.C.,...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001905101",
+                "title": "“Tender Mercies… over All Those Whom He Hath Chosen”",
+                "preview": "The lot of the Lord’s chosen people was not intended to be easy.",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001907101",
+                "title": "“Tender Mercies”",
+                "preview": "Remember that the tender mercies of God are extended to all who act with faith, even unto deliverance. In the title page, Moroni reminds us that the Book of Mormon will show the House of Israel what great things the Lord has done for them. Recognizing and remembering the goodness...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001908101",
+                "title": "“The Tender Mercies of the Lord Are Over All Those Whom He Hath Chosen”",
+                "preview": "This verse provides comforting assurance to all those who earnestly seek true discipleship: “The tender mercies of the Lord are over all those whom he hath chosen, because of their faith, to make them mighty.” The Lord is merciful to the chosen—that is, to those who choose him—to deliver them...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001909101",
+                "title": "Nephi’s Freedom Thesis",
+                "preview": "And there is no nation under the sun, today, or yesterday, or tomorrow that can touch us. Is that fanciful? Is that wishful thinking? Not if you believe in God. We look to foreign programs, summit conferences, land bases. We depend on fortifications, or gods of stone; upon ships and...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001911101",
+                "title": "“To Make Them Mighty Even Unto the Power of Deliverance”",
+                "preview": "The illustration portraying Lehi talking to the angry crowds in Jerusalem is found in volume one of Treasures from the Book of Mormon on page 17. Now Nephi believed that if it had not been for the providence of God his father would have been killed. To save his life,...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001912101",
+                "title": "“The Jews Were Angry with Him and They Also Sought His Life”",
+                "preview": "Lehi was just one of myriad of prophets who were rejected in Jerusalem. The Savior himself was no different. \"In order to understand why the people threatened the life of Lehi when he prophesied concerning the impending destruction of Jerusalem, it might be necessary to review briefly the historical situation...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001912102",
+                "title": "“The Tender Mercies of the Lord Are over All Those Whom He Hath Chosen”",
+                "preview": "He also teaches us much about that which we may become, as we confront, on our scale, the individual curricula of our lives. His most apt pupils, of course, are the men and women of God. In those instances of record, the Lord has displayed much gentleness and tenderness in...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001913101",
+                "title": "“I Nephi Will Show Unto You That the Tender Mercies of the Lord Are over All Those Whom He Hath Chosen”",
+                "preview": "It appears that the time and distance separating Nephi from the events gave him the opportunity to reconsider events with a different perspective.As Nephi sat in the Americas, it certainly wouldn’t have escaped his attention that their journey in Arabia could in some ways be divided into two parts, each...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001916101",
+                "title": "1 Nephi 1:20 Textual Variants",
+                "preview": "In his editing for the 1837 edition, Joseph Smith marked in 퓟 the editorial change to the plural are. The critical text will, of course, restore the original subject-verb disagreement. In general, cases of subject-verb agreement will be discussed as a group in volume 3 under subject-verb agreement. Summary: Retain...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001916102",
+                "title": "1 Nephi 1:20 Textual Variants",
+                "preview": "In most instances, Joseph Smith edited this dialectal use of them to the standard English determiner those. See the complete discussion under pronominal determiners in volume 3.",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001918101",
+                "title": "What are “the tender mercies of the Lord”?",
+                "preview": "Elder David A. Bednar described the “tender mercies of the Lord” as “very personal and individualized blessings, strength, protection, assurances, guidance, loving-kindness, consolation, support, and spiritual gifts which we receive from and because of and through the Lord Jesus Christ.” Elder Bednar further testified that “the tender mercies of the...",
+                "reference": "1 Nephi 1:20"
+              },
+              {
+                "id": "1001918102",
+                "title": "Have you discerned the Lord’s hand at times in your life?",
+                "preview": "When have you received “the tender mercies of the Lord” because of your faith in Jesus Christ? How can you improve in recognizing moments of divine “tender mercy” in your life?",
+                "reference": "1 Nephi 1:20"
+              }
+            ],
+            "people": [
+              {
+                "name": "Jews",
+                "slug": "jews",
+                "title": "Descendents of Judah, representatives of Israel"
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Lehi1",
+                "slug": "lehi1",
+                "title": "Hebrew prophet who led his followers to promised land."
+              },
+              {
+                "name": "Jews",
+                "slug": "jews",
+                "title": "Descendents of Judah, representatives of Israel"
+              }
+            ],
+            "places": [
+              {
+                "name": "Jerusalem1",
+                "info": "Capital of the kingdom of Judah",
+                "slug": "jerusalem-1"
+              }
+            ],
+            "images": [
+              {
+                "title": "The Destruction of Jerusalem",
+                "file": "jersualem-destroyed.jpg",
+                "artist": "Unknown Artist"
+              },
+              {
+                "title": "Lehi Warns the People",
+                "file": "2-5.jpg",
+                "artist": "Intellectual Reserve, Inc."
+              },
+              {
+                "title": "“He Went Forth Among the People”",
+                "file": "Vol1_036.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“The Jews did Mock him”",
+                "file": "Vol1_037.jpg",
+                "artist": "Promised Land Publications"
+              },
+              {
+                "title": "“He Went Forth Among the People”",
+                "file": "BoM-Reader_019_02.jpg",
+                "artist": "Intellectual Reserve"
+              },
+              {
+                "title": "“The Jews Did Mock Him”",
+                "file": "BoM-Reader_019_03.jpg",
+                "artist": "Intellectual Reserve"
+              }
+            ],
+            "chiasmus": [
+              {
+                "chiasmus_id": "ba8252e6f3",
+                "title": "Visions and Prophecies",
+                "reference": "1 Nephi 1:15-18",
+                "scheme": "ABCaDbDcDdDdDcDbEaEaDbDcDcDbCaB𝛼B𝛃B𝛾B𝜹B𝜹B𝛾B𝛃A𝛼"
+              },
+              {
+                "chiasmus_id": "a545c515fa",
+                "title": "Divine Deliverance",
+                "reference": "1 Nephi 1:20-2:1",
+                "scheme": "ABCCBA"
+              }
+            ],
+            "refs": [
+              {
+                "verse_id": 12009,
+                "ref": "2chr 36:15",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 15189,
+                "ref": "ps 79:3",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19539,
+                "ref": "jer 25:4",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 19591,
+                "ref": "jer 26:18",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 20553,
+                "ref": "ezek 5:6",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31124,
+                "ref": "1ne 2:2",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31135,
+                "ref": "1ne 2:13",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31257,
+                "ref": "1ne 7:14",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31324,
+                "ref": "1ne 10:15",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 31559,
+                "ref": "1ne 17:22",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 31724,
+                "ref": "2ne 1:4",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 32004,
+                "ref": "2ne 10:20",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 35805,
+                "ref": "hel 8:20",
+                "type": "xref",
+                "significant": -1
+              },
+              {
+                "verse_id": 37452,
+                "ref": "ether 13:5",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 37795,
+                "ref": "dc 5:20",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 12008,
+                "ref": "2chr 36:14",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 939,
+                "ref": "gen 32:10",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19246,
+                "ref": "jer 11:19",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 19278,
+                "ref": "jer 13:11",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 24972,
+                "ref": "luke 1:78",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 34644,
+                "ref": "alma 34:38",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 35961,
+                "ref": "hel 13:24",
+                "type": "xref",
+                "significant": 0
+              },
+              {
+                "verse_id": 38742,
+                "ref": "dc 46:15",
+                "type": "xref",
+                "significant": 0
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
