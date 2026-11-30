@@ -1,4 +1,5 @@
 
+import { useEffect, useId } from "react";
 import ReactTooltip from "react-tooltip";
 import { assetUrl } from "src/models/BoMOnlineAPI";
 import { Link } from "react-router-dom";
@@ -25,6 +26,19 @@ export default function Relationships({ data, onEntityClick }) {
       }));
 
   const [visible, showAll] = useListCap(data);
+
+  // One tooltip per instance. A person popup opened over a person page mounts
+  // two of these; under a shared id each instance bound every row on the
+  // screen, so one hover showed two stacked tooltips.
+  const tipId = `relToolTip-${useId()}`;
+
+  // ReactTooltip binds its targets when it mounts. Rows added afterwards (the
+  // ones "Show all N" reveals) had no listener, so they never showed a
+  // tooltip. Rebind whenever the rendered list changes.
+  useEffect(() => {
+    if (visible.length) ReactTooltip.rebuild();
+  }, [visible.length]);
+
   if (!visible.length) return null;
 
   // A plain click keeps the in-app behaviour (modal or page navigation); a
@@ -67,7 +81,7 @@ export default function Relationships({ data, onEntityClick }) {
         key={i}
         to={`/people/${person.person.slug}`}
         className="related_row"
-        data-for="relToolTip"
+        data-for={tipId}
         data-tip={`${personTitle}`}
         onClick={(e) => onRowClick(e, person.person.slug)}
       >
@@ -87,7 +101,7 @@ export default function Relationships({ data, onEntityClick }) {
   return (
     <div className="related_people noselect">
       <ReactTooltip
-        id="relToolTip"
+        id={tipId}
         place="left"
         offset={{'bottom': 0, 'left': '10rem'}}
         effect="solid"

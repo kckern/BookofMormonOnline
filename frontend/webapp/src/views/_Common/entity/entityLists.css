@@ -56,6 +56,13 @@ a.related_row:focus-visible {
   outline-offset: 2px;
 }
 
+/* The whole relationship card is one link: every part of it shows the hand,
+   whatever a child's own rule (or a UA default) would otherwise give it. */
+a.related_row,
+a.related_row * {
+  cursor: pointer;
+}
+
 a.related_row,
 a.related_row:hover,
 a.related_row:focus {
@@ -65,9 +72,19 @@ a.related_row:focus {
 
 /* Dark theme: black text would vanish on the dark surfaces. */
 html[data-theme="dark"] button.ppref,
-html[data-theme="dark"] button.entity-show-all {
+html[data-theme="dark"] button.entity-show-all,
+html[data-theme="dark"] .ppbody .refbox button.ppref,
+html[data-theme="dark"] .ppbody .refbox button.entity-show-all {
   color: var(--text-primary);
 }
 html[data-theme="dark"] a.related_row {
   color: var(--text-secondary);
+}
+/* PopUp.css paints the name black and the hover #EEE: the name vanished on
+   the dark surface, and a hovered card flashed white. */
+html[data-theme="dark"] a.related_row span.nameLink {
+  color: var(--text-primary);
+}
+html[data-theme="dark"] a.related_row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
 }
