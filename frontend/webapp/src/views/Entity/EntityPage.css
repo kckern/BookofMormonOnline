@@ -41,6 +41,90 @@
   flex: 0 1 18rem;
 }
 
+/* Desktop: prose beside a short rail (portrait + people relationships), then
+   the long lists (related items, references) across the full width below.
+   As a two-column flex the rail carried every list, so it ran 1,000-1,500px
+   past the end of the prose and left a column of dead paper beside it
+   (/people/nephi1, /places/zarahemla). The refbox flattens into the grid;
+   rows 1-4 hold the rail, the 1fr row 5 soaks up prose taller than the rail
+   (spanning items grow flexible tracks only, so the rail stays packed), and
+   everything else auto-places full width after it. */
+@media (min-width: 701px) {
+  .entity-page .ppbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 2.5rem;
+    row-gap: 0;
+  }
+  .entity-page .ppbody .refbox {
+    display: contents;
+  }
+  .entity-page .ppbody .bodytext {
+    grid-column: 1;
+    grid-row: 1 / 6;
+  }
+  .entity-page .ppbody .refbox > * {
+    grid-column: 1 / -1;
+  }
+  .entity-page .ppbody .refbox > .ppimg {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    margin-bottom: 1rem;
+  }
+  .entity-page .ppbody .refbox > h4:has(+ .related_people) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .entity-page .ppbody .refbox > .related_people {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .entity-page .ppbody .refbox > .related_people + .entity-show-all {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  /* Full width below: related items and references flow in newspaper columns.
+     A row grid made every verb group start a fresh row, so a group of two
+     left a hole in a three-up row; columns keep groups packed, each head
+     glued to its first card. */
+  .entity-page .ppbody .refbox > h4 {
+    margin-top: 1.5rem;
+  }
+  .entity-page .ppbody .refbox > .xrels {
+    display: block;
+    columns: 16rem;
+    column-gap: 0.9rem;
+    margin-top: 1.25rem;
+  }
+  .entity-page .ppbody .refbox > h4 + .xrels {
+    margin-top: 0.45rem;
+  }
+  .entity-page .ppbody .xrels > li {
+    break-inside: avoid;
+    margin-bottom: 0.7rem;
+  }
+  .entity-page .ppbody .xrels .xrel-group-head {
+    break-after: avoid;
+    margin: 0.55rem 0 0.45rem;
+  }
+  .entity-page .ppbody .xrels .xrel-group-head:first-child {
+    margin-top: 0;
+  }
+  .entity-page .ppbody .refbox > ol.reference-list {
+    columns: 16rem;
+    column-gap: 2.5rem;
+    padding-left: 1.5em;
+  }
+  .entity-page .ppbody .refbox > ol.reference-list li {
+    break-inside: avoid;
+  }
+  .entity-page .ppbody .refbox > .entity-show-all {
+    justify-self: start;
+  }
+}
+
 .entity-page-back {
   margin-top: 2rem;
 }
