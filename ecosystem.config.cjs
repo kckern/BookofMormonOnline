@@ -54,7 +54,7 @@ module.exports = {
       ...LOGS_TO_STDOUT,
       cwd: '/app',
       script: '/usr/local/bin/serve',
-      args: '-s frontend/webapp/build -l 8201',
+      args: '-s frontend/webapp/build -l 8201 --no-clean-urls',
       max_memory_restart: '128M',
     },
   ],
