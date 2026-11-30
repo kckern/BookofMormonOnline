@@ -8,6 +8,7 @@ import {
   Input,
   InputGroup,
   InputGroupText,
+  Label,
 } from "reactstrap";
 import {
   ContextMenu,
@@ -192,9 +193,12 @@ export default function StudyGroupAdmin() {
             />
           </div>
           <div className={"groupInfo"}>
+            <Label for="group_name" className="visually-hidden">
+              {label("group_name")}
+            </Label>
             <InputGroup>
-                <InputGroupText>
-                  <img src={flag} />
+                <InputGroupText aria-hidden="true">
+                  <img src={flag} alt="" />
                 </InputGroupText>
               <Input
                 id="group_name"
@@ -204,9 +208,12 @@ export default function StudyGroupAdmin() {
                 type="text"
               />
             </InputGroup>
+            <Label for="group_description" className="visually-hidden">
+              {label("group_description")}
+            </Label>
             <InputGroup>
-                <InputGroupText>
-                  <img src={info} />
+                <InputGroupText aria-hidden="true">
+                  <img src={info} alt="" />
                 </InputGroupText>
               <Input
                 id="group_description"
@@ -236,7 +243,7 @@ export default function StudyGroupAdmin() {
         <RequestManagement />
         <CardHeader>
           <h5 className={"title"}>
-            <img src={members} /> {label("manage_group_members")}
+            <img src={members} alt="" /> {label("manage_group_members")}
           </h5>
         </CardHeader>
         <CardBody>

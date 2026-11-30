@@ -740,7 +740,7 @@ const groupCoverUrl = (group_name) => {
     return newURL;
 }
 
-function NewStudyGroup() {
+export function NewStudyGroup() {
   const appController = useAppController();
   const messenger = useMessenger();
   const [name, setName] = useState("");
@@ -818,20 +818,23 @@ function NewStudyGroup() {
             }}
           >
             <FormGroup>
-              <h5>{label("new_study_group_name")}</h5>
+              <h5 id="new-group-name-heading">{label("new_study_group_name")}</h5>
               <Input
-                placeholder=""
+                id="new-group-name"
+                aria-labelledby="new-group-name-heading"
                 name="groupName"
                 type="text"
                 onChange={updateData}
               />
             </FormGroup>
             <FormGroup>
-              <h5>
+              <h5 id="new-group-description-heading">
                 {label("new_study_group_description")}{" "}
                 <span className="optional">({label("optional")})</span>
               </h5>
               <Input
+                id="new-group-description"
+                aria-labelledby="new-group-description-heading"
                 className="groupdesc"
                 placeholder={label("who_group_for")}
                 name="discreption"
@@ -852,8 +855,12 @@ function NewStudyGroup() {
               />
             </FormGroup>
             <FormGroup>
-              <h5>{label("new_study_group_type")}</h5>
-              <div className="groupPrivacy">
+              <h5 id="new-group-type-heading">{label("new_study_group_type")}</h5>
+              <div
+                className="groupPrivacy"
+                role="radiogroup"
+                aria-labelledby="new-group-type-heading"
+              >
                 <FormGroup className="mb-0">
                   <Label>
                     <Input type="radio" name="group-radio" value="solo" />
