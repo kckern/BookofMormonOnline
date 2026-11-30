@@ -38,6 +38,11 @@ jobs:
         # bundled eslint fail the build on warnings). Lint now runs as its own
         # step below instead of inside the bundler.
         run: cd frontend/webapp && npm ci && npm run build
+      - name: Bundle size budget (frontend/webapp)
+        # Gzip size of the entry + initial chunks + total JS/CSS vs frontend/webapp/bundle-budget.json
+        # (3% tolerance). Prints a table to the job summary. Intended growth: run
+        # `node scripts/bundle-budget.mjs --update` and commit the new budget.
+        run: cd frontend/webapp && node scripts/bundle-budget.mjs
       - name: Lint frontend source
         # Application source only — test files are excluded because
         # eslint-config-react-app/jest no longer loads (its jest env fails under
