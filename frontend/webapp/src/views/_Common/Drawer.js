@@ -50,7 +50,9 @@ function useDrawerClose(setLocalOpen) {
 export function MobileDrawer() {
     const appController = useAppController();
     const open = appController.states.popUp.open;
-    const [localOpen, setLocalOpen] = useState(open);
+    // Starts closed and opens from the effect below, so the drawer slides in even
+    // when it mounts already requested open (Main mounts PopUp on first open).
+    const [localOpen, setLocalOpen] = useState(false);
     const close = useDrawerClose(setLocalOpen);
 
     useEffect(() => {

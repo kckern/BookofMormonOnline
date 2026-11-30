@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { Suspense, useState, useEffect, useRef } from "react";
 import { assetUrl } from "src/models/BoMOnlineAPI";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -7,9 +7,13 @@ import "react-toastify/dist/ReactToastify.css";
 
 import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem, Button } from "reactstrap";
 
-import { StudyHall } from "src/views/_Common/Study/StudyHall.js";
+// Lazy: the hall (chat, rich-text editor, feed) only renders inside the open
+// drawer; keeping it out of the header's static imports keeps it out of the
+// entry chunk (ClickUp 14ymvzx7y60).
+const StudyHall = lazyOptional(() => import("src/views/_Common/Study/StudyHall.js"), (m) => m.StudyHall);
 import { StudyGroupSelect } from "./StudyGroupSelect";
 import "./StudyGroupBar.scss";
+import lazyOptional from "src/utils/lazyOptional";
 
 import { breakCache, diffMap, label, playSound } from "src/models/Utils";
 
@@ -1097,7 +1101,7 @@ function StudyGroupDrawer({ isOpen }) {
 
   let contents = null;
 
-  if (isOpen) contents = <StudyHall />;
+  if (isOpen) contents = <Suspense fallback={null}><StudyHall /></Suspense>;
   return (
     <div
       className={"StudyGroupDrawer" + (isOpen ? " open" : " closed")}

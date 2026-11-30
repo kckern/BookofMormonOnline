@@ -4,7 +4,7 @@ import { migratePreferences } from "./preferenceMigration";
 import { determineLanguage, tokenImage } from "./Utils.js";
 import { analytics, GOALS } from "./analytics/index.js";
 import { history } from "./routeHistory.js";
-import { setPopDocTitle } from "src/views/_Common/PopUp.js";
+import { setPopDocTitle } from "src/views/_Common/popDocTitle.js";
 import { foldIncomingNotification } from "./notificationFold";
 
 // Feature flag for using new Messenger system

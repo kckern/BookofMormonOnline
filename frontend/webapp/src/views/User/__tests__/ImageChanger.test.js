@@ -101,7 +101,8 @@ test("opens an accessible dialog and restores focus after Escape", async () => {
   const trigger = screen.getByRole("button", { name: "Change profile photo" });
   trigger.focus();
   fireEvent.click(trigger);
-  expect(screen.getByRole("dialog", { name: "Change profile photo" }).getAttribute("aria-modal")).toBe("true");
+  // ImageChanger is lazy-loaded by PictureWithOverlay, so the dialog arrives a tick later.
+  expect((await screen.findByRole("dialog", { name: "Change profile photo" })).getAttribute("aria-modal")).toBe("true");
 
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -112,6 +113,7 @@ test("uses a fixed-square crop and returns a bounded JPEG result", async () => {
   const onCommit = vi.fn().mockResolvedValue(undefined);
   render(<PictureWithOverlay kind="profile" fallbackUserId="alice" onCommit={onCommit} />);
   fireEvent.click(screen.getByRole("button", { name: "Change profile photo" }));
+  await screen.findByRole("dialog");
   await chooseImage();
 
   expect(screen.getByTestId("cropper").getAttribute("data-aspect")).toBe("1");
@@ -131,6 +133,7 @@ test("keeps the dialog open and shows an actionable validation error", async () 
   prepareWorkingImage.mockRejectedValueOnce(new ImageEditorError("image_type_unsupported"));
   render(<PictureWithOverlay kind="profile" fallbackUserId="alice" onCommit={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Change profile photo" }));
+  await screen.findByRole("dialog");
   fireEvent.change(document.querySelector(".imageEditor-fileInput"), {
     target: { files: [new File(["gif"], "photo.gif", { type: "image/gif" })] },
   });
@@ -145,6 +148,7 @@ test("group images use the group fallback and stage a File without a personal us
   expect(avatar.getAttribute("src")).not.toContain("6384e2b2184bcbf58eccf10ca7a6563c");
 
   fireEvent.click(screen.getByRole("button", { name: "Choose group image" }));
+  await screen.findByRole("dialog");
   await chooseImage();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Use group image" })));
   await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));

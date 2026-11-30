@@ -1,6 +1,6 @@
 import { randomHex } from "src/models/randomHex";
 import { isMessengerNavigationEnabled } from '../../../models/featureFlags';
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { Form, Input, FormGroup, Label, Card, CardBody, Button, Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from "reactstrap";
 import ToggleSwitch from "../ToggleSwitch";
 import {
@@ -29,8 +29,12 @@ import soloIcon from "src/views/_Common/Study/svg/solo.svg";
 import privateIcon from "src/views/_Common/Study/svg/private.svg";
 import publicIcon from "src/views/_Common/Study/svg/public.svg";
 import moment from "moment";
-import SweetAlert from "react-bootstrap-sweetalert";
+// Lazy: the leave-group confirm renders nothing until shown, and this module
+// sits in the header (entry chunk). CommonJS default interop guarded for both
+// dev pre-bundling and the Rollup build (ClickUp 14ymvzx7y60).
+const SweetAlert = lazyOptional(() => import("react-bootstrap-sweetalert"), (m) => m.default?.default ?? m.default);
 import useModalA11y from "../AppModal/useModalA11y";
+import lazyOptional from "src/utils/lazyOptional";
 import { history } from "src/models/routeHistory";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { useMessenger } from "src/contexts/MessengerContext";
@@ -680,6 +684,7 @@ function StudyGroupListItem({ group }) {
           </DropdownItem>
         </DropdownMenu>
       </Dropdown>
+      <Suspense fallback={null}>
       <SweetAlert
         title={label("leave_group")}
         customClass={"custom-alert"}
@@ -702,6 +707,7 @@ function StudyGroupListItem({ group }) {
           </div>
         )}
       </SweetAlert>
+      </Suspense>
     </li>
   );
 }

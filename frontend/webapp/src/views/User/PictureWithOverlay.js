@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import lazyOptional from "src/utils/lazyOptional";
 import uploadIcon from "./svg/uploadImage.svg";
-import ImageChanger from "./ImageChanger";
+// Lazy: the cropper (cropperjs) is only needed once the upload dialog opens,
+// and this avatar sits in the header's study-group menu (ClickUp 14ymvzx7y60).
+const ImageChanger = lazyOptional(() => import("./ImageChanger"));
 import "./PictureWithOverlay.css";
 import { label } from "src/models/Utils";
 import UserAvatar from "src/components/UserAvatar";
@@ -35,11 +38,13 @@ export default function PictureWithOverlay({
         <span>{triggerLabel}</span>
       </button>
       {open && (
-        <ImageChanger
-          kind={kind}
-          onClose={() => setOpen(false)}
-          onCommit={onCommit}
-        />
+        <Suspense fallback={null}>
+          <ImageChanger
+            kind={kind}
+            onClose={() => setOpen(false)}
+            onCommit={onCommit}
+          />
+        </Suspense>
       )}
     </div>
   );

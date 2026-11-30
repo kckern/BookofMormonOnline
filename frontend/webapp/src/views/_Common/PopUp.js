@@ -646,19 +646,6 @@ function History() {
   );
 }
 
-export function setPopDocTitle(popUpData, type) {
-  if (!popUpData) return null;
-  let title = null;
-
-  title = processName(popUpData?.name) || popUpData?.title;
-
-  const short = popUpData?.publication?.source_short || "";
-  if (type === "commentary")
-    title =
-      (short && short + ": ") +
-      popUpData.title +
-      " • " +
-      label("commentary_on_x", [popUpData.reference]);
-
-  if (title) document.title = title + " | " + label("home_title");
-}
+// Lives in ./popDocTitle so appController can use it without importing this
+// module (which would pull every popup body into the entry chunk).
+export { setPopDocTitle } from "./popDocTitle";

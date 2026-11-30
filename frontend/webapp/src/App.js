@@ -9,6 +9,8 @@ import "react-toastify/dist/ReactToastify.css";
 import "bootstrap/dist/css/bootstrap.css";
 import "./assets/theme/scss/paper-dashboard.scss";
 import "./assets/theme/scss/darkmode.scss";
+// Pins the rest of the entry CSS to its pre-split order (see the file).
+import "./views/_Common/globalStyleOrder";
 // Imported AFTER the global stylesheets above so the app-shell CSS (Header/Sidebar
 // nav, imported transitively by Main) loads last and wins the cascade — matching
 // the order that held when MainLayout was a lazy chunk. Importing it before these

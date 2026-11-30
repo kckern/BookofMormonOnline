@@ -12,8 +12,17 @@ import routes from "src/models/Routes";
 import links from "./sideBarLinks";
 import { determineLanguage, label, makeLabelDictionary } from "src/models/Utils";
 import { applyDocumentLang } from "src/models/documentLang";
-import PopUp from "./PopUp";
+// Lazy, and not even mounted until the first popup opens: the popup bodies
+// (people/places/matters/commentary panels, study comments, the rich-text
+// editor, markdown, the phone drawer) were the largest app code in the entry
+// chunk, and mounting PopUp eagerly would still fetch all of it on every page
+// (ClickUp 14ymvzx7y60). Until opened it renders nothing (a closed off-canvas
+// drawer on phones), so there is nothing to see before that; once mounted it
+// stays mounted. Its own null-fallback Suspense keeps it from ever tripping the
+// route loader below.
+const PopUp = lazyOptional(() => import("./PopUp"));
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
+import lazyOptional from "src/utils/lazyOptional";
 // STYLE
 import "./Main.css";
 import "./ToolTip.css";
@@ -170,6 +179,10 @@ function Main(props) {
   }, [appController.functions]);
 
 
+  const popUpOpen = !!appController.states.popUp.open;
+  const [popUpMounted, setPopUpMounted] = useState(popUpOpen);
+  if (popUpOpen && !popUpMounted) setPopUpMounted(true);
+
   const isDarkMode = !!appController.states.preferences.darkMode;
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", isDarkMode ? "dark" : "light");
@@ -232,7 +245,7 @@ function Main(props) {
             startupPhase === "loader" ? <Loader /> : <div className="calmLoaderPlaceholder" aria-busy="true" />
           ) : (
             <>
-              <PopUp />
+              {popUpMounted && <Suspense fallback={null}><PopUp /></Suspense>}
               <RouteErrorBoundary>
               <Suspense fallback={<CalmLoader />}>
                 <Routes>
