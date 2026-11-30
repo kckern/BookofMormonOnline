@@ -4,7 +4,7 @@ process.env.MYSQL_HOST ||= 'test';
 process.env.MYSQL_USER ||= 'test';
 process.env.MYSQL_PASSWORD ||= 'test';
 import Fastify from 'fastify';
-import { Kysely, MysqlAdapter, MysqlQueryCompiler, MysqlIntrospector, DummyDriver } from 'kysely';
+import { Kysely, MysqlAdapter, MysqlQueryCompiler, MysqlIntrospector, DummyDriver, type DatabaseConnection, type QueryResult, type CompiledQuery } from 'kysely';
 
 vi.mock('../../src/auth/sessionStore.js', () => ({
   verifyToken: vi.fn(async (_db: unknown, token: string) => (token === 'good-token-1234567890' ? { userId: 'kc' } : null)),
@@ -137,5 +137,66 @@ describe('POST /translate', () => {
       { action: 'audit', id: 5, score: 7 }, { action: 'audit', id: 'x', score: 1 }, { action: 'update', id: 5, value: 'a'.repeat(20001) }, { action: 'update', id: -1, value: 'x' },
     ]) expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload })).statusCode).toBe(400);
     expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'nope' } })).statusCode).toBe(404);
+  });
+});
+
+
+describe('row-child context (narration / connection / capsulation)', () => {
+  // A driver that answers queries from a tiny script so the whole flow runs through real compiled SQL.
+  class ScriptedDriver extends DummyDriver {
+    constructor(private script: (sql: string, params: readonly unknown[]) => unknown[]) { super(); }
+    override async acquireConnection(): Promise<DatabaseConnection> {
+      const script = this.script;
+      return {
+        async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> { return { rows: script(q.sql, q.parameters) as R[] }; },
+        async *streamQuery() { /* unused */ },
+      };
+    }
+  }
+  const scripted = (script: (sql: string, params: readonly unknown[]) => unknown[]) =>
+    new Kysely<any>({ dialect: { createAdapter: () => new MysqlAdapter(), createDriver: () => new ScriptedDriver(script), createIntrospector: (db) => new MysqlIntrospector(db), createQueryCompiler: () => new MysqlQueryCompiler() } });
+
+  it('walks item → section row → section and returns title, same-row siblings and people', async () => {
+    const calls: { sql: string; params: readonly unknown[] }[] = [];
+    const db = scripted((s, p) => {
+      calls.push({ sql: s, params: p });
+      if (/from `bom_narration` where guid/i.test(s)) return [{ parent: 'ROW1' }];
+      if (/from bom_sectionrow/i.test(s)) return [{ parent: 'SEC1' }];
+      if (/from bom_text t join bom_translation/i.test(s)) return [{ value: '<p>He _saw_ a pillar of fire.</p>' }, { value: 'x'.repeat(500) }];
+      if (/from bom_text/i.test(s)) return [{ slug: 'lehi1', name: 'Lehi', title: null, slug_count: 4 }];
+      if (/refkey = 'title'/i.test(s)) return [{ value: 'The Vision' }];
+      if (/from `bom_narration` c/i.test(s)) return [{ value: 'Other {Lehi|lehi1} synopsis' }];
+      if (/from `bom_connection` c/i.test(s)) return [{ value: 'Colonization' }];
+      if (/from `bom_capsulation` c/i.test(s)) return [];
+      return [];
+    });
+    const { rowChildContext } = await import('../../src/http/translate.js');
+    const out = await rowChildContext(db, 'bom_narration', 'NARR1', 'ko');
+    expect(out).toEqual({
+      section_title: 'The Vision',
+      passage: ['He saw a pillar of fire.', `${'x'.repeat(400)}…`],
+      row_siblings: [{ kind: 'Synopsis', text: 'Other Lehi synopsis' }, { kind: 'Connection', text: 'Colonization' }],
+      section_people: [{ slug: 'lehi1', name: 'Lehi', title: null, slug_count: 4 }],
+    });
+    // values are bound, never interpolated; the item itself is excluded from its siblings
+    expect(calls.every((c) => !c.sql.includes('NARR1') && !c.sql.includes('ROW1') && !c.sql.includes('SEC1'))).toBe(true);
+    expect(calls.some((c) => /c\.guid <> \?/.test(c.sql) && c.params.includes('NARR1'))).toBe(true);
+  });
+
+  it('returns an error object for an unknown item and the route answers 200 with it', async () => {
+    const db = scripted(() => []);
+    const { rowChildContext } = await import('../../src/http/translate.js');
+    expect(await rowChildContext(db, 'bom_connection', 'nope', 'ko')).toEqual({ error: 'Not found' });
+  });
+
+  it('POST /translate context accepts the three tables and still rejects others', async () => {
+    const a = await app();
+    for (const table of ['bom_narration', 'bom_connection', 'bom_capsulation']) {
+      const r = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table, guid: 'g1', lang: 'ko' } });
+      expect(r.statusCode).toBe(200);
+      expect(r.json()).toEqual({ error: 'Not found' }); // dummy driver has no rows
+    }
+    const bad = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table: 'bom_user', guid: 'g1', lang: 'ko' } });
+    expect(bad.statusCode).toBe(400);
   });
 });

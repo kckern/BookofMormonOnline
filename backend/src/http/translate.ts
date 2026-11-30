@@ -36,6 +36,8 @@ export const TARGETS: Record<string, readonly string[]> = {
 const GUID_KEY: Record<string, string> = { bom_people: 'slug' };
 const MAX_LIMIT = 500;
 const MAX_VALUE_CHARS = 20_000;
+const PASSAGE_BLOCKS = 3;
+const PASSAGE_CHARS = 400;
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -102,6 +104,42 @@ export const plainNarration = (s: string): string => s.replace(/\{(.+?)\|(.+?)\}
 export const plainText = (s: string): string =>
   s.replace(/<[^>]+>/g, '').replace(/_/g, '').trim().replace(/\[[ic]\]\d+\[\/[ic]\]/g, '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
 
+/** Section-row children the Audit tool translates, and the refkey each is translated under. */
+const ROW_CHILDREN = { bom_narration: 'description', bom_connection: 'text', bom_capsulation: 'description' } as const;
+const ROW_CHILD_LABEL: Record<keyof typeof ROW_CHILDREN, string> = { bom_narration: 'Synopsis', bom_connection: 'Connection', bom_capsulation: 'Capsulation' };
+
+/**
+ * Context for a narration / connection / capsulation: all three hang off a bom_sectionrow, so show
+ * the section they sit in (title in `lang`), the other translated items on the same row, and the
+ * people the section's verses mention.
+ */
+export async function rowChildContext(db: Db, table: keyof typeof ROW_CHILDREN, guid: string, lang: string): Promise<Record<string, unknown>> {
+  const own = (await rowsOf<{ parent: string }>(sql`SELECT parent FROM ${sql.id(table)} WHERE guid = ${guid}`, db))[0];
+  if (!own) return { error: 'Not found' };
+  const row = (await rowsOf<{ parent: string }>(sql`SELECT parent FROM bom_sectionrow WHERE guid = ${own.parent}`, db))[0];
+  const sectionGuid = row?.parent;
+  const section_title = sectionGuid
+    ? (await rowsOf<{ value: string }>(sql`SELECT value FROM bom_translation WHERE guid = ${sectionGuid} AND lang = ${lang} AND refkey = 'title'`, db))[0]?.value
+    : undefined;
+  const row_siblings: { kind: string; text: string }[] = [];
+  for (const [t, refkey] of Object.entries(ROW_CHILDREN) as [keyof typeof ROW_CHILDREN, string][]) {
+    const rows = await rowsOf<{ value: string }>(
+      sql`SELECT x.value FROM ${sql.id(t)} c JOIN bom_translation x ON x.guid = c.guid AND x.lang = ${lang} AND x.refkey = ${refkey}
+          WHERE c.parent = ${own.parent} AND c.guid <> ${guid} ORDER BY c.guid`, db);
+    for (const r of rows) row_siblings.push({ kind: ROW_CHILD_LABEL[t], text: plainNarration(r.value) });
+  }
+  // The surrounding passage: the section's first few text blocks in `lang`, tags stripped, trimmed.
+  const passage = sectionGuid
+    ? (await rowsOf<{ value: string }>(
+        sql`SELECT x.value FROM bom_text t JOIN bom_translation x ON x.guid = t.guid AND x.lang = ${lang} AND x.refkey = 'content'
+            WHERE t.section = ${sectionGuid} ORDER BY t.weight, t.ref LIMIT ${PASSAGE_BLOCKS}`, db))
+        .map((r) => plainText(r.value))
+        .filter(Boolean)
+        .map((t) => (t.length > PASSAGE_CHARS ? `${t.slice(0, PASSAGE_CHARS)}…` : t))
+    : [];
+  return { section_title, passage, row_siblings, section_people: sectionGuid ? await peopleFor(db, lang, 'section', sectionGuid) : [] };
+}
+
 export async function contextFor(db: Db, table: string, guid: string, lang: string): Promise<Record<string, unknown> | null> {
   switch (table) {
     case 'bom_page': {
@@ -120,6 +158,9 @@ export async function contextFor(db: Db, table: string, guid: string, lang: stri
         sql`SELECT value AS text_content FROM bom_translation WHERE guid = ${guid} AND lang = ${lang} AND refkey = 'content'`, db))[0];
       return { text_content: row ? plainText(row.text_content) : undefined, text_images: await imagesFor(db, 'guid', guid), text_people: await peopleFor(db, lang, 'guid', guid) };
     }
+    case 'bom_narration':
+    case 'bom_connection':
+    case 'bom_capsulation': return rowChildContext(db, table, guid, lang);
     case 'bom_people': return { people_refs: await verseRefs(db, lang, guid) };
     case 'bom_places': return { place_refs: await verseRefs(db, lang, guid) };
     default: return null;

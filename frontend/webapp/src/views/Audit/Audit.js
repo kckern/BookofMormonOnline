@@ -68,19 +68,6 @@ const bom_types = [
         table: "bom_people",
         refkey: "title",
     },
-    /*
-    {
-        label: "Map Titles",
-        slug: "map-titles",
-        table: "bom_map",
-        refkey: "name",
-    },
-    {
-        label: "Map Descriptions",
-        slug: "map-descriptions",
-        table: "bom_map",
-        refkey: "desc",
-    }
     {
         label: "Synopses",
         slug: "synopses",
@@ -99,6 +86,19 @@ const bom_types = [
         table: "bom_capsulation",
         refkey: "description",
     },
+    /*
+    {
+        label: "Map Titles",
+        slug: "map-titles",
+        table: "bom_map",
+        refkey: "name",
+    },
+    {
+        label: "Map Descriptions",
+        slug: "map-descriptions",
+        table: "bom_map",
+        refkey: "desc",
+    }
     {
         label: "Place Names",
         slug: "place-names",
@@ -481,6 +481,9 @@ function ContextCard({item, table, refkey})
         bom_people: (content) => <PeopleContext content={content} slug={item.guid} />,
         bom_places: (content) => <PlacesContext content={content} />,
         bom_text: (content) => <TextContext content={content} />,
+        bom_narration: (content) => <RowChildContext content={content} kind="Synopsis" />,
+        bom_connection: (content) => <RowChildContext content={content} kind="Connection" />,
+        bom_capsulation: (content) => <RowChildContext content={content} kind="Capsulation" />,
     };
 
     if(content.error) return null;
@@ -604,6 +607,39 @@ function SectionContext ({content})
     </div>
 
 
+}
+
+// Context card for a synopsis / connection / capsulation: the section it sits in, the other
+// items on the same section row (so the reviewer sees the surrounding text), and the people
+// the section's verses mention.
+export function RowChildContext({content, kind})
+{
+    const {section_title, passage = [], row_siblings = [], section_people = []} = content;
+    if(!section_title && !passage.length && !row_siblings.length && !section_people.length) return null;
+    return <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ width: '50%', flexShrink: 0, paddingRight: '1rem' }}>
+            <h3>{kind} in section</h3>
+            {section_title ? <p style={{fontSize: '1.2rem', fontWeight: 'bold', textAlign: 'left'}}>{section_title}</p> : null}
+            {!!passage.length && <>
+                <h3>Passage</h3>
+                {passage.map((p, index) => <p key={index} style={{textAlign: 'left'}}>{p}</p>)}
+            </>}
+            {!!row_siblings.length && <>
+                <h3>Same row</h3>
+                <ul style={{textAlign: 'left'}}>
+                    {row_siblings.map((s, index) => (
+                        <li key={index}><strong>{s.kind}:</strong> {s.text}</li>
+                    ))}
+                </ul>
+            </>}
+        </div>
+        {!!section_people.length && <div style={{ maxWidth: '50%'}}>
+            <h3>Section People</h3>
+            <div style={{display: 'flex', justifyContent: 'space-between', flexGrow:1, flexWrap: 'wrap'}}>
+                <ContextPeoplePanel people={section_people} />
+            </div>
+        </div>}
+    </div>
 }
 
 function ContextImagePanel({images})
