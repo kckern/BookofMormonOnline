@@ -200,3 +200,51 @@ describe('row-child context (narration / connection / capsulation)', () => {
     expect(bad.statusCode).toBe(400);
   });
 });
+
+
+describe('audit counts', () => {
+  class CountDriver extends DummyDriver {
+    seen: { sql: string; params: readonly unknown[] }[] = [];
+    override async acquireConnection(): Promise<DatabaseConnection> {
+      const seen = this.seen;
+      return {
+        async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
+          seen.push({ sql: q.sql, params: q.parameters });
+          // mysql returns SUM()/COUNT() as strings or null; emulate for bom_people/name only
+          const rows = /from `bom_people` p/i.test(q.sql) ? [{ refkey: 'name', total: '12', needs: '3', unaudited: '5' }] : [];
+          return { rows: rows as R[] };
+        },
+        async *streamQuery() { /* unused */ },
+      };
+    }
+  }
+  const countDb = () => {
+    const drv = new CountDriver();
+    const db = new Kysely<any>({ dialect: { createAdapter: () => new MysqlAdapter(), createDriver: () => drv, createIntrospector: (d) => new MysqlIntrospector(d), createQueryCompiler: () => new MysqlQueryCompiler() } });
+    return { db, drv };
+  };
+
+  it('returns one row per whitelisted (table, refkey), numeric, zero when a pair has no rows', async () => {
+    const { auditCounts } = await import('../../src/http/translate.js');
+    const { db, drv } = countDb();
+    const out = await auditCounts(db, 'ko');
+    const pairs = Object.entries(TARGETS).flatMap(([t, ks]) => ks.map((k) => `${t}.${k}`));
+    expect(out.map((r) => `${r.table}.${r.refkey}`)).toEqual(pairs);
+    expect(out.find((r) => r.table === 'bom_people' && r.refkey === 'name')).toEqual({ table: 'bom_people', refkey: 'name', total: 12, needsRevision: 3, unaudited: 5 });
+    expect(out.find((r) => r.table === 'bom_people' && r.refkey === 'title')).toEqual({ table: 'bom_people', refkey: 'title', total: 0, needsRevision: 0, unaudited: 0 });
+    // lang and refkeys are bound parameters; people join on slug
+    const people = drv.seen.find((q) => /from `bom_people` p/i.test(q.sql))!;
+    expect(people.params).toEqual(['ko', 'name', 'title']);
+    expect(people.sql).toContain('p.`slug`');
+    expect(drv.seen.length).toBe(Object.keys(TARGETS).length);
+  });
+
+  it('POST /translate counts needs a login and a supported lang', async () => {
+    const a = await app();
+    expect((await a.inject({ method: 'POST', url: '/translate', payload: { action: 'counts', lang: 'ko' } })).statusCode).toBe(401);
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'counts', lang: "ko' OR 1=1" } })).statusCode).toBe(400);
+    const ok = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'counts', lang: 'ko' } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().length).toBe(Object.values(TARGETS).flat().length);
+  });
+});

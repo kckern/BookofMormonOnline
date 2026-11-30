@@ -40,3 +40,26 @@ test("works with only a title (item alone on its row, section has no people)", (
   expect(screen.queryByText("Same row")).toBeNull();
   expect(screen.queryByText("Section People")).toBeNull();
 });
+
+import { countsByKey, RevisionBadge } from "../Audit";
+
+describe("Needs Revision counter", () => {
+  const counts = countsByKey([
+    { table: "bom_people", refkey: "name", total: 120, needsRevision: 7, unaudited: 40 },
+    { table: "bom_places", refkey: "name", total: 80, needsRevision: 0, unaudited: 10 },
+  ]);
+  test("keys counts by table:refkey and tolerates junk", () => {
+    expect(counts["bom_people:name"].needsRevision).toBe(7);
+    expect(countsByKey(undefined)).toEqual({});
+    expect(countsByKey({ error: "x" })).toEqual({});
+  });
+  test("pill shows the number with a readable tooltip; hidden at zero or unknown", () => {
+    const { container, rerender } = render(<RevisionBadge counts={counts} type={{ table: "bom_people", refkey: "name" }} />);
+    expect(screen.getByText("7")).toBeInTheDocument();
+    expect(container.querySelector(".audit-count")).toHaveAttribute("title", "7 flagged of 120 (40 not yet reviewed)");
+    rerender(<RevisionBadge counts={counts} type={{ table: "bom_places", refkey: "name" }} />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<RevisionBadge counts={counts} type={{ table: "bom_map", refkey: "desc" }} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

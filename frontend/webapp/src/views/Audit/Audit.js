@@ -130,6 +130,18 @@ const translateApi = (body) =>
         headers: translateToken ? { Authorization: `Bearer ${translateToken}` } : {},
     });
 
+// { "bom_people:name": {needsRevision, total, unaudited}, ... } from the backend's `counts` action
+export const countsByKey = (list) =>
+    (Array.isArray(list) ? list : []).reduce((acc, c) => ({ ...acc, [`${c.table}:${c.refkey}`]: c }), {});
+
+// Count pill next to a type label: how many items reviewers flagged Needs Revision. Hidden at 0.
+export function RevisionBadge({ counts, type }) {
+    const c = counts?.[`${type.table}:${type.refkey}`];
+    if (!c || !c.needsRevision) return null;
+    return <span className="audit-count" title={`${c.needsRevision} flagged of ${c.total} (${c.unaudited} not yet reviewed)`}
+        aria-label={`${c.needsRevision} need revision`}>{c.needsRevision}</span>;
+}
+
 async function loadItems(table,refkey,user) {
     const lang = determineLanguage();
    
@@ -160,6 +172,14 @@ export default function  Audit()
     const [table, setTable] = useState(bom_types[index].table);
     const [refkey, setRefkey] = useState(bom_types[index].refkey);
     const [editMode, setEditMode] = useState(false);
+    const [counts, setCounts] = useState({});
+    const refreshCounts = useCallback(() => {
+        if(!user) return;
+        translateApi({action: "counts", lang: determineLanguage()})
+            .then(r => setCounts(countsByKey(r.data)))
+            .catch(() => {});
+    }, [user]);
+    useEffect(() => { refreshCounts(); }, [refreshCounts]);
 
     const BomType = ({ type }) => {
         const isActive = type.table === table && type.refkey === refkey;
@@ -173,7 +193,7 @@ export default function  Audit()
     
         return (
             <NavItem key={type.slug} className={isActive ? "active" : ""} onClick={handleClick}>
-                {type.label}
+                {type.label}<RevisionBadge counts={counts} type={type} />
             </NavItem>
         );
     };
@@ -209,7 +229,7 @@ export default function  Audit()
             return <BomType type={i} />
         })}</Nav>
         {items.length === 0 ? <Loader /> :
-         <AuditItem  setItems={setItems} items={items}  setRefkey={setRefkey} setTable={setTable} typeIndex={index} setTypeIndex={setIndex} user={user}
+         <AuditItem  onAudited={refreshCounts} setItems={setItems} items={items}  setRefkey={setRefkey} setTable={setTable} typeIndex={index} setTypeIndex={setIndex} user={user}
             setEditMode={setEditMode} editMode={editMode} table={table} refkey={refkey}
 
          />}
@@ -259,7 +279,7 @@ async function saveItemEdit({id, dst, user}) {
 }
 
 
-function AuditItem({items,setItems, setTable, setRefkey, typeIndex, setTypeIndex, user, setEditMode, editMode, table, refkey})
+function AuditItem({onAudited, items,setItems, setTable, setRefkey, typeIndex, setTypeIndex, user, setEditMode, editMode, table, refkey})
 {
     const [highlight, setHighlight] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -272,11 +292,12 @@ function AuditItem({items,setItems, setTable, setRefkey, typeIndex, setTypeIndex
         setSaving(true);
         setHighlight(status);
         await saveItemAudit({id, score, user}); //This takes no time, why no delay?
+        if(onAudited) onAudited();
         items[index].done = true;
         setItems([...items]);
         setSaving(false);
         setHighlight(false);
-    }, [item, index, items, setItems]); // add other dependencies if needed
+    }, [item, index, items, setItems, onAudited]); // add other dependencies if needed
     
     const updateTableAndRefKey = (num) => {
         num = num > 0 ? 1 : -1; 
@@ -410,6 +431,7 @@ const pickFlag = () => {
                     setSaving(true);
                     const value = document.querySelector("textarea#editor").value;
                     await saveItemEdit({id: item.id, dst: value, user});
+                    if(onAudited) onAudited();
                     items[index].dst = value;
                     items[index].done = true;
                     setItems([...items]);

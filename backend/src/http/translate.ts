@@ -172,6 +172,30 @@ async function principalOf(db: Db, authorization: string | undefined): Promise<P
   return m ? verifyToken(db, m[1]!) : null;
 }
 
+export interface TranslationCount { table: string; refkey: string; total: number; needsRevision: number; unaudited: number }
+
+/**
+ * Per (table, refkey) audit tallies for `lang`: total translated rows, how many a reviewer marked
+ * Needs Revision (score = 0; 1 = good, NULL = not yet audited). One grouped query per table.
+ */
+export async function auditCounts(db: Db, lang: string): Promise<TranslationCount[]> {
+  const out: TranslationCount[] = [];
+  for (const [table, refkeys] of Object.entries(TARGETS)) {
+    const guidKey = GUID_KEY[table] ?? 'guid';
+    const rows = await rowsOf<{ refkey: string; total: number | string; needs: number | string | null; unaudited: number | string | null }>(
+      sql`SELECT x.refkey AS refkey, COUNT(*) AS total, SUM(x.score = 0) AS needs, SUM(x.score IS NULL) AS unaudited
+          FROM ${sql.id(table)} p
+          JOIN bom_translation x ON p.${sql.id(guidKey)} = x.guid AND x.lang = ${lang} AND x.refkey IN (${sql.join(refkeys)})
+          GROUP BY x.refkey`, db);
+    const byKey = new Map(rows.map((r) => [r.refkey, r]));
+    for (const refkey of refkeys) {
+      const r = byKey.get(refkey);
+      out.push({ table, refkey, total: Number(r?.total ?? 0), needsRevision: Number(r?.needs ?? 0), unaudited: Number(r?.unaudited ?? 0) });
+    }
+  }
+  return out;
+}
+
 export async function translateRoutes(app: FastifyInstance, opts: { db: Db }): Promise<void> {
   const { db } = opts;
   app.post('/translate', async (req, reply) => {
@@ -194,6 +218,12 @@ export async function translateRoutes(app: FastifyInstance, opts: { db: Db }): P
             ORDER BY x.id LIMIT ${parseLimit(body.limit)}`, db);
       // bom_text rows whose source ends in a digit are numbering stubs, not prose
       return rows.filter((r) => !(table === 'bom_text' && /\d$/.test(String(r.src))));
+    }
+
+    if (action === 'counts') {
+      const lang = parseLang(body.lang);
+      if (!lang.ok) return reply.code(400).send({ error: lang.error });
+      return auditCounts(db, lang.value);
     }
 
     if (action === 'context') {

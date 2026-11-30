@@ -117,3 +117,17 @@ textarea#editor
     margin-bottom: 1ex;
     border-bottom: 1px solid #00000033;
 }
+/* Needs-Revision count pill in the type nav */
+.bomtypes .audit-count {
+    display: inline-block;
+    margin-left: 0.4em;
+    padding: 0 0.5em;
+    min-width: 1.4em;
+    border-radius: 999px;
+    background: #c9a24b;
+    color: #000;
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+}
