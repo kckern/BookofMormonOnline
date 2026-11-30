@@ -343,14 +343,20 @@ export default function ReadScripture() {
         }
     }, [navigate]);
 
+    // Reading shortcuts. Tab is deliberately NOT one of them: it used to be
+    // aliased to ArrowDown with preventDefault, which kept focus pinned on
+    // <body> for every Tab press (keyboard trap, desk review H11). Modified
+    // keys (Alt+Left = browser Back, Ctrl/Cmd+arrows) are left to the browser.
     const handleKeyDown = useCallback((e) => {
         if (
             e.target.tagName === "INPUT" ||
             e.target.tagName === "TEXTAREA" ||
+            e.target.tagName === "SELECT" ||
             e.target.isContentEditable
         ) {
             return;
         }
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         switch (e.key) {
             case "ArrowRight":
                 goToNextChapter();
@@ -358,8 +364,7 @@ export default function ReadScripture() {
             case "ArrowLeft":
                 goToPreviousChapter();
                 break;
-            case "ArrowDown":
-            case "Tab": {
+            case "ArrowDown": {
                 e.preventDefault();
                 const nextVerse = findAdjacentVerse(1);
                 navigateToVerse(nextVerse);

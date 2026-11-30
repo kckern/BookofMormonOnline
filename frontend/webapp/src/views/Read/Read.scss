@@ -226,6 +226,17 @@ p.read-scripture.heading
     white-space: nowrap;
 }
 
+/* The paper-dashboard theme sets `.btn:focus { outline: 0 !important }`, so
+   the chapter buttons showed no focus at all; keyboard users need to see
+   which one they are on (house gold, matches other views). !important is
+   required to beat the theme rule. */
+.read-header-nav .btn.btn-primary:focus-visible,
+.read-section-footer .btn.btn-primary:focus-visible
+{
+    outline: 2px solid #c9a24b !important;
+    outline-offset: 2px;
+}
+
 
 .read-header-nav .btn.btn-primary.disabled  ,
 .read-section-footer .btn.btn-primary.disabled

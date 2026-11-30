@@ -183,3 +183,30 @@ test("verse deeplink keeps the verse slug and scrolls to its section on first lo
   expect(target.textContent).toContain("Alma 32 verse 21 text.");
   expect(window.location.pathname).toBe("/read/alma.32/21");
 });
+
+// Desk review H11: Tab was aliased to "next verse" with preventDefault, so on
+// /read focus never left <body>. Tab must reach the browser untouched.
+test("Tab is not swallowed by the reading shortcuts (focus can move)", async () => {
+  renderRead("/read/alma.32");
+  await screen.findByText("Alma 32 verse 1 text.");
+  const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  document.body.dispatchEvent(tab);
+  expect(tab.defaultPrevented).toBe(false);
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+});
+
+test("ArrowDown still steps to the next verse; Alt/Ctrl-modified arrows are left to the browser", async () => {
+  renderRead("/read/alma.32");
+  await screen.findByText("Alma 32 verse 1 text.");
+  const altLeft = new KeyboardEvent("keydown", { key: "ArrowLeft", altKey: true, bubbles: true, cancelable: true });
+  const callsBefore = BoMOnlineAPI.mock.calls.length;
+  document.body.dispatchEvent(altLeft);
+  const ctrlDown = new KeyboardEvent("keydown", { key: "ArrowDown", ctrlKey: true, bubbles: true, cancelable: true });
+  document.body.dispatchEvent(ctrlDown);
+  expect(ctrlDown.defaultPrevented).toBe(false);
+  expect(BoMOnlineAPI.mock.calls.length).toBe(callsBefore);
+
+  const down = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  document.body.dispatchEvent(down);
+  expect(down.defaultPrevented).toBe(true);
+});
