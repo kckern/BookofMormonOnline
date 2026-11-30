@@ -622,8 +622,12 @@ export default function ReadScripture() {
                     />
                 ))}
 
-                {/* Loading indicator for content */}
-                {isContentLoading && <SkeletonLoader />}
+                {/* Loading indicator for content: before the first chapter, or
+                    while the next one is appended. Not while the initial load
+                    is only fetching passage notes for a chapter already on
+                    screen: that left a skeleton under the text which the
+                    chapter shoved off-screen and then removed (CLS ~0.55). */}
+                {isContentLoading && (combinedChapters.length === 0 || isOperationRunning("loadNext")) && <SkeletonLoader />}
 
                 {/* If no data at all and not loading, show skeleton */}
                 {!readData && combinedChapters.length === 0 && !isContentLoading && <SkeletonLoader />}
