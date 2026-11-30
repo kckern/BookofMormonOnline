@@ -118,7 +118,7 @@ test("verse click in an appended chapter updates header without teardown", async
 
   // Header reflects the chapter actually being read...
   expect(
-    screen.getByRole("heading", { level: 3 }).textContent
+    screen.getByRole("heading", { level: 1 }).textContent
   ).toContain("Alma 33");
   // ...and the prev button points at Alma 32, not Alma 31
   expect(screen.getByText(/◀/).textContent).toContain("Alma 32");
@@ -150,7 +150,7 @@ test("header prev button performs a real navigation after appending chapters", a
   await screen.findByText("Alma 33 verse 1 text.");
   userEvent.click(screen.getByText("Alma 33 verse 5 text."));
   await waitFor(() =>
-    expect(screen.getByRole("heading", { level: 3 }).textContent).toContain("Alma 33")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Alma 33")
   );
   const callsBefore = BoMOnlineAPI.mock.calls.length;
 
