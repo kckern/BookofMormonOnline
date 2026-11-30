@@ -6,6 +6,9 @@ import { MemoryRouter, useLocation, Routes, Route } from "react-router-dom";
 vi.mock("../Sampler", () => ({ default: () => <div>SAMPLER</div> }));
 vi.mock("../Community", () => ({ default: () => <div>COMMUNITY</div> }));
 vi.mock("../../User/User", () => ({ default: () => <div>USER</div> }));
+// Stubbed like its siblings: it renders messages via models/messageRendering,
+// whose scripture-guide chain needs the real Utils this file mocks away.
+vi.mock("../../User/PublicBotProfile", () => ({ default: () => <div>BOT</div> }));
 vi.mock("../HomeTabs", () => ({
   __esModule: true,
   default: () => <div>TABS</div>,

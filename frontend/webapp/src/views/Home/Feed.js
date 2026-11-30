@@ -21,7 +21,8 @@ import "./Home.m.css";
 import faceload from "src/views/_Common/svg/loadbar.svg";
 import { breakCache, timeAgoString, tokenImage, determineLanguage } from "src/models/Utils";
 
-import { label, ParseMessage } from "src/models/Utils";
+import { label } from "src/models/Utils";
+import { ParseMessage } from "src/models/messageRendering";
 import labelOr from "./tiles/_ds/labelOr";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI.js";
 import { analytics, GOALS } from "../../models/analytics/index.js";

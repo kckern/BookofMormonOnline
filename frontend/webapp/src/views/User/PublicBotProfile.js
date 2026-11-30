@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Card, CardBody, CardHeader } from "reactstrap";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
-import { breakCache, ParseMessage, timeAgoString } from "src/models/Utils";
+import { breakCache, timeAgoString } from "src/models/Utils";
+import { ParseMessage } from "src/models/messageRendering";
 import Loader from "../_Common/Loader";
 import "./User.css";
 

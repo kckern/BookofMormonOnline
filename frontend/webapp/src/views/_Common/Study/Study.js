@@ -8,7 +8,8 @@ import "views/_Common/Study/Study.css";
 import UserAvatar from "src/components/UserAvatar";
 import { shapeReacters } from "src/models/messengerShapes";
 import { analytics, GOALS } from "../../../models/analytics/index.js";
-import { timeAgoString, moveCaretToEnd, label, objectFlip, getUsersFromTextInput, formatText, isMobile, ParseMessage, MAX_MESSAGE_LENGTH } from "src/models/Utils";
+import { timeAgoString, moveCaretToEnd, label, objectFlip, getUsersFromTextInput, isMobile, MAX_MESSAGE_LENGTH } from "src/models/Utils";
+import { formatText, ParseMessage } from "src/models/messageRendering";
 
 import { useAppController } from "src/contexts/AppControllerContext";
 import { useMessenger } from "src/contexts/MessengerContext";

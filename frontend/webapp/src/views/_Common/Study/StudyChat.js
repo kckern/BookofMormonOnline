@@ -13,7 +13,6 @@ import {
   breakCache,
   isMobile,
   label,
-  ParseMessage,
   testJSON,
   timeAgoString,
   MAX_MESSAGE_LENGTH,
@@ -27,7 +26,7 @@ import sendicon from "src/views/_Common/Study/svg/send.svg";
 import typing from "src/views/_Common/Study/svg/typing.svg";
 import TagList from "./TagList.js";
 import { getUsersFromTextInput } from "src/models/Utils";
-import { formatText } from "src/models/Utils";
+import { formatText, ParseMessage } from "src/models/messageRendering";
 
 import {
   Button,
