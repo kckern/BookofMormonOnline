@@ -194,6 +194,11 @@ h5.ppFiltersHeading{
 .fpAxisBtn.active { border-color: var(--pp-accent, #333); background: #fff; }
 .fpAxisBtn.open { background: #fff; border-color: #666; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
 .fpAxisBtn .fpCaret { font-size: 0.7em; opacity: 0.65; }
+/* Until the label dictionary loads, an axis title is a collapsible " ", so the
+   button was only as tall as its small caret (29px vs 34px) and every card on
+   /people, /places grew 5px down when the labels landed (CLS ~0.08-0.12).
+   A zero-width space gives the label its line box from the first paint. */
+.fpAxisLabel::before { content: "\200b"; }
 /* Option icon shown inside a single-selection axis label — fixed size. */
 .fpAxisLabel img { width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: middle; margin-right: 0.3em; }
 
