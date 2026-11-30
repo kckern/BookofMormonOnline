@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import { useAppController } from "src/contexts/AppControllerContext";
-import HistoryArchiveFeed, { groupByYearAscending, groupByDecadeAscending, principalOptions, shouldPackFeed, packGroups } from "../HistoryArchiveFeed";
+import HistoryArchiveFeed, { groupByYearAscending, groupByDecadeAscending, principalOptions, shouldPackFeed, packGroups, flowItems } from "../HistoryArchiveFeed";
 
 vi.mock("src/models/BoMOnlineAPI", () => ({ __esModule: true, default: vi.fn(), assetUrl: "https://media.test" }));
 vi.mock("src/contexts/AppControllerContext");
@@ -111,21 +111,38 @@ describe("packGroups — sparse groups share a row", () => {
     expect(rows.map((r) => [r.packed, r.groups.map((x) => x.key).join("")])).toEqual([
       [false, "a"],
       [true, "bcd"],
-      [false, "e"],
+      [true, "e"],
     ]);
   });
-  test("a 1 + 2 pair fills a row; 2 + 2 cannot", () => {
+  test("a 1 + 2 pair fills a row; 2 + 2 cannot, but each keeps the row's tracks", () => {
     expect(packGroups([g(1, "a"), g(2, "b")]).map((r) => r.packed)).toEqual([true]);
-    expect(packGroups([g(2, "a"), g(2, "b")]).map((r) => r.packed)).toEqual([false, false]);
+    expect(packGroups([g(2, "a"), g(2, "b")]).map((r) => [r.packed, r.groups.length])).toEqual([[true, 1], [true, 1]]);
   });
-  test("a full group breaks a run", () => {
+  test("a full group breaks a run and keeps its own grid", () => {
     const rows = packGroups([g(1, "a"), g(3, "b"), g(1, "c")]);
-    expect(rows.every((r) => !r.packed)).toBe(true);
+    expect(rows.map((r) => r.packed)).toEqual([true, false, true]);
   });
 });
 
-describe("feed renders sparse decades in one packed row", () => {
-  test("three single-source decades sit in one .hx-pack", async () => {
+describe("flowItems — one continuous chronological flow", () => {
+  const g = (n, k) => ({ key: k, items: Array.from({ length: n }, (_, i) => ({ slug: `${k}${i}` })) });
+  test("keeps order; the first card of each group carries the heading", () => {
+    const items = flowItems([g(2, "a"), g(1, "b"), g(2, "c")], 3);
+    expect(items.map((x) => x.doc.slug)).toEqual(["a0", "a1", "b0", "c0", "c1"]);
+    expect(items.map((x) => x.first)).toEqual([true, false, true, true, false]);
+  });
+  test("a later card continues its group's heading rule only on the opening row", () => {
+    // 3 cols: a0 a1 b0 | b1 b2 b3 — b opens at col 3, so b1.. are on the next row
+    const items = flowItems([g(2, "a"), g(4, "b")], 3);
+    expect(items.map((x) => x.continues)).toEqual([false, true, false, false, false, false]);
+    expect(items.map((x) => x.firstRow)).toEqual([true, true, true, false, false, false]);
+    // 2 cols: a0 a1 | b0 b1 | b2 b3 — b1 shares b0's row
+    expect(flowItems([g(2, "a"), g(4, "b")], 2).map((x) => x.continues)).toEqual([false, true, false, true, false, false]);
+  });
+});
+
+describe("feed renders a time-grouped archive as one flow", () => {
+  test("sparse decades share rows; headings keep their jump-bar ids", async () => {
     useAppController.mockReturnValue({ functions: { setPopUp: vi.fn() } });
     BoMOnlineAPI.mockResolvedValue({
       history: [
@@ -140,12 +157,38 @@ describe("feed renders sparse decades in one packed row", () => {
       </MemoryRouter>
     );
     await waitFor(() => expect(container.querySelectorAll(".historySourceCard").length).toBe(3));
-    // 1829 (1820s) then 1920s, 1930s — wide span → decades; all three are singles
-    const pack = container.querySelector(".hx-pack");
-    expect(pack).not.toBeNull();
-    expect(pack.querySelectorAll(".hx-pack-cell").length).toBe(3);
+    // 1829 (1820s) then 1920s, 1930s — wide span → decades, one flow, no per-group grids
+    const flow = container.querySelector(".hx-flow");
+    expect(flow).not.toBeNull();
+    expect(flow.querySelectorAll(".hx-flow-item").length).toBe(3);
+    expect(container.querySelector(".hx-pack")).toBeNull();
+    expect([...flow.querySelectorAll("h2")].map((h) => h.id)).toEqual(["grp-1820", "grp-1920", "grp-1930"]);
     // a human-written date is shown as written, not "Invalid date"
     expect(container.textContent).toContain("Nov 27, 1931");
     expect(container.textContent).not.toContain("Invalid date");
+  });
+});
+
+describe("editorial packs split head and body", () => {
+  test("a packed narrative renders its heading and cards on separate tracks", async () => {
+    useAppController.mockReturnValue({ functions: { setPopUp: vi.fn() } });
+    BoMOnlineAPI.mockResolvedValue({
+      history: [
+        { slug: "n1", narrative: "lehi-exodus-passover", seq: 1, date: "1870", document: "D1", teaser: "<p>T1</p>" },
+        { slug: "n2", narrative: "lehi-tabernacle", seq: 2, date: "1870", document: "D2", teaser: "<p>T2</p>" },
+      ],
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <HistoryArchiveFeed archive="lost-116-pages" sectionKey="lostPages" groupBy="narrative" />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(container.querySelectorAll(".historySourceCard").length).toBe(2));
+    const cells = container.querySelectorAll(".hx-pack .hx-pack-cell");
+    expect(cells.length).toBeGreaterThan(1);
+    cells.forEach((c) => {
+      expect(c.querySelector(":scope > .hx-pack-head h2")).not.toBeNull();
+      expect(c.querySelector(":scope > .hx-pack-body")).not.toBeNull();
+    });
   });
 });

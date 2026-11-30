@@ -145,8 +145,52 @@ export function packGroups(groups, cols = 3) {
       rows.push(run);
     }
   }
-  // a "run" of one group has nothing to pack with: render it as a plain group
-  return rows.map((r) => (r.packed && r.groups.length === 1 ? { packed: false, groups: r.groups } : { packed: r.packed, groups: r.groups }));
+  // A small group alone still renders as a packed row: it keeps the row's column
+  // tracks, so its cards are the same width as every other card on the page (a
+  // lone two-card group used to stretch to two half-width cards).
+  return rows.map((r) => ({ packed: r.packed, groups: r.groups }));
+}
+
+// One continuous, row-major flow of every card in chronological order. Each item
+// knows whether it opens its group (it carries the group heading) and whether it
+// shares a row with its group's opening card (its heading slot continues the
+// heading's rule), so a decade can start mid-row instead of stranding the end of
+// the previous row. `cols` = the grid's current column count.
+export function flowItems(groups, cols = 3) {
+  const out = [];
+  let pos = 0;
+  for (const g of groups || []) {
+    const startRow = Math.floor(pos / cols);
+    g.items.forEach((doc, k) => {
+      out.push({
+        doc,
+        group: g,
+        first: k === 0,
+        continues: k > 0 && Math.floor(pos / cols) === startRow,
+        firstRow: pos < cols,
+      });
+      pos += 1;
+    });
+  }
+  return out;
+}
+
+// The flow's column count, kept in step with .hx-flow's breakpoints in ds.css.
+const FLOW_QUERIES = ["(min-width: 1200px)", "(min-width: 700px)"];
+function useFlowColumns() {
+  const read = () => {
+    if (typeof window === "undefined" || !window.matchMedia) return 3;
+    return window.matchMedia(FLOW_QUERIES[0]).matches ? 3 : window.matchMedia(FLOW_QUERIES[1]).matches ? 2 : 1;
+  };
+  const [cols, setCols] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mqs = FLOW_QUERIES.map((q) => window.matchMedia(q));
+    const on = () => setCols(read());
+    mqs.forEach((m) => (m.addEventListener ? m.addEventListener("change", on) : m.addListener(on)));
+    return () => mqs.forEach((m) => (m.removeEventListener ? m.removeEventListener("change", on) : m.removeListener(on)));
+  }, []);
+  return cols;
 }
 
 // Distinct principals with counts, most frequent first.
@@ -175,6 +219,7 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
   const underSlug = (section.path || "/history").replace(/^\//, "");
 
   const [docs, setDocs] = useState(null);
+  const flowCols = useFlowColumns();
   // Filter lives in the URL (?narrative= / ?place= / ?voice=) so it is shareable and
   // survives Back. `principal` keeps its old name: a voice or an editorial key.
   const [params, setParams] = useSearchParams();
@@ -251,55 +296,81 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
     [byNarrative, groups, packed]
   );
 
-  // One group: its header and card grid. In a packed row the section spans as
-  // many of the row's columns as it has cards.
-  const renderGroup = (bucket, inPack) => {
-    const key = byNarrative
-      ? bucket.key ?? "other"
-      : packed
-      ? bucket.decade ?? "undated"
-      : bucket.year ?? "undated";
-    const heading = byNarrative
+  const groupKey = (bucket) =>
+    byNarrative ? bucket.key ?? "other" : packed ? bucket.decade ?? "undated" : bucket.year ?? "undated";
+  const groupHeading = (bucket) =>
+    byNarrative
       ? bucket.heading
       : packed
       ? bucket.decade != null
         ? `${bucket.decade}s`
         : "Undated"
-      : bucket.year ?? "Undated";
+      : String(bucket.year ?? "Undated");
+  const card = (doc) => (
+    <HistorySourceCard key={doc.slug} doc={doc} variant="reception" displayDate={displayDate} onOpen={openDoc} />
+  );
+
+  // One editorial group: its header and card grid. In a packed row the section
+  // spans as many of the row's columns as it has cards, and is split into a head
+  // and a body that sit on the pack's shared row tracks (subgrid), so a heading
+  // that wraps to two lines can't push its cards below its neighbours'.
+  const renderGroup = (bucket, inPack) => {
+    const key = groupKey(bucket);
     const id = `grp-${key}`;
     const cls = "archiveYearGroup" + (inPack ? " hx-pack-cell" : "");
     const span = inPack ? Math.max(1, Math.min(bucket.items.length, 3)) : undefined;
+    const variant = byNarrative ? "editorial" : "time";
     // A declared narrative with no sources renders the gap itself —
     // a stated hole in the record is content, not an empty section.
-    if (byNarrative && !bucket.items.length) {
+    const body = bucket.items.length ? (
+      <CardGrid density="dense" count={bucket.items.length}>
+        {bucket.items.map(card)}
+      </CardGrid>
+    ) : (
+      <p className="hx-gap">{bucket.gap}</p>
+    );
+    if (inPack) {
       return (
         <section key={key} className={cls} data-span={span}>
-          <SectionHeader id={id} heading={heading} gap={bucket.gap} variant="editorial" />
+          <div className="hx-pack-head">
+            <SectionHeader id={id} heading={groupHeading(bucket)} blurb={byNarrative ? bucket.blurb : null} variant={variant} />
+          </div>
+          <div className="hx-pack-body">{body}</div>
         </section>
       );
     }
     return (
-      <section key={key} className={cls} data-span={span}>
-        <SectionHeader
-          id={id}
-          heading={heading}
-          blurb={byNarrative ? bucket.blurb : null}
-          variant={byNarrative ? "editorial" : "time"}
-        />
-        <CardGrid density="dense" count={bucket.items.length}>
-          {bucket.items.map((doc) => (
-            <HistorySourceCard
-              key={doc.slug}
-              doc={doc}
-              variant="reception"
-              displayDate={displayDate}
-              onOpen={openDoc}
-            />
-          ))}
-        </CardGrid>
+      <section key={key} className={cls}>
+        <SectionHeader id={id} heading={groupHeading(bucket)} blurb={byNarrative ? bucket.blurb : null} variant={variant} />
+        {body}
       </section>
     );
   };
+
+  // Time-grouped archives: one continuous flow (see flowItems). The first card of
+  // each year/decade carries its heading on the flow's shared heading track.
+  const renderFlow = () => (
+    <div className="hx-flow">
+      {flowItems(groups, flowCols).map(({ doc, group, first, continues, firstRow }) => (
+        <div
+          key={doc.slug}
+          className={
+            "hx-flow-item" +
+            (first ? " starts-group" : "") +
+            (continues ? " continues-group" : "") +
+            (firstRow ? " is-first-row" : "")
+          }
+        >
+          {first ? (
+            <SectionHeader id={`grp-${groupKey(group)}`} heading={groupHeading(group)} variant="time" />
+          ) : (
+            <div className="hx-flow-spacer" aria-hidden="true" />
+          )}
+          {card(doc)}
+        </div>
+      ))}
+    </div>
+  );
 
   const openDoc = (doc) =>
     appController.functions.setPopUp({
@@ -340,6 +411,8 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
                 message={`No accounts for this ${byNarrative ? dim.empty : "voice"}.`}
                 action={{ label: "Show all", onClick: () => setPrincipal("") }}
               />
+            ) : !byNarrative ? (
+              renderFlow()
             ) : (
               packGroups(groups).map((row) => {
                 const rendered = row.groups.map((bucket) => renderGroup(bucket, row.packed));

@@ -372,12 +372,8 @@
     grid-template-rows: subgrid;
     min-width: 0;
 }
-.single-witnesses .witness-source-item > .historySourceCard {
-    display: flex;
-    flex-direction: column;
-    margin: 0 0 1.25rem;
-}
-.single-witnesses .witness-source-item > .historySourceCard .historySupport { margin-top: auto; }
+/* height: sized to content, tops aligned (shared rule in ds/ds.css) */
+.single-witnesses .witness-source-item > .historySourceCard { margin: 0 0 1.25rem; }
 .single-witnesses .witness-decade-spacer { min-height: 0; }
 .single-witnesses .witness-decade-label {
     align-self: end;
@@ -402,8 +398,9 @@ html[data-theme="dark"] .single-witnesses .witness-decade-label { border-bottom-
     margin-bottom: 1.25rem;
 }
 
+/* no margin here: spacing belongs to the list (CardGrid gap / flow item margin);
+   a card margin on top of the grid gap doubled the space between rows */
 .single-witnesses .witness-sources .historycard {
-    margin-bottom: 1rem;
     cursor: pointer;
     border: 1px solid rgba(0, 0, 0, 0.25);
     border-radius: 8px;

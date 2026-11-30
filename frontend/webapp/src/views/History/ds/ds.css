@@ -5,7 +5,6 @@
   display: grid;
   gap: var(--hx-sp-4, 16px);
   grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
   margin-bottom: var(--hx-sp-5, 24px);
 }
 /* a lone source gets a readable single column, not a full-width stretch */
@@ -19,31 +18,82 @@
 @media (min-width: 1200px) {
   .hx-grid.is-dense[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* ── Packed row: consecutive small groups share one row (packGroups) ─── */
+.hx-grid.is-list { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* ── Card height: every History source card is as tall as its own content, tops
+   aligned on the row. Stretching each card to the tallest in its row left short
+   cards (a one-line teaser beside a long quote) as a hollow shell with the footer
+   band floating at the bottom; the difference now reads as page whitespace under
+   the card. One rule for every card list: CardGrid, the time flow, packed rows and
+   the witness / Joseph Smith subject pages. */
+.hx-grid { align-items: start; }
+.hx-grid > .historySourceCard,
+.hx-flow-item > .historySourceCard,
+.witness-source-item > .historySourceCard { align-self: start; }
+/* spacing is the grid gap alone (theme `.card` margins doubled it on Reception) */
+.hx .hx-grid > .historySourceCard,
+.hx-grid > .historySourceCard { margin: 0; }
+
+/* ── Packed row: consecutive small editorial groups share one row (packGroups).
+   Each cell is a head + body pair on the pack's shared row tracks (subgrid), so
+   a narrative heading that wraps to two lines grows the whole head track and
+   every neighbour's cards still start on the same line. ─────────────────── */
 .hx-pack { margin-bottom: var(--hx-sp-5, 24px); }
+.hx-pack-cell .hx-gap { margin-bottom: 0; }
 @media (min-width: 700px) {
   .hx-pack {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--hx-sp-4, 16px);
-    row-gap: var(--hx-sp-5, 24px);
-    align-items: stretch;
+    row-gap: 0;
+    margin-bottom: 0;
   }
-  .hx-pack-cell { display: flex; flex-direction: column; min-width: 0; margin: 0 !important; }
+  .hx-pack-cell {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    margin: 0 !important;
+  }
   .hx-pack-cell[data-span="2"], .hx-pack-cell[data-span="3"] { grid-column: span 2; }
-  .hx-pack-cell > .hx-grid { flex: 1 1 auto; margin-bottom: 0; }
-  .hx-pack-cell > .hx-grid[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+  .hx-pack-head { align-self: end; min-width: 0; }
+  .hx-pack-body { min-width: 0; margin-bottom: var(--hx-sp-5, 24px); }
+  .hx-pack-body > .hx-grid { margin-bottom: 0; }
+  .hx-pack-body > .hx-grid[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1200px) {
   .hx-pack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hx-pack-cell[data-span="3"] { grid-column: span 3; }
 }
-.hx-pack-cell .hx-gap { margin-bottom: 0; }
 
-.hx-grid.is-list { grid-template-columns: minmax(0, 1fr) !important; }
-/* cards fill their row so uneven heights don't leave ragged ends */
-.hx-grid > .historySourceCard { display: flex; flex-direction: column; margin: 0; }
-.hx-grid > .historySourceCard .historySupport { margin-top: auto; }
+/* ── Flow: a time-grouped feed as ONE row-major grid (flowItems). Every item
+   spans two rows of the outer grid through a subgrid: row 1 is the group heading
+   (first card of a year/decade) or an empty slot, row 2 the card. A decade can
+   start mid-row, so no row ends in empty columns except the very last; a heading
+   row collapses to nothing when no item in that row opens a group. Columns match
+   useFlowColumns() in HistoryArchiveFeed.jsx. ─────────────────────────────── */
+.hx-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--hx-sp-4, 16px);
+  row-gap: 0;
+  margin-bottom: var(--hx-sp-5, 24px);
+}
+@media (min-width: 700px) { .hx-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .hx-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hx-flow-item { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+.hx-flow-item > .hx-section { align-self: end; margin: 0 0 var(--hx-sp-3, 12px); padding-top: var(--hx-sp-4, 16px); }
+.hx-flow-item.is-first-row > .hx-section { padding-top: 0; }
+.hx-flow-spacer { min-height: 0; }
+/* a later card of a group that opened in this same row continues the heading's
+   rule, so the heading visibly spans its cards, not just the first one */
+.hx-flow-item.continues-group > .hx-flow-spacer {
+  align-self: end;
+  border-bottom: 2px solid var(--hx-line, #e0e0e0);
+  /* reach back across the column gap so the rule reads as one line */
+  margin: 0 0 var(--hx-sp-3, 12px) calc(-1 * var(--hx-sp-4, 16px));
+}
+.hx-flow-item > .historySourceCard { margin: 0 0 var(--hx-sp-4, 16px); }
 
 /* ── JumpBar ────────────────────────────────────────────────────────────── */
 .hx-jump {
