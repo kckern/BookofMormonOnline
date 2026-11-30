@@ -112,3 +112,24 @@ describe("firsthand badge on a subject page", () => {
     expect(container.querySelector(".firsthand-badge")).toBeInTheDocument();
   });
 });
+
+describe("facsimile thumbnail", () => {
+  const withId = { slug: "s", id: 42, date: "1830", document: "D", citation: "c", teaser: "<p>t</p>" };
+  test("rendered only for documents that have facsimile pages", () => {
+    const { container } = render(<HistorySourceCard doc={{ ...withId, pages: 3, aspect: 1.3 }} onOpen={vi.fn()} />);
+    const img = container.querySelector(".historyThumb img");
+    expect(img).toBeInTheDocument();
+    expect(img.getAttribute("src")).toMatch(/\/history\/thumbs\/0042$/);
+  });
+  test("not requested at all when there are no pages (Translation docs have none), so nothing 404s or collapses", () => {
+    const { container } = render(<HistorySourceCard doc={{ ...withId, pages: 0 }} onOpen={vi.fn()} />);
+    expect(container.querySelector(".historyThumb")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+    const { container: c2 } = render(<HistorySourceCard doc={{ ...withId }} onOpen={vi.fn()} />);
+    expect(c2.querySelector(".historyThumb")).toBeNull();
+  });
+  test("a document without an aspect still gets its thumbnail when it has pages (2 Reception docs)", () => {
+    const { container } = render(<HistorySourceCard doc={{ ...withId, pages: 2, aspect: null }} onOpen={vi.fn()} />);
+    expect(container.querySelector(".historyThumb img")).toBeInTheDocument();
+  });
+});

@@ -72,6 +72,10 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
   // footer) — a bare quote_speaker there would otherwise be the only place a
   // reader learns who this account is from.
   const byline = doc.reporter_label || doc.author;
+  // A thumbnail is the first facsimile page, so it exists only when the document has facsimile
+  // pages (Reception: 580/580; Translation: 0/155). Requesting one for every document 404'd 155
+  // times on /history/translation and the card then collapsed the empty thumb (a layout shift).
+  const hasThumb = !!doc.id && Number(doc.pages) > 0;
   const open = () => onOpen && onOpen(doc);
   return (
     <div
@@ -98,7 +102,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
       {ownWords && <Chip kind="firsthand" className="firsthand-badge">In his own words</Chip>}
 
       <div className="historySupport">
-        {doc.id && (
+        {hasThumb && (
           <div className="historyThumb">
             <img
               style={{ aspectRatio: "1 / " + (parseFloat(doc.aspect) || 1) }}
