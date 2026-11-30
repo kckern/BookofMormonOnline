@@ -1,7 +1,7 @@
-import { lazy, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import features from "../../config/features.generated.json";
 import { useAppController } from "src/contexts/AppControllerContext";
-import { frontDoorView, readChapterRef } from "./frontDoorView";
+import { frontDoorView, readChapterRef, setFrontDoorShown } from "./frontDoorView";
 
 const Home = lazy(() => import("../Home/Home.js"));
 const ReadScripture = lazy(() => import("../Read/Read.js"));
@@ -17,5 +17,9 @@ export default function FrontDoor() {
       chapterRef: readChapterRef(window.localStorage),
     })
   );
+  // Tell the navs which view "/" is showing (read synchronously by navPath on
+  // their next render); cleared when the front door unmounts.
+  setFrontDoorShown(view);
+  useEffect(() => () => setFrontDoorShown(null), []);
   return view === "discover" ? <Home /> : <ReadScripture />;
 }

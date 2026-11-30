@@ -17,3 +17,9 @@ export function frontDoorView({ enabled, signedIn, chapterRef }) {
 export function readChapterRef(storage) {
   try { return storage.getItem("chapterRef"); } catch (e) { return null; }
 }
+
+// What the mounted FrontDoor actually chose, so the navs can light Discover or
+// Read for "/" (the URL stays "/" either way). null when no FrontDoor is mounted.
+let shownView = null;
+export function setFrontDoorShown(view) { shownView = view || null; }
+export function frontDoorShown() { return shownView; }
