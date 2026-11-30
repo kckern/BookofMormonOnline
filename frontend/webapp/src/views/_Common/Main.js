@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { SkipLink, RouteAnnouncer } from "./ShellA11y";
+import RouteErrorBoundary from "./RouteErrorBoundary";
 import { toast } from 'react-toastify';
 import Cookies from 'js-cookie';
 
@@ -218,6 +219,7 @@ function Main(props) {
           ) : (
             <>
               <PopUp />
+              <RouteErrorBoundary>
               <Suspense fallback={<Loader />}>
                 <Routes>
                   {routes.map((x, i) => (
@@ -234,6 +236,7 @@ function Main(props) {
                     ))}
                 </Routes>
               </Suspense>
+              </RouteErrorBoundary>
               <BottomMenu />
             </>
           )}

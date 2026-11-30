@@ -80,4 +80,16 @@ if ('serviceWorker' in navigator) {
 // yet-another-react-lightbox is rendered where it is used (views/Page/Narration.js)
 // and needs no provider. StrictMode is deliberately NOT introduced here — see
 // docs/specs/2026-09-24-react-18-upgrade.md.
+// A lazy route chunk that 404s after a deploy (stale tab, renamed hash): reload ONCE to pick up the new
+// build. The sessionStorage flag stops a reload loop; a second failure falls through to the route error
+// boundary's message.
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (sessionStorage.getItem('chunk-reload')) return;
+    sessionStorage.setItem('chunk-reload', String(Date.now()));
+  } catch (e) { return; }
+  event.preventDefault();
+  window.location.reload();
+});
+
 createRoot(document.getElementById('root')).render(<App />);
