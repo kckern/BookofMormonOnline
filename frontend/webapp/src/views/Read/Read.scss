@@ -309,6 +309,15 @@ p.read-scripture.heading
     color: #000;
     z-index: 3;
 }
+/* Keyboard: the grid is one Tab stop (roving tabindex, arrows move). The
+   focused cell needs a ring that reads apart from the orange .active outline:
+   house gold, outside a dark inner ring, above every neighbour. */
+.chapter-nav a:focus-visible {
+    outline: 2px solid #c9a24b;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px #000;
+    z-index: 4;
+}
 
 p.heading a.heading + a.heading::before{
     content: "•";
