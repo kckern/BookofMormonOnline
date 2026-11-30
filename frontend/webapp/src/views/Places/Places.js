@@ -1,7 +1,9 @@
 /** @format */
 
 import { useState, useEffect } from "react";
-import BoMOnlineAPI, { assetUrl } from "src/models/BoMOnlineAPI"
+import useListFetch from "src/models/useListFetch";
+import { ListError, ListEmpty } from "../_Common/ListStatus";
+import { assetUrl } from "src/models/BoMOnlineAPI"
 import { Spinner } from "../_Common/Loader";
 import Masonry from "react-masonry-css"
 import { isMobile, label, processName, replaceNumbers } from "src/models/Utils"
@@ -35,7 +37,7 @@ import FilterPanel from "src/views/_Common/FilterPanel/FilterPanel";
 function PlacesComponent() {
   const appController = useAppController();
   useEffect(() => { document.title = label("menu_places") + " | " + label("home_title"); }, [])
-  const [PlaceList, setPlaceList] = useState(null)
+  const { list: PlaceList, error: listError, retry } = useListFetch("placeList")
 
   const [placeFilters, setFilter] = useState({
     location: null,
@@ -54,10 +56,6 @@ function PlacesComponent() {
       })
     }
   }, [match?.params?.placeName])
-  if (!PlaceList)
-    BoMOnlineAPI({ placeList: true }).then((result) => {
-      setPlaceList(result.placeList)
-    })
 
   const breakpointColumnsObj = {
     default: 8,
@@ -148,7 +146,9 @@ function PlacesComponent() {
       <div id='page'>
         <h3 className='title lg-4 text-center'>{label("title_places")}</h3>
         <PlaceFilters  setFilter={setFilter} placeFilters={placeFilters} resultCount={PlaceList ? PlaceList.filter(filters).filter((p) => p.slug).length : undefined} />
+        {listError ? <ListError onRetry={retry} /> : null}
         <div className='PlaceList'>
+          {PlaceList && !PlaceList.some(p => p && p.slug && filters(p)) ? <ListEmpty /> : null}
           <Masonry
             breakpointCols={breakpointColumnsObj}
             className='my-masonry-grid'
@@ -189,9 +189,7 @@ function PlacesComponent() {
                   </Card>
                 </Link>
               ))
-            ) : (
-              <Spinner top={(isMobile())? "50vh" : "60vh"} />
-            )}
+            ) : (listError ? null : <Spinner top={(isMobile())? "50vh" : "60vh"} />)}
           </Masonry>
         </div>
       </div>

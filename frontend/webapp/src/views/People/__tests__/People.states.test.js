@@ -34,8 +34,7 @@ describe("People list: loading / empty / error / StrictMode", () => {
     expect(screen.queryByRole("img", { name: /loading/i })).not.toBeInTheDocument();
   });
 
-  // KNOWN DEFECT: views/People/People.js:148 renders an empty Masonry for [] (no empty state).
-  it.fails("empty result renders explicit empty-state copy (known defect: blank grid)", async () => {
+  it("empty result renders explicit empty-state copy (known defect: blank grid)", async () => {
     BoMOnlineAPI.mockResolvedValue({ personList: [] });
     const { container } = mount();
     await waitFor(() => expect(BoMOnlineAPI).toHaveBeenCalled());
@@ -43,9 +42,7 @@ describe("People list: loading / empty / error / StrictMode", () => {
     expect(container.querySelector(".peopleList").textContent.trim()).not.toBe("");
   });
 
-  // KNOWN DEFECT: People.js:66 `.then(...)` has no .catch; a rejected fetch is an unhandled
-  // rejection and the spinner stays forever, with no error notice or retry.
-  it.fails("rejected fetch shows an error notice with a retry button", async () => {
+  it("rejected fetch shows an error notice with a retry button", async () => {
     BoMOnlineAPI.mockReturnValue(rejectedThenable());
     mount();
     await act(async () => {});
@@ -53,9 +50,7 @@ describe("People list: loading / empty / error / StrictMode", () => {
     expect(screen.getByRole("button", { name: /retry|try again/i })).toBeInTheDocument();
   });
 
-  // KNOWN DEFECT: People.js:66-68 does `setPersonList(result.personList)`; the 45 s timeout path
-  // resolves `{ error }` (BoMOnlineAPI.js), so the list is never set and the spinner spins forever.
-  it.fails("timeout ({error}) shows an error notice instead of an endless spinner", async () => {
+  it("timeout ({error}) shows an error notice instead of an endless spinner", async () => {
     BoMOnlineAPI.mockResolvedValue({ error: { data: null } });
     mount();
     await act(async () => {});
@@ -63,9 +58,7 @@ describe("People list: loading / empty / error / StrictMode", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
-  // KNOWN DEFECT: People.js:66 fetches in the render body (`if (!peopleList) BoMOnlineAPI(...)`),
-  // so every re-render while pending issues another request (StrictMode doubles render too).
-  it.fails("issues a single fetch for one mount, even under StrictMode", async () => {
+  it("issues a single fetch for one mount, even under StrictMode", async () => {
     BoMOnlineAPI.mockResolvedValue({ personList: [person("nephi", "Nephi")] });
     mount();
     await screen.findByRole("link", { name: /Nephi/ });
