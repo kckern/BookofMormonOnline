@@ -48,13 +48,13 @@ function LoadBar() {
   )
 }
 
+// With no `top`, the page loader is centred in the viewport by Style.css
+// (.loadBarCentered) so it lines up with the PWA splash icon on any phone height.
 function Loader({ top }) {
   return (
     <div
-      className='loadBar noselect'
-      style={{
-        top: top ? top : "20vh",
-      }}
+      className={top ? 'loadBar noselect' : 'loadBar loadBarCentered noselect'}
+      style={top ? { top } : undefined}
     >
       <img src={logo} alt='logo' className='logo' />
       <LoadBar />

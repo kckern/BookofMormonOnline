@@ -9,6 +9,20 @@
   width: 200px;
 }
 
+/* Page loader default position: vertically centred in the viewport. The visible
+   artwork (200px logo + the bar, which sits ~286px down; the SVG's empty lower
+   third is excluded) is 286px tall, so its middle is 143px below the box top.
+   The 20vh floor keeps it clear of the 60px header on short/landscape screens.
+   dvh tracks the visible area as mobile browser chrome shows/hides. */
+.loadBar.loadBarCentered {
+  top: max(20vh, calc(50vh - 143px));
+}
+@supports (height: 100dvh) {
+  .loadBar.loadBarCentered {
+    top: max(20dvh, calc(50dvh - 143px));
+  }
+}
+
 .loadBar img,
 .loadBar .loadbar {
   width: 100%;

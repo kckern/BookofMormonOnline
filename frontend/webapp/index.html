@@ -30,7 +30,14 @@
      <meta name="apple-mobile-web-app-capable" content="yes">
      <meta name="apple-mobile-web-app-status-bar-style" content="default">
      <meta name="apple-mobile-web-app-title" content="Book of Mormon">
-     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+     <script>
+       // iOS reads the home-screen name from this meta when "Add to Home Screen" is
+       // tapped; the Korean host gets the Korean name (matches its manifest).
+       if (/^(xn--289a67xla\.kr|몰몬경\.kr)$/.test(location.hostname)) {
+         document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', '몰몬경·KR');
+       }
+     </script>
       <meta Http-Equiv="Cache" content="no-cache">
       <meta Http-Equiv="Pragma-Control" content="no-cache">
       <meta Http-Equiv="Cache-directive" Content="no-cache">

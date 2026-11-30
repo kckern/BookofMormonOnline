@@ -5,7 +5,8 @@ test.describe('Android TWA association resources', () => {
     const html = await (await request.get('/about')).text()
     expect(html).toContain('rel="manifest" href="/manifest.json"')
     expect(html).toContain('rel="apple-touch-icon"')
-    expect(html).toContain('name="theme-color" content="#000000"')
+    expect(html).toContain('name="theme-color" content="#323b4d"')
+    expect(html).toContain('href="/icons/apple-touch-icon.png"')
   })
   test('/manifest.json is a web manifest, never the CRA HTML shell', async ({ request }) => {
     const response = await request.get('/manifest.json')
@@ -23,6 +24,39 @@ test.describe('Android TWA association resources', () => {
         expect.objectContaining({ sizes: '512x512' }),
       ])
     )
+  })
+
+  test('manifest colours match the logo field (#323b4d) and its icons serve', async ({ request }) => {
+    const manifest = await (await request.get('/manifest.json')).json()
+    expect(manifest.theme_color).toBe('#323b4d')
+    expect(manifest.background_color).toBe('#323b4d')
+    expect(manifest.id).toBe('/')
+    expect(manifest.icons.filter((i: { purpose: string }) => i.purpose === 'maskable')).toHaveLength(2)
+    for (const icon of [...manifest.icons, { src: '/icons/apple-touch-icon.png' }]) {
+      const r = await request.get(icon.src)
+      expect(r.status(), icon.src).toBe(200)
+      expect(r.headers()['content-type'], icon.src).toContain('image/png')
+    }
+  })
+
+  test('Korean host manifest returns the Korean name, same colours', async ({ request }) => {
+    const headers = { 'x-forwarded-host': 'xn--289a67xla.kr', 'x-forwarded-proto': 'https' }
+    const manifest = await (await request.get('/manifest.json', { headers })).json()
+    expect(manifest.name).toBe('몰몬경·KR')
+    expect(manifest.short_name).toBe('몰몬경·KR')
+    expect(manifest.lang).toBe('ko')
+    expect(manifest.theme_color).toBe('#323b4d')
+    expect(manifest.background_color).toBe('#323b4d')
+    expect(manifest.start_url).toBe('/')
+  })
+
+  test('/offline.html is the static offline page, never an SSR shell', async ({ request }) => {
+    const response = await request.get('/offline.html')
+    expect(response.status()).toBe(200)
+    expect(response.headers()['x-bom-render-mode']).toBe('cra')
+    const html = await response.text()
+    expect(html).toContain('data-bom-offline')
+    expect(html).not.toContain('/_next/')
   })
 
   test('/.well-known/assetlinks.json delegates to the existing Play identity', async ({ request }) => {

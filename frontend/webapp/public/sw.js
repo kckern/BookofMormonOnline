@@ -8,12 +8,31 @@ const CACHE_VERSION = BUILD_VERSION.indexOf('{{') === -1 ? BUILD_VERSION : Strin
 const CACHE_NAME = `bom-online-v${CACHE_VERSION}`;
 const urlsToCache = [
   '/font/scripture.woff2',
-  '/manifest.json'
-  // NEVER precache HTML ('/' etc.): a navigation fetch can return the SSR shell
+  '/manifest.json',
+  '/icons/icon-192-maskable.png'
+  // NEVER precache app HTML ('/' etc.): a navigation fetch can return the SSR shell
   // (the front door serves SSR to non-browser/crawler-classified installs), which
   // would then be served as the app forever. Navigations are network-first below.
   // Also don't pre-cache hashed JS/CSS — let them be cached on-demand.
 ];
+// The one HTML document this worker ever caches: a static, self-contained
+// "you're offline" page, shown ONLY when a navigation fails with no network. It
+// is never served while online, and it is verified before caching (below) so an
+// SSR/app shell answered in its place can never be stored under this key.
+const OFFLINE_URL = '/offline.html';
+const OFFLINE_MARKER = 'data-bom-offline';
+
+async function precacheOfflinePage(cache) {
+  try {
+    const response = await fetch(OFFLINE_URL, { cache: 'no-store' });
+    if (!response.ok) return;
+    const body = await response.clone().text();
+    if (body.indexOf(OFFLINE_MARKER) === -1) return; // not our page: never cache it
+    await cache.put(OFFLINE_URL, response);
+  } catch (e) {
+    // Offline page is a nicety; a failed fetch must not fail the install.
+  }
+}
 
 // Install event - cache resources
 self.addEventListener('install', (event) => {
@@ -25,7 +44,7 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => {
         console.log('Opened cache');
-        return cache.addAll(urlsToCache);
+        return Promise.all([cache.addAll(urlsToCache), precacheOfflinePage(cache)]);
       })
   );
 });
@@ -43,14 +62,21 @@ self.addEventListener('fetch', (event) => {
   // the network fails (offline). Never serve a stale (possibly SSR) shell while
   // online, and never write HTML into the cache. This is what prevents a browser
   // that once received SSR from being stuck on it. See docs/bugs/2026-09-02-*.
+  // Offline, the only fallback is the static offline page (never an app shell:
+  // no navigation response is ever cached, so there is nothing else to serve).
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).catch(() =>
-        caches.match(event.request).then((cached) => cached || caches.match('/'))
+        caches.match(OFFLINE_URL).then((cached) => cached || Response.error())
       )
     );
     return;
   }
+
+  // Only same-origin GETs are ever answered from the cache. API calls (GraphQL is
+  // POSTed to /{lang} and /graphql), the messenger socket, and cross-origin
+  // requests go straight to the network and are never stored.
+  if (event.request.method !== 'GET') return;
 
   // Handle images from media.bookofmormon.online with longer cache
   if (event.request.url.includes('media.bookofmormon.online')) {
@@ -74,11 +100,16 @@ self.addEventListener('fetch', (event) => {
     // Handle static assets (JS, CSS) with cache busting
     event.respondWith(
       fetch(event.request).then((fetchResponse) => {
-        // Always fetch fresh static assets and update cache
-        const responseClone = fetchResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone);
-        });
+        // Always fetch fresh static assets and update cache. Skip errors and HTML:
+        // a missing hashed chunk can be answered with an HTML shell (SPA fallback),
+        // which must never be stored as a script.
+        const type = fetchResponse.headers.get('Content-Type') || '';
+        if (fetchResponse.ok && type.indexOf('text/html') === -1) {
+          const responseClone = fetchResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
+        }
         return fetchResponse;
       }).catch(() => {
         // Fallback to cache if network fails

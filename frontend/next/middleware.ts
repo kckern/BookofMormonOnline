@@ -3,7 +3,7 @@ import { LANG_PREFIXES, LOCALE_SEGS, LANG_HOST, langForHost, isAuthorizedHost, i
 import { seoIntentForPath } from '@/lib/features'
 import { proxyClickyJs, proxyClickyBeacon } from '@/lib/clicky'
 import { classify, type Decision, type ClientClass, type RenderMode } from '@/lib/classify'
-import { ANDROID_ASSET_LINKS, PWA_MANIFEST } from '@/lib/android'
+import { ANDROID_ASSET_LINKS, pwaManifestFor } from '@/lib/android'
 
 // The CRA uses bare routes (/timeline, not /en/timeline) — language is by
 // subdomain, not URL path. So a locale-prefixed path must have that prefix
@@ -13,7 +13,9 @@ import { ANDROID_ASSET_LINKS, PWA_MANIFEST } from '@/lib/android'
 
 const CRA_ORIGIN = 'http://localhost:8201'
 const BACKEND_ORIGIN = 'http://localhost:5005'
-const CRA_ASSET_PATHS = new Set(['/sw.js', '/asset-manifest.json'])
+// /offline.html is the service worker's offline fallback (precached on install):
+// it must come from the CRA's static public/ file, never from the SSR branch.
+const CRA_ASSET_PATHS = new Set(['/sw.js', '/asset-manifest.json', '/offline.html'])
 // '/tinymce/' removed with the vendored copy: nothing in the app loaded it, yet
 // it served tinymce 5.10.2 publicly, advisories and all.
 const CRA_ASSET_PREFIXES = ['/static/', '/font/', '/icons/', '/img/', '/md/', '/screenshots/']
@@ -226,7 +228,9 @@ export async function middleware(request: NextRequest) {
   // HTML shell. Android and PWABuilder fetch them without browser-navigation
   // headers, and the TWA contract requires exact JSON at these exact paths.
   if (pathname === '/manifest.json') {
-    const response = NextResponse.json(PWA_MANIFEST)
+    // Localized by host (몰몬경.kr gets the Korean name). Cloudflare keys its
+    // cache by host, so one URL per host is safe to edge-cache.
+    const response = NextResponse.json(pwaManifestFor(requestLang))
     response.headers.set('Content-Type', 'application/manifest+json; charset=utf-8')
     return markResponse(response, clientClass, 'asset')
   }
