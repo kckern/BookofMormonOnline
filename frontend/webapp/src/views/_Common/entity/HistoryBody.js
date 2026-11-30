@@ -113,7 +113,7 @@ export default function HistoryBody({ data, onOpenDoc }) {
       <div id="my-tab-content" className="tab-content hx hx-doc">
         <div className="tab-pane active" id="home" role="tabpanel">
           <DocumentContext doc={doc} onOpenDoc={onOpenDoc} />
-          {doc.document ? <h3>{historyHeading(doc)}</h3> : null}
+          {doc.document ? <h3>{Parser(String(historyHeading(doc)))}</h3> : null}
 
           {hasQuote ? <Quote doc={doc} size="detail" /> : null}
 

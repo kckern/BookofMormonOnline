@@ -350,19 +350,52 @@
     padding: 2rem 1rem;
 }
 
-.single-witnesses .witness-decade {
-    margin-bottom: 2rem;
+/* Sources: ONE continuous row-major flow (newest first), two columns from 700px.
+   A full-width section per decade left a half-empty row after every decade with an
+   odd source count (a one-source decade was a whole row with one card). Each item
+   spans two rows of the outer grid through a subgrid: row 1 holds the decade heading
+   (first card of a decade) or nothing, row 2 the card. So two cards side by side
+   always top-align, and a heading row collapses to zero when neither item starts a
+   decade. Reading order = DOM order = sort order. */
+.single-witnesses .witness-source-decades {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.25rem;
+    row-gap: 0;
 }
+@media (min-width: 700px) {
+    .single-witnesses .witness-source-decades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.single-witnesses .witness-source-item {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    min-width: 0;
+}
+.single-witnesses .witness-source-item > .historySourceCard {
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 1.25rem;
+}
+.single-witnesses .witness-source-item > .historySourceCard .historySupport { margin-top: auto; }
+.single-witnesses .witness-decade-spacer { min-height: 0; }
 .single-witnesses .witness-decade-label {
+    align-self: end;
     font-size: 0.8rem;
     font-weight: 700;
-    text-transform: uppercase;
+    /* "1880s", not "1880S": uppercase only ever touched the plural s */
     letter-spacing: 1px;
     color: #767676;
-    padding-bottom: 0.4rem;
-    margin: 0 0 1rem;
+    padding: 0.75rem 0 0.4rem;
+    margin: 0 0 0.75rem;
     border-bottom: 1px solid #DDD;
 }
+/* the first heading sits right under the heatmap, no extra lead-in */
+.single-witnesses .witness-source-item:first-child .witness-decade-label { padding-top: 0; }
+@media (min-width: 700px) {
+    .single-witnesses .witness-source-item:nth-child(2) .witness-decade-label { padding-top: 0; }
+}
+html[data-theme="dark"] .single-witnesses .witness-decade-label { border-bottom-color: rgba(255, 255, 255, 0.12); }
 
 /* the life heatmap spans the full sources column, above the tiles */
 .single-witnesses .witness-sources .witness-life-heatmap {
@@ -397,9 +430,3 @@
     .single-witnesses .witness-life-heatmap-skeleton { height: 425px; }
 }
 
-/* The heatmap measures its cell size after first render (402px → 425px on phone), which
-   pushed the cards below it. Hold the skeleton's height as a floor so mount is shift-free. */
-.single-witnesses .witness-life-heatmap { min-height: 302px; }
-@media (max-width: 699px) {
-    .single-witnesses .witness-life-heatmap { min-height: 425px; }
-}

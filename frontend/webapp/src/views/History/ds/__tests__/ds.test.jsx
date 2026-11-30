@@ -115,3 +115,30 @@ describe("DocumentContext", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("FilterBar limit", () => {
+  const opts = Array.from({ length: 20 }, (_, i) => ({ value: `v${i}`, label: `Voice ${i}`, count: 20 - i }));
+  test("caps the options behind a '+N more' toggle and always shows the active one", () => {
+    render(<FilterBar label="L" allLabel="All" options={opts} value="v17" onChange={() => {}} total={99} shown={3} limit={5} />);
+    expect(screen.getByText("Voice 4")).toBeInTheDocument();
+    expect(screen.queryByText("Voice 5")).toBeNull();
+    expect(screen.getAllByText("Voice 17").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText("+14 more"));
+    expect(screen.getByText("Voice 5")).toBeInTheDocument();
+    expect(screen.getByText("Fewer")).toBeInTheDocument();
+  });
+});
+
+describe("displayDate", () => {
+  test("ISO dates format by precision; written dates pass through", async () => {
+    const { displayDate } = await import("../formatDate");
+    expect(displayDate("1829")).toBe("1829");
+    // (moment's locale can be left non-English by other suites; match the shape)
+    expect(displayDate("1829-06")).toMatch(/^\S+ 1829$/);
+    expect(displayDate("1829-06-26")).toMatch(/^26 \S+ 1829$/);
+    expect(displayDate("1829-00-00")).toBe("1829");
+    expect(displayDate("Aug 11, 1829")).toBe("Aug 11, 1829");
+    expect(displayDate("Dec 1827 - Feb 1828")).toBe("Dec 1827 - Feb 1828");
+    expect(displayDate("")).toBe("");
+  });
+});

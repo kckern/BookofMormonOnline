@@ -1,7 +1,7 @@
 /* Shared historical-source card — money-quote-led. Values migrated verbatim
    from the witness card so the witness view is unchanged; reception reuses it. */
 
-.historySourceCard { cursor: pointer; }
+.historySourceCard { cursor: pointer; text-align: left; }
 
 /* source card LEADS with the money quote */
 .historySourceCard .historyLead {
@@ -60,7 +60,7 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
   column-gap: var(--hx-sp-2);
   row-gap: 2px;
   padding: 0.6rem 0.7rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid var(--hx-line);
   background: var(--hx-band);
 }
 .historySourceCard .historyHeader .dateChip {
@@ -86,17 +86,29 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
 .historySourceCard .historyHeader .historyFacets { order: 4; flex: 1 0 100%; margin: 2px 0 0; }
 .historySourceCard .historyHeader .historySource {
   order: 1;
+  flex: 1 1 0;
+  min-width: 0;
   font-family: "Roboto", "Roboto Condensed", sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #333;
+  color: var(--hx-ink);
 }
+/* byline: its own line under a source; with no source it IS the header's first
+   line, sharing the row with the date chip instead of burning a row of its own */
 .historySourceCard .historyHeader .historyByline {
+  order: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--hx-ink);
+}
+.historySourceCard .historyHeader.has-source .historyByline {
   order: 3;
   flex: 1 0 100%;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #444;
+  color: var(--hx-ink-2);
 }
 .historySourceCard .firsthand-badge {
   margin: 0 0.95rem 0.5rem;
@@ -116,7 +128,7 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
   font-style: italic;
   font-size: 0.8rem;
   line-height: 1.25;
-  color: #888;
+  color: var(--hx-ink-3);
   padding: 0.6rem 0.95rem 0.5rem;
   text-align: left;
 }
@@ -126,9 +138,8 @@ html[data-theme="dark"] .historySourceCard .historyLead .miniHighlight { color: 
 .historySourceCard .historyTeaserText > p:first-child {
   font-style: normal;
   font-weight: 700;
-  color: #444;
+  color: var(--hx-ink-2);
 }
-html[data-theme="dark"] .historySourceCard .historyTeaserText > p:first-child { color: #ccc; }
 /* key-points lists render left-aligned, not centered */
 .historySourceCard .historyTeaserText ul,
 .historySourceCard .historyTeaserText ol {
@@ -154,8 +165,8 @@ html[data-theme="dark"] .historySourceCard .historyTeaserText > p:first-child { 
   gap: 0.6rem;
   align-items: flex-start;
   padding: 0.6rem 0.7rem;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(0, 0, 0, 0.07);
+  border-top: 1px solid var(--hx-line);
+  background: var(--hx-band);
 }
 .historySourceCard .historyThumb { flex: 0 0 auto; width: 62px; }
 .historySourceCard .historyThumb img {
@@ -201,7 +212,7 @@ html[data-theme="dark"] .historySourceCard .historyDocTitle { color: #f0f0f0; }
    non-witness contexts ────────────────────────────────────────────────── */
 .historySourceCard .citation {
   font-size: 0.7rem;
-  color: #999;
+  color: var(--hx-ink-3);
   line-height: 1.25;
   margin-top: 0.2rem;
 }

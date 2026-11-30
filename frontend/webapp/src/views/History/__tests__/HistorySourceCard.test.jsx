@@ -2,7 +2,7 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
-import HistorySourceCard, { withBrackets } from "../HistorySourceCard";
+import HistorySourceCard, { withBrackets, isDuplicateTitle } from "../HistorySourceCard";
 
 const base = {
   slug: "doc-1", id: 42, date: "1830-03-26", source: "Palmyra Freeman",
@@ -107,6 +107,22 @@ describe("firsthand badge on a subject page", () => {
     // still attributed to her as a firsthand voice
     expect(b.querySelector(".money_quote_speaker")).toHaveTextContent("Lucy Mack Smith");
   });
+  // Witness pages pass the witness's principalNames: punctuation variants and the group
+  // statement they signed count; a hostile reporter paraphrasing it (Thomas Ford) does not.
+  test("a list of subject names matches punctuation variants and the signed group statement", () => {
+    const names = ["Peter Whitmer Jr.", "Eight Witnesses"];
+    const badge = (speaker) => render(<HistorySourceCard doc={doc(speaker)} subject={names} onOpen={vi.fn()} />)
+      .container.querySelector(".firsthand-badge");
+    expect(badge("Peter Whitmer, Jr.")).toBeInTheDocument();
+    expect(badge("Eight Witnesses")).toBeInTheDocument();
+    expect(badge("Thomas Ford")).toBeNull();
+    expect(badge(undefined)).toBeNull();
+  });
+  test("the badge wording can follow the subject ('In her own words')", () => {
+    const { container } = render(<HistorySourceCard doc={doc("Lucy Mack Smith")} subject={["Lucy Mack Smith"]}
+      ownWordsLabel="In her own words" onOpen={vi.fn()} />);
+    expect(container.querySelector(".firsthand-badge")).toHaveTextContent("In her own words");
+  });
   test("without a subject the badge behaves as before", () => {
     const { container } = render(<HistorySourceCard doc={doc("Anyone")} onOpen={vi.fn()} />);
     expect(container.querySelector(".firsthand-badge")).toBeInTheDocument();
@@ -131,5 +147,23 @@ describe("facsimile thumbnail", () => {
   test("a document without an aspect still gets its thumbnail when it has pages (2 Reception docs)", () => {
     const { container } = render(<HistorySourceCard doc={{ ...withId, pages: 2, aspect: null }} onOpen={vi.fn()} />);
     expect(container.querySelector(".historyThumb img")).toBeInTheDocument();
+  });
+});
+
+describe("document title vs teaser", () => {
+  test("a title that repeats the teaser is not printed twice; entities decode", () => {
+    const doc = { slug: "t", document: "Jesse Smith refers to Joseph&#x27;s spectacles.", teaser: "<p>Jesse Smith refers to Joseph's spectacles.</p>" };
+    const { container } = render(<HistorySourceCard doc={doc} variant="reception" />);
+    expect(container.querySelector(".historyDocTitle")).toBeNull();
+    expect(isDuplicateTitle(doc.document, doc.teaser)).toBe(true);
+  });
+  test("a short real title the teaser mentions is kept, decoded", () => {
+    const doc = { slug: "u", document: "American Antiquities &amp; Discoveries", teaser: "<p>A critique in American Antiquities &amp; Discoveries of the origins of the Book of Mormon and the lost tribes.</p>" };
+    const { container } = render(<HistorySourceCard doc={doc} variant="reception" />);
+    expect(container.querySelector(".historyDocTitle")).toHaveTextContent("American Antiquities & Discoveries");
+  });
+  test("with no source, the byline shares the header row (no has-source)", () => {
+    const { container } = render(<HistorySourceCard doc={{ slug: "v", author: "Lucius Fenn", date: "Feb 12, 1830" }} variant="reception" displayDate={(d) => d} />);
+    expect(container.querySelector(".historyHeader")).not.toHaveClass("has-source");
   });
 });

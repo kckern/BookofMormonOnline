@@ -7,7 +7,6 @@ import { label } from '../../models/Utils';
 import labelOr from "src/views/Home/tiles/_ds/labelOr";
 import BoMOnlineAPI, { assetUrl } from 'src/models/BoMOnlineAPI';
 import moment from 'moment';
-import CardGrid from './ds/CardGrid';
 import PageHeader from './ds/PageHeader';
 import SubjectRail from './ds/SubjectRail';
 import { displayDate } from './ds/formatDate';
@@ -192,8 +191,10 @@ const SingleWitness = ({ witness, sourceSlug }) => {
                     ]}
                     bio={witness.bio
                         ? witness.bio
-                        // no bio yet: say what the page holds, not a "coming soon" stub (blind audit R5 witness-D5)
-                        : <span className='witness-bio-placeholder'>{witness.name}’s statements about the Book of Mormon, by date.</span>}
+                        // no bio yet: say what the page holds, not a "coming soon" stub (blind audit R5 witness-D5).
+                        // No name here: the breadcrumb and the h1 right above already say it, and most
+                        // sources are accounts ABOUT the witness, not statements by them.
+                        : <span className='witness-bio-placeholder'>Accounts by and about this witness, newest first.</span>}
                 />
                 <main className='witness-sources'>
                     {/* Reserve the heatmap's space while sources are in flight so the cards below
@@ -273,27 +274,36 @@ const SingleWitness = ({ witness, sourceSlug }) => {
                         </div>
                     )}
                     {visibleSources && visibleSources.length > 0 && (
+                        // One continuous two-column flow, newest first, instead of a
+                        // full-width section per decade: a decade with one (or an odd
+                        // number of) sources used to end on a half-empty row. The first
+                        // card of each decade carries the decade heading in its own
+                        // subgrid row, so cards that share a row still top-align.
                         <div className='witness-source-decades'>
-                            {groupByDecade(visibleSources).map(group => (
-                                <section key={group.label} className='witness-decade'>
-                                    <h2 className='witness-decade-label'>{group.label}</h2>
-                                    <CardGrid density="reading" count={group.sources.length}>
-                                        {group.sources.map((doc, i) => (
-                                            <HistorySourceCard
-                                                key={doc.slug || i}
-                                                doc={doc}
-                                                variant="witness"
-                                                // Not `displayDate` (which formats `doc.date` directly) --
-                                                // ignores its argument and formats this doc's own
-                                                // compositionDate() instead, since `doc.date` is corrupt
-                                                // on many witness rows.
-                                                displayDate={() => formatComposition(compositionDate(doc))}
-                                                onOpen={openSource}
-                                            />
-                                        ))}
-                                    </CardGrid>
-                                </section>
-                            ))}
+                            {groupByDecade(visibleSources).flatMap(group =>
+                                group.sources.map((doc, i) => (
+                                    <div key={doc.slug || `${group.label}-${i}`}
+                                         className={`witness-source-item${i === 0 ? ' starts-decade' : ''}`}>
+                                        {i === 0
+                                            ? <h2 className='witness-decade-label'>{group.label}</h2>
+                                            : <div className='witness-decade-spacer' aria-hidden='true' />}
+                                        <HistorySourceCard
+                                            doc={doc}
+                                            variant="witness"
+                                            // Not `displayDate` (which formats `doc.date` directly) --
+                                            // ignores its argument and formats this doc's own
+                                            // compositionDate() instead, since `doc.date` is corrupt
+                                            // on many witness rows.
+                                            displayDate={() => formatComposition(compositionDate(doc))}
+                                            // "In his own words" only when the speaker is this witness
+                                            // (or a group statement they signed), not any firsthand voice.
+                                            subject={witness.principalNames}
+                                            ownWordsLabel={witness.pronoun === 'her' ? 'In her own words' : undefined}
+                                            onOpen={openSource}
+                                        />
+                                    </div>
+                                ))
+                            )}
                         </div>
                     )}
                 </main>

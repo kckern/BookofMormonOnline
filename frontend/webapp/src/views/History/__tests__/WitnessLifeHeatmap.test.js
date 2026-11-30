@@ -13,7 +13,7 @@ describe("heatmap meta strip", () => {
         // now posthumous (Task 8) and no longer count as monthPrecise/yearOnly here —
         // see the "posthumous split" describe block below for their new home.
         expect(screen.getByText(/1 of 4 sources placed/)).toBeInTheDocument();
-        expect(screen.getByText(/1 year-only/)).toBeInTheDocument();
+        expect(screen.getByText(/1 dated by year only/)).toBeInTheDocument();
         // "after death", not "after his death" -- several witnesses in the real data are
         // women (Mary Whitmer, Lucy Mack Smith, Katherine Smith, Emma Smith).
         expect(screen.getByText(/2 after death/)).toBeInTheDocument();
@@ -338,7 +338,7 @@ describe("posthumous split", () => {
     // pass deathOrdinal through) would still pass those in isolation.
     const { container } = setup();
     const renderedCells = container.querySelectorAll(".cell.bucket-1, .cell.bucket-2, .cell.bucket-3, .cell.bucket-4");
-    expect(screen.getByText(`${renderedCells.length} of 4 sources placed`)).toBeInTheDocument();
+    expect(screen.getByText(`${renderedCells.length} of 4 sources placed by month`)).toBeInTheDocument();
     expect(renderedCells).toHaveLength(1); // only row `a`, 1885-06
   });
 });

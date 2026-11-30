@@ -21,11 +21,11 @@ const data = {
     ],
     "other-witnesses": [
         { "slug": "william-smith",                 "name": "William Smith",                          "birthday": "1811-03-13", "deathday": "1893-11-13", "excommunication": "1845-10-19", "bio": "", "principalNames": ["William Smith", "William B. Smith"] },
-        { "slug": "mary-whitmer",                  "name": "Mary Whitmer",                           "birthday": "1778-08-27", "deathday": "1856-01-13", "bio": "", "principalNames": ["Mary Whitmer"] },
-        { "slug": "lucy-mack-smith",               "name": "Lucy Mack Smith",                        "birthday": "1775-07-08", "deathday": "1856-05-14", "bio": "", "principalNames": ["Lucy Mack Smith"] },
-        { "slug": "katherine-smith",               "name": "Katherine Smith",                        "birthday": "1813-07-28", "deathday": "1900-02-01", "bio": "", "principalNames": ["Katherine"] },
+        { "slug": "mary-whitmer",                  "name": "Mary Whitmer", "pronoun": "her",          "birthday": "1778-08-27", "deathday": "1856-01-13", "bio": "", "principalNames": ["Mary Whitmer"] },
+        { "slug": "lucy-mack-smith",               "name": "Lucy Mack Smith", "pronoun": "her",       "birthday": "1775-07-08", "deathday": "1856-05-14", "bio": "", "principalNames": ["Lucy Mack Smith"] },
+        { "slug": "katherine-smith",               "name": "Katherine Smith", "pronoun": "her",       "birthday": "1813-07-28", "deathday": "1900-02-01", "bio": "", "principalNames": ["Katherine"] },
         { "slug": "josiah-stoal",                  "name": "Josiah Stoal",                           "birthday": "1771",       "deathday": "1844-05-12", "bio": "", "principalNames": ["Josiah Stowell"] },
-        { "slug": "emma-smith",                    "name": "Emma Smith",                             "birthday": "1804-07-10", "deathday": "1879-04-30", "bio": "", "principalNames": ["Emma Smith"] },
+        { "slug": "emma-smith",                    "name": "Emma Smith", "pronoun": "her",            "birthday": "1804-07-10", "deathday": "1879-04-30", "bio": "", "principalNames": ["Emma Smith"] },
         { "slug": "william-hussey-azel-vandruver", "name": "William T. Hussey and Azel Vandruver",   "birthday": "1800",       "bio": "", "principalNames": [] },
         { "slug": "willard-chase",                 "name": "Willard Chase",                          "birthday": "1800",       "deathday": "1871-01-01", "bio": "", "principalNames": ["Willard Chase"] }
     ]

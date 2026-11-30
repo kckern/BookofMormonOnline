@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import { useAppController } from "src/contexts/AppControllerContext";
-import HistoryArchiveFeed, { groupByYearAscending, groupByDecadeAscending, principalOptions, shouldPackFeed } from "../HistoryArchiveFeed";
+import HistoryArchiveFeed, { groupByYearAscending, groupByDecadeAscending, principalOptions, shouldPackFeed, packGroups } from "../HistoryArchiveFeed";
 
 vi.mock("src/models/BoMOnlineAPI", () => ({ __esModule: true, default: vi.fn(), assetUrl: "https://media.test" }));
 vi.mock("src/contexts/AppControllerContext");
@@ -101,5 +101,51 @@ describe("HistoryArchiveFeed view", () => {
     expect(setPopUp).toHaveBeenCalledWith(
       expect.objectContaining({ type: "history", ids: ["b"], underSlug: "history/translation" })
     );
+  });
+});
+
+describe("packGroups — sparse groups share a row", () => {
+  const g = (n, k) => ({ key: k, items: Array.from({ length: n }, (_, i) => ({ slug: `${k}${i}` })) });
+  test("consecutive single-card groups pack three to a row, order kept", () => {
+    const rows = packGroups([g(24, "a"), g(1, "b"), g(1, "c"), g(1, "d"), g(1, "e")]);
+    expect(rows.map((r) => [r.packed, r.groups.map((x) => x.key).join("")])).toEqual([
+      [false, "a"],
+      [true, "bcd"],
+      [false, "e"],
+    ]);
+  });
+  test("a 1 + 2 pair fills a row; 2 + 2 cannot", () => {
+    expect(packGroups([g(1, "a"), g(2, "b")]).map((r) => r.packed)).toEqual([true]);
+    expect(packGroups([g(2, "a"), g(2, "b")]).map((r) => r.packed)).toEqual([false, false]);
+  });
+  test("a full group breaks a run", () => {
+    const rows = packGroups([g(1, "a"), g(3, "b"), g(1, "c")]);
+    expect(rows.every((r) => !r.packed)).toBe(true);
+  });
+});
+
+describe("feed renders sparse decades in one packed row", () => {
+  test("three single-source decades sit in one .hx-pack", async () => {
+    useAppController.mockReturnValue({ functions: { setPopUp: vi.fn() } });
+    BoMOnlineAPI.mockResolvedValue({
+      history: [
+        { slug: "x1", event_year: 1829, date: "1829", principal: "A", document: "D1", teaser: "<p>T1</p>" },
+        { slug: "x2", event_year: 1921, date: "1921", principal: "B", document: "D2", teaser: "<p>T2</p>" },
+        { slug: "x3", event_year: 1931, date: "Nov 27, 1931", principal: "C", document: "D3", teaser: "<p>T3</p>" },
+      ],
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <HistoryArchiveFeed archive="translation" sectionKey="translation" />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(container.querySelectorAll(".historySourceCard").length).toBe(3));
+    // 1829 (1820s) then 1920s, 1930s — wide span → decades; all three are singles
+    const pack = container.querySelector(".hx-pack");
+    expect(pack).not.toBeNull();
+    expect(pack.querySelectorAll(".hx-pack-cell").length).toBe(3);
+    // a human-written date is shown as written, not "Invalid date"
+    expect(container.textContent).toContain("Nov 27, 1931");
+    expect(container.textContent).not.toContain("Invalid date");
   });
 });

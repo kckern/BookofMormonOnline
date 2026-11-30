@@ -434,7 +434,7 @@ describe("witness hero", () => {
     renderWitness("/history/witnesses/david-whitmer");
     await screen.findByText("Born");
     expect(screen.queryByText(/coming soon/i)).toBeNull();
-    expect(screen.getByText(/David Whitmer.s statements about the Book of Mormon/)).toBeInTheDocument();
+    expect(screen.getByText(/Accounts by and about this witness/)).toBeInTheDocument();
   });
 });
 
@@ -570,11 +570,18 @@ describe("card grid — decade grouping", () => {
         });
     });
 
-    // Masonry was replaced by the shared History CardGrid (ds/CardGrid): one grid per decade section.
-    it("lays out each decade section on the shared CardGrid", async () => {
+    // One continuous flow instead of a full-width section per decade (a one-source decade
+    // used to own a whole half-empty row): every card is an item, and only the first card
+    // of each decade carries the heading.
+    it("flows all cards in one grid, heading only the first card of each decade", async () => {
         renderWitness();
         await awaitCards(5);
-        expect(document.querySelectorAll(".witness-decade .hx-grid").length).toBe(3); // 1940s/1930s/1870s
+        const grid = document.querySelector(".witness-source-decades");
+        const items = grid.querySelectorAll(":scope > .witness-source-item");
+        expect(items).toHaveLength(5);
+        expect([...items].map((it) => it.classList.contains("starts-decade")))
+            .toEqual([true, false, true, false, true]); // 1940s ×2, 1930s ×2, 1870s
+        expect(grid.querySelectorAll(".witness-source-item:not(.starts-decade) h2")).toHaveLength(0);
     });
 });
 

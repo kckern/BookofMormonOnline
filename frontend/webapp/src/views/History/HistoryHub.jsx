@@ -37,12 +37,28 @@ function useArchiveLists() {
   return lists;
 }
 
+// The image is absolutely positioned (CSS) so its intrinsic size never drives the
+// card height — a tall newspaper scan used to stretch the whole row when it
+// arrived. It fades in over the blank paper field instead of popping.
 function HeroImage({ src }) {
+  const [loaded, setLoaded] = useState(false);
   return (
     <div className="historyHero">
-      <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+      <img
+        src={src}
+        alt=""
+        className={loaded ? "is-loaded" : undefined}
+        onLoad={() => setLoaded(true)}
+        onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+      />
     </div>
   );
+}
+
+// Blank paper field held while a randomThumb archive is still loading, so the
+// hero doesn't flash the section icon and then swap to a photo.
+function HeroPending() {
+  return <div className="historyHero" aria-hidden="true" />;
 }
 
 function shuffle(arr) {
@@ -82,6 +98,7 @@ function Hero({ section, list }) {
   if (hero.type === "witnesses") return <HeroWitnesses three={hero.three} eight={hero.eight} />;
   if (hero.type === "placeholder") return <HeroPlaceholder icon={hero.icon} />;
   if (hero.type === "randomThumb") {
+    if (list === undefined) return <HeroPending />;
     const pick = pickRandom(list);
     return pick && pick.id != null
       ? <HeroImage src={thumbUrl(pick.id)} />
@@ -93,9 +110,16 @@ function Hero({ section, list }) {
 // Plain text of a teaser (no truncation — the data layer already right-sizes it).
 const plainText = (html) => String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-// Pick a doc to preview: prefer one with a quote, else a teaser.
+// Quotes up to this many characters fit the sampler's fixed 5-line box at hub
+// widths; longer ones are still eligible (and clamped) when nothing shorter exists.
+const SAMPLER_FIT_CHARS = 190;
+const quoteLen = (d) => plainText(d.money_quote || d.mini_quote).length;
+
+// Pick a doc to preview: prefer one with a quote (one that fits the box), else a teaser.
 const pickPreview = (list) => {
   const quoted = (list || []).filter((d) => d && (d.money_quote || d.mini_quote));
+  const fitting = quoted.filter((d) => quoteLen(d) <= SAMPLER_FIT_CHARS);
+  if (fitting.length) return pickRandom(fitting);
   if (quoted.length) return pickRandom(quoted);
   return pickRandom((list || []).filter((d) => d && d.teaser));
 };
@@ -104,8 +128,8 @@ const pickPreview = (list) => {
 // so each card previews what's inside (cf. Home/tiles ArchiveDocTile quote hero).
 function Sampler({ list, pending }) {
   const doc = useMemo(() => pickPreview(list), [list]);
-  // while the archive is still loading, hold the sampler's space (≈4 quote lines) so the
-  // card doesn't jump when the quote lands; a loaded-but-empty list collapses it.
+  // The sampler box has a fixed height (CSS) whether pending or filled, so the card
+  // doesn't move when the quote lands; a loaded-but-empty list collapses it.
   if (!doc) return pending ? <div className="historyCard-sampler is-pending" aria-hidden="true" /> : null;
   const by = doc.quote_speaker || doc.source || doc.principal || null;
   const isQuote = !!(doc.money_quote || doc.mini_quote);
@@ -142,7 +166,7 @@ function PlaceholderCard({ section }) {
 function Card({ section, list }) {
   const signal = useMemo(() => {
     if (section.signal) return section.signal; // static (Witnesses)
-    if (!list) return null; // still loading — omit line, never gape
+    if (!list) return null; // still loading — the line is held blank below
     const { count, minYear, maxYear } = deriveSignal(list);
     return formatSignal(count, section.unit, minYear, maxYear);
   }, [section, list]);
@@ -152,7 +176,12 @@ function Card({ section, list }) {
       <Hero section={section} list={list} />
       <div className="historyCard-body">
         <div className="historyCard-name">{section.title}</div>
-        {signal ? <div className="historyCard-sig">{signal}</div> : null}
+        {signal ? (
+          <div className="historyCard-sig">{signal}</div>
+        ) : list === undefined && ARCHIVE_BY_KEY[section.key] ? (
+          // hold the signal line's height while the count loads (no jump when it lands)
+          <div className="historyCard-sig is-pending" aria-hidden="true">{"\u00a0"}</div>
+        ) : null}
         <div className="historyCard-blurb">{section.blurb}</div>
         <Sampler list={list} pending={list === undefined && !!ARCHIVE_BY_KEY[section.key]} />
       </div>

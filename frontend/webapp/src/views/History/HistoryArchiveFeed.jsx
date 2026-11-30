@@ -121,6 +121,34 @@ export function shouldPackFeed(buckets) {
   return years[years.length - 1] - years[0] > 40;
 }
 
+// Pack runs of consecutive small groups (fewer cards than the grid has columns)
+// into one shared row, left to right, so a decade or narrative with a single
+// source sits beside its neighbours instead of stranding a full-width row of
+// empty space. Chronological / editorial order is preserved; a group that can
+// fill a row on its own keeps its own row. Returns [{ packed, groups }].
+export function packGroups(groups, cols = 3) {
+  const rows = [];
+  let run = null;
+  const span = (g) => Math.max(1, Math.min(g.items.length, cols));
+  for (const g of groups || []) {
+    const small = g.items.length < cols;
+    if (!small) {
+      run = null;
+      rows.push({ packed: false, groups: [g] });
+      continue;
+    }
+    if (run && run.used + span(g) <= cols) {
+      run.groups.push(g);
+      run.used += span(g);
+    } else {
+      run = { packed: true, groups: [g], used: span(g) };
+      rows.push(run);
+    }
+  }
+  // a "run" of one group has nothing to pack with: render it as a plain group
+  return rows.map((r) => (r.packed && r.groups.length === 1 ? { packed: false, groups: r.groups } : { packed: r.packed, groups: r.groups }));
+}
+
 // Distinct principals with counts, most frequent first.
 export function principalOptions(docs) {
   const counts = new Map();
@@ -223,6 +251,56 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
     [byNarrative, groups, packed]
   );
 
+  // One group: its header and card grid. In a packed row the section spans as
+  // many of the row's columns as it has cards.
+  const renderGroup = (bucket, inPack) => {
+    const key = byNarrative
+      ? bucket.key ?? "other"
+      : packed
+      ? bucket.decade ?? "undated"
+      : bucket.year ?? "undated";
+    const heading = byNarrative
+      ? bucket.heading
+      : packed
+      ? bucket.decade != null
+        ? `${bucket.decade}s`
+        : "Undated"
+      : bucket.year ?? "Undated";
+    const id = `grp-${key}`;
+    const cls = "archiveYearGroup" + (inPack ? " hx-pack-cell" : "");
+    const span = inPack ? Math.max(1, Math.min(bucket.items.length, 3)) : undefined;
+    // A declared narrative with no sources renders the gap itself —
+    // a stated hole in the record is content, not an empty section.
+    if (byNarrative && !bucket.items.length) {
+      return (
+        <section key={key} className={cls} data-span={span}>
+          <SectionHeader id={id} heading={heading} gap={bucket.gap} variant="editorial" />
+        </section>
+      );
+    }
+    return (
+      <section key={key} className={cls} data-span={span}>
+        <SectionHeader
+          id={id}
+          heading={heading}
+          blurb={byNarrative ? bucket.blurb : null}
+          variant={byNarrative ? "editorial" : "time"}
+        />
+        <CardGrid density="dense" count={bucket.items.length}>
+          {bucket.items.map((doc) => (
+            <HistorySourceCard
+              key={doc.slug}
+              doc={doc}
+              variant="reception"
+              displayDate={displayDate}
+              onOpen={openDoc}
+            />
+          ))}
+        </CardGrid>
+      </section>
+    );
+  };
+
   const openDoc = (doc) =>
     appController.functions.setPopUp({
       type: "history",
@@ -248,6 +326,7 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
               options={options.map(([value, n, text]) => ({ value, count: n, label: text }))}
               value={principal}
               onChange={setPrincipal}
+              limit={byNarrative ? undefined : 11}
               total={docs.length}
               shown={visible.length}
             />
@@ -262,49 +341,14 @@ export default function HistoryArchiveFeed({ archive, sectionKey, groupBy = "chr
                 action={{ label: "Show all", onClick: () => setPrincipal("") }}
               />
             ) : (
-              groups.map((bucket) => {
-                const key = byNarrative
-                  ? bucket.key ?? "other"
-                  : packed
-                  ? bucket.decade ?? "undated"
-                  : bucket.year ?? "undated";
-                const heading = byNarrative
-                  ? bucket.heading
-                  : packed
-                  ? bucket.decade != null
-                    ? `${bucket.decade}s`
-                    : "Undated"
-                  : bucket.year ?? "Undated";
-                const id = `grp-${key}`;
-                // A declared narrative with no sources renders the gap itself —
-                // a stated hole in the record is content, not an empty section.
-                if (byNarrative && !bucket.items.length) {
-                  return (
-                    <section key={key} className="archiveYearGroup">
-                      <SectionHeader id={id} heading={heading} gap={bucket.gap} variant="editorial" />
-                    </section>
-                  );
-                }
-                return (
-                  <section key={key} className="archiveYearGroup">
-                    <SectionHeader
-                      id={id}
-                      heading={heading}
-                      blurb={byNarrative ? bucket.blurb : null}
-                      variant={byNarrative ? "editorial" : "time"}
-                    />
-                    <CardGrid density="dense" count={bucket.items.length}>
-                      {bucket.items.map((doc) => (
-                        <HistorySourceCard
-                          key={doc.slug}
-                          doc={doc}
-                          variant="reception"
-                          displayDate={displayDate}
-                          onOpen={openDoc}
-                        />
-                      ))}
-                    </CardGrid>
-                  </section>
+              packGroups(groups).map((row) => {
+                const rendered = row.groups.map((bucket) => renderGroup(bucket, row.packed));
+                return row.packed ? (
+                  <div key={"pack-" + rendered[0].key} className="hx-pack">
+                    {rendered}
+                  </div>
+                ) : (
+                  rendered[0]
                 );
               })
             )}

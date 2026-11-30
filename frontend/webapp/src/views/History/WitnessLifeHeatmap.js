@@ -399,25 +399,25 @@ const WitnessLifeHeatmap = ({ witness, sources, selectedYearMonth, onSelectYearM
             <div className='witness-life-heatmap-meta'>
                 <span>{yearStart}–{yearEnd}</span>
                 <span className='dot'>·</span>
-                <span>{accounting.monthPrecise} of {accounting.total} sources placed</span>
+                <span>{accounting.monthPrecise} of {accounting.total} sources placed by month</span>
                 {accounting.yearOnly > 0 && (
-                    <><span className='dot'>·</span><span>{accounting.yearOnly} year-only</span></>
+                    <><span className='dot'>·</span><span>{accounting.yearOnly} dated by year only</span></>
                 )}
                 {accounting.unusable > 0 && (
                     <><span className='dot'>·</span><span>{accounting.unusable} undated</span></>
                 )}
-                {accounting.recallsEarlier > 0 && (
-                    <><span className='dot'>·</span>
-                    <span>{accounting.recallsEarlier} also recall an earlier event</span></>
-                )}
-                {/* "also" is doing real work — recallsEarlier OVERLAPS the placement counts
-                    above it and must not read as a fourth addend. Only monthPrecise,
-                    yearOnly, posthumous and undated sum to total. See accountSources' docblock. */}
                 {accounting.posthumous > 0 && (
                     <><span className='dot'>·</span>
                     {/* "after death", not "after his death" — data has female witnesses too
                         (Mary Whitmer, Lucy Mack Smith, Katherine Smith, Emma Smith). */}
                     <span>{accounting.posthumous} after death</span></>
+                )}
+                {/* "also" is doing real work — recallsEarlier OVERLAPS the placement counts
+                    above it and must not read as a fourth addend. Only monthPrecise,
+                    yearOnly, posthumous and undated sum to total. See accountSources' docblock. */}
+                {accounting.recallsEarlier > 0 && (
+                    <><span className='dot'>·</span>
+                    <span>{accounting.recallsEarlier} also recall an earlier event</span></>
                 )}
                 {shouldCompress && (
                     <><span className='dot'>·</span><span className='witness-life-heatmap-compressed-note'>
@@ -538,7 +538,7 @@ const WitnessLifeHeatmap = ({ witness, sources, selectedYearMonth, onSelectYearM
                 </div>
               </div>
             </div>
-            <WitnessLifeHeatmapHover hoveredKey={activeKey} sourcesByYm={sourcesByYm} eraOf={eraOf} witness={witness} birthYear={birthYear} />
+            <WitnessLifeHeatmapHover hoveredKey={activeKey} sourcesByYm={sourcesByYm} eraOf={eraOf} witness={witness} birthYear={birthYear} isCoarsePointer={isCoarsePointer} />
             {posthumous.length > 0 && (
                 <div className='witness-life-posthumous' role='group'
                      aria-label={`Sources composed after ${witness.name}'s death`}>
@@ -573,9 +573,11 @@ const WitnessLifeHeatmap = ({ witness, sources, selectedYearMonth, onSelectYearM
     );
 };
 
-const WitnessLifeHeatmapHover = ({ hoveredKey, sourcesByYm, eraOf, witness, birthYear }) => {
+const WitnessLifeHeatmapHover = ({ hoveredKey, sourcesByYm, eraOf, witness, birthYear, isCoarsePointer }) => {
     if (!hoveredKey) {
-        return <div className='witness-life-heatmap-hover witness-life-heatmap-hover-empty' aria-live='polite'>Hover a cell for details · click to filter</div>;
+        // there is no hover on a phone: a tap filters, so say that
+        const hint = isCoarsePointer ? 'Tap a colored cell to show that month' : 'Hover a cell for details · click to filter';
+        return <div className='witness-life-heatmap-hover witness-life-heatmap-hover-empty' aria-live='polite'>{hint}</div>;
     }
     if (hoveredKey.startsWith('compressed:')) {
         const [a, b] = hoveredKey.slice('compressed:'.length).split('-').map(s => parseInt(s, 10));
@@ -597,7 +599,7 @@ const WitnessLifeHeatmapHover = ({ hoveredKey, sourcesByYm, eraOf, witness, birt
     const ageSuffix = age !== null ? ` (age ${age})` : '';
     const eraTag = era === 'death' ? `${witness.name} died${ageSuffix}`
         : era === 'excommunication' ? `${witness.name} excommunicated${ageSuffix}`
-        : era === 'event' ? `Three Witnesses event${ageSuffix}`
+        : era === 'event' ? `Witness event${ageSuffix}`
         : era === 'posthumous' ? 'posthumous' : null;
 
     return (

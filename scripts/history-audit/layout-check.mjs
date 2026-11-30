@@ -1,7 +1,8 @@
 // History layout regression harness. Usage: node layout-check.mjs [base] [--max-cls=0.1]
 // For every History page at desktop (1440) and phone (390): records layout shifts
 // (PerformanceObserver) and fails if CLS exceeds the threshold; also asserts page
-// structure (grid present, no empty columns for small groups, filter chips) and
+// structure (grid present, no empty columns for small groups, sparse groups packed
+// into shared rows, no "Invalid date" chips) and
 // walks the document view (open a card → crumb, "More…" link, Next swaps the doc).
 // Needs the frontend dev/prod server up; uses the Next package's playwright.
 const { chromium } = await import(new URL("../../frontend/next/node_modules/playwright/index.mjs", import.meta.url).href);
@@ -38,8 +39,14 @@ for (const [path, ready] of PAGES) {
       cls: window.__cls,
       hScroll: document.documentElement.scrollWidth - innerWidth,
       grids: [...document.querySelectorAll(".hx-grid")].map((g) => [g.dataset.n, g.children.length]),
+      // date chips must never print the parser's failure text
+      invalidDates: document.body.innerText.includes("Invalid date"),
+      packs: document.querySelectorAll(".hx-pack").length,
     }));
-    const ok = r.cls <= max && r.hScroll <= 1 && r.grids.every(([n, kids]) => Number(n) === Math.min(kids, 3));
+    // translation's sparse tail decades (1920s/1930s/1940s/1990s: 1 source each)
+    // must share rows instead of stranding full-width rows of empty space
+    const packOk = !(path === "/history/translation" && vn === "desktop") || r.packs > 0;
+    const ok = r.cls <= max && r.hScroll <= 1 && !r.invalidDates && packOk && r.grids.every(([n, kids]) => Number(n) === Math.min(kids, 3));
     console.log(`${ok ? "ok  " : "FAIL"} ${vn.padEnd(7)} ${path.padEnd(34)} CLS ${r.cls.toFixed(3)} hscroll ${r.hScroll}`);
     if (!ok) failures.push(`${vn} ${path} ${JSON.stringify(r)}`);
     await c.close();

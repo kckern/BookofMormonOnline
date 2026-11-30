@@ -41,10 +41,12 @@ html[data-theme="dark"] .witness-life-heatmap {
   --hm-panel: #2a2a2a;
   --hm-grid: #3a3a3a;
   --hm-cell: #2e2e2e;
-  --hm-level-1: #1f4423;
-  --hm-level-2: #2c6a30;
-  --hm-level-3: #3f9446;
-  --hm-level-4: #5cb85c;
+  /* level 1 (a single source -- most cells) was #1f4423, ~1.3:1 against the #2e2e2e
+     empty cell and effectively invisible; lifted so one source reads as "something". */
+  --hm-level-1: #3a7a40;
+  --hm-level-2: #4a9a50;
+  --hm-level-3: #62b868;
+  --hm-level-4: #8fd894;
   --hm-event: #e6e6e6;
   --hm-event-dark: #ffffff;
   --hm-excom: #ab47bc;
@@ -304,7 +306,7 @@ html[data-theme="dark"] .witness-life-heatmap {
     cursor: help;
 }
 
-/* Witness event month (Jun 1829) — blue marker */
+/* Witness event month (Jun 1829) — near-black marker (white in dark mode) */
 .witness-life-heatmap-grid .cell.era-event { background: var(--hm-event); }
 .witness-life-heatmap-grid .cell.era-event.has-sources { background: var(--hm-event-dark); }
 

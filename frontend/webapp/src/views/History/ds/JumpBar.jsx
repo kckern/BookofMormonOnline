@@ -12,9 +12,8 @@ export default function JumpBar({ groups, label = "Jump to" }) {
   };
   return (
     <nav className="hx-jump" aria-label={label}>
-      {groups.map((g, i) => (
+      {groups.map((g) => (
         <a key={g.id} href={`#${g.id}`} onClick={jump(g.id)} className="hx-jump-link">
-          <span className="hx-jump-n">{i + 1}</span>
           {g.label}
           {g.count != null ? <span className="hx-jump-count">{g.count}</span> : null}
         </a>

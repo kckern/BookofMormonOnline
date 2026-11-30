@@ -1,16 +1,28 @@
 import moment from "moment";
 import labelOr from "src/views/Home/tiles/_ds/labelOr";
 
+const ISO = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
 // The one History date formatter: year / month / full by string length. Safe on
 // missing dates. Witness cards pass their own composition date instead (their
 // `doc.date` column is corrupt on many rows; see witnessSources.compositionDate).
+// Only ISO-shaped dates are reformatted. The translation archive stores dates
+// already written for people ("Aug 11, 1829", "Apr 1829", "1838 - 1839"); forcing
+// those through the ISO parse printed "Invalid date" or a false "1 Jan 1829".
 export const displayDate = (date) => {
   if (!date) return "";
-  const len = String(date).length;
+  const s = String(date).trim();
+  if (!ISO.test(s)) return s;
+  // "1829-00" / "1829-00-00": a year with placeholder month/day.
+  const parts = s.split("-");
+  const len = parts[1] === "00" ? 4 : parts[2] === "00" ? 7 : s.length;
+  const iso = s.slice(0, len);
+  const m = moment(iso, [len === 4 ? "YYYY" : len === 7 ? "YYYY-MM" : "YYYY-MM-DD"], true);
+  if (!m.isValid()) return parts[0];
   // labelOr: label() returns " " until the dictionary loads, which rendered dates blank
   // and then re-flowed the page when the labels arrived. English fallbacks keep the
   // first paint identical to the final one.
-  return moment(date, [len === 4 ? "YYYY" : "YYYY-MM-DD"]).format(
+  return m.format(
     len === 4
       ? labelOr("history_date_format_year", "YYYY")
       : len === 7

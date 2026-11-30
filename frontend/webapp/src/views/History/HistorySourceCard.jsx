@@ -10,6 +10,27 @@ import "./HistorySourceCard.css";
 // Re-exported for backward compatibility (tests import withBrackets from here).
 export { withBrackets, renderMoneyQuote };
 
+// Comparable text: tags stripped, entities decoded, whitespace/punctuation folded.
+const plain = (html) => {
+  const s = String(html || "").replace(/<[^>]*>/g, " ");
+  let t = s;
+  if (typeof document !== "undefined") {
+    const el = document.createElement("textarea");
+    el.innerHTML = s;
+    t = el.value;
+  }
+  return t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+};
+
+// A title that merely repeats the teaser (same sentence, ±a few words). A short
+// real title the teaser happens to mention ("American Antiquities") is kept.
+export function isDuplicateTitle(title, teaser) {
+  const a = plain(title);
+  const b = plain(teaser);
+  if (!a || !b) return false;
+  return b.includes(a) && a.length >= 0.8 * b.length;
+}
+
 // Reliability facets, currently carried only by the lost-116-pages archive.
 // Three independent facets, deliberately NOT collapsed into one score: a
 // single-witness contemporaneous notice and a well-corroborated late
@@ -58,7 +79,10 @@ export function ReliabilityFacets({ doc, part = "all" }) {
 // the reception main view. variant="reception" additionally shows the source
 // (header) and document title (support); variant="witness" is the original
 // witness card, unchanged. onOpen(doc) fires on click (both open a popup).
-export default function HistorySourceCard({ doc, variant = "reception", displayDate, onOpen, subject }) {
+// Letters only, lowercased: "Peter Whitmer, Jr." and "Peter Whitmer Jr." compare equal.
+const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+
+export default function HistorySourceCard({ doc, variant = "reception", displayDate, onOpen, subject, ownWordsLabel = "In his own words" }) {
   if (!doc) return null;
   const isReception = variant === "reception";
   const dateText = displayDate ? displayDate(doc.date) : (doc.date || "");
@@ -66,7 +90,11 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
   // "In his own words" is only true when the speaker IS the page's subject. On a
   // subject page (e.g. Joseph Smith) a contemporary reporter's firsthand account
   // (Lucy Mack Smith) is attributed to her but must not wear the subject's badge.
-  const ownWords = firsthand && (!subject || new RegExp(subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(doc.quote_speaker || ""));
+  // `subject` is a name or a list of names (a witness's principalNames, which
+  // include the group statement they signed, e.g. "Eight Witnesses").
+  const speakerKey = nameKey(doc.quote_speaker);
+  const subjects = (Array.isArray(subject) ? subject : subject ? [subject] : []).map(nameKey).filter(Boolean);
+  const ownWords = firsthand && (!subjects.length || (!!speakerKey && subjects.some((s) => speakerKey.includes(s))));
   // Attribution shown outside the quote itself, for a card with no money quote to
   // attribute (or a quote that already names a different reporter in its own
   // footer) — a bare quote_speaker there would otherwise be the only place a
@@ -77,6 +105,10 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
   // times on /history/translation and the card then collapsed the empty thumb (a layout shift).
   const hasThumb = !!doc.id && Number(doc.pages) > 0;
   const open = () => onOpen && onOpen(doc);
+  // Translation rows carry the same sentence as teaser AND document title; the card
+  // printed it twice. Show the title only when it says something the teaser doesn't.
+  const docTitleDup = isDuplicateTitle(doc.document, doc.teaser);
+  const hasSource = isReception && !!doc.source;
   return (
     <div
       className={`historycard historySourceCard card${firsthand ? " is-firsthand" : ""}`}
@@ -87,7 +119,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
       }}
     >
-      <div className="historyHeader">
+      <div className={"historyHeader" + (hasSource ? " has-source" : "")}>
         <Chip kind="date" className="dateChip">{dateText}</Chip>
         {isReception && doc.source && <div className="historySource">{doc.source}</div>}
         {byline && <div className="historyByline">{byline}</div>}
@@ -99,7 +131,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
 
       {doc.teaser && <div className="historyTeaserText">{Parser(doc.teaser)}</div>}
 
-      {ownWords && <Chip kind="firsthand" className="firsthand-badge">In his own words</Chip>}
+      {ownWords && <Chip kind="firsthand" className="firsthand-badge">{ownWordsLabel}</Chip>}
 
       <div className="historySupport">
         {hasThumb && (
@@ -119,7 +151,7 @@ export default function HistorySourceCard({ doc, variant = "reception", displayD
         {isReception ? (
           <div className="historySupportMain">
             <ReliabilityFacets doc={doc} part="chain" />
-            {doc.document && <h5 className="historyDocTitle">{doc.document}</h5>}
+            {doc.document && !docTitleDup && <h5 className="historyDocTitle">{Parser(String(doc.document))}</h5>}
             {doc.citation && <div className="citation">{Parser(doc.citation + "")}</div>}
           </div>
         ) : (
