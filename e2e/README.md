@@ -4,6 +4,12 @@ End-to-end tests for the deep-link init pipeline. Powered by Playwright (Chromiu
 
 ## Quick start
 
+**Read-only suite, one command (dev host):** `e2e/run-readonly.sh`. It sets `NODE_PATH` (Playwright
+lives in `frontend/next`), targets the Vite app on `:8201` (not the Next front door on `:8200`) and runs
+serially (`--workers=1`; parallel workers on a busy host cause 15 s timeouts). Ids come from
+`e2e/local-fixtures.json`; `fixtures.json` only holds `REPLACE_ME` placeholders. The community suite
+writes to the database and is deliberately not part of it.
+
 ```bash
 # Unconditional tests only (no fixture IDs required)
 npm run e2e:unconditional
