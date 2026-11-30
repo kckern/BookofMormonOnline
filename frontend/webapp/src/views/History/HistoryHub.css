@@ -124,15 +124,13 @@
   justify-content: center;
   background: #ededed;
 }
-.historyHero--placeholder > img {
-  position: static;
-  opacity: 1;
-  transition: none;
-  width: 58%;
-  height: auto;
-  object-fit: contain;
-  opacity: 0.7;
-  filter: none;
+.historyHero-mark {
+  display: block;
+  width: 46%;
+  aspect-ratio: 1 / 1;
+  background-color: var(--hub-mark, #d2d2d2);
+  -webkit-mask: no-repeat center / contain;
+  mask: no-repeat center / contain;
 }
 
 /* Witnesses — top third: triptych of the Three; bottom two-thirds: a 4×2 grid
@@ -166,7 +164,9 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* top, not centred: titles share a line across a row even when one card has
+     no count or sampler yet (an empty collection's title sank to mid-card) */
+  justify-content: flex-start;
   overflow: hidden;
 }
 .historyCard-name {
@@ -209,8 +209,11 @@
   border-left: 3px solid var(--gold);
   font-size: 0.85rem;
   line-height: 1.32;
-  color: #333;
+  color: #666;
 }
+/* the quote is de-emphasised; its mini-quote phrase is the emphasis — by ink, not
+   the browser's yellow <mark> fill (which read as white-on-cream in dark mode) */
+.historyCard-quote .miniHighlight { background: none; padding: 0; color: #000; }
 .historyCard-quoteText {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -243,8 +246,10 @@ html[data-theme="dark"] .historyCard--placeholder:hover { background: #1c1c1c; }
 html[data-theme="dark"] .historyCard-name { color: #eee; }
 html[data-theme="dark"] .historyCard-sig { color: #9a9a9a; }
 html[data-theme="dark"] .historyCard-sampler { border-top-color: #000; }
-html[data-theme="dark"] .historyCard-quote { color: #ccc; }
+html[data-theme="dark"] .historyCard-quote { color: #9a9a9a; }
 html[data-theme="dark"] .historyCard-quoteBy { color: #999; }
+html[data-theme="dark"] .historyHero--placeholder { background: #2a2a2a; --hub-mark: #444; }
+html[data-theme="dark"] .historyCard-quote .miniHighlight { color: #fff; }
 
 /* ── responsive ───────────────────────────────────────────── */
 /* Single column → cards stack image-over-text. The hero drops its height cap so

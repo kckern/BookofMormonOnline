@@ -84,10 +84,15 @@ function HeroWitnesses({ three, eight }) {
   );
 }
 
+// The section icon as a flat mark in one tone. The source SVGs disagree on fill
+// (book.svg is white, prophet.svg black), so as <img>s one card showed a faint
+// placeholder and the next a solid dark shape; painting the icon's silhouette
+// through a CSS mask gives every placeholder the same token colour in both themes.
 function HeroPlaceholder({ icon }) {
+  const url = `url("${icon}")`;
   return (
     <div className="historyHero historyHero--placeholder">
-      <img src={icon} alt="" />
+      <span className="historyHero-mark" aria-hidden="true" style={{ WebkitMaskImage: url, maskImage: url }} />
     </div>
   );
 }
