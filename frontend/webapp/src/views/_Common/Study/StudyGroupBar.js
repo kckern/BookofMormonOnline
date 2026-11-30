@@ -31,7 +31,6 @@ import typing from "./svg/typing.svg";
 import moment from "moment";
 import momentDurationFormatSetup from "moment-duration-format";
 import { Link } from "react-router-dom";
-import { history } from "src/models/routeHistory";
 
 import BoMOnlineAPI from "../../../models/BoMOnlineAPI";
 import { useAppController } from "src/contexts/AppControllerContext";
@@ -463,6 +462,44 @@ function BotPlugin() {
   );
 }
 
+
+// One row in a member's dropdown: where they are studying now (or last studied). Navigates
+// once, through the router Link with an absolute path. It used to ALSO call a relative
+// history.push(slug) from the item's onClick, so from a nested page the push resolved against
+// the current path and fired in addition to the Link (inconsistent same-page vs other-page).
+export function BookmarkItem({ bookmark, current }) {
+  return (
+    <DropdownItem className="statBox" tag="div">
+      <Link to={"/" + bookmark.slug}>
+        <div className="statRow">
+          <img src={current ? crosshairs : bookmarkicon} alt="" />
+          <div>{label(current ? "currently_studying" : "last_studied")}:</div>
+          <div>
+            {!current && bookmark.latest ? moment.unix(bookmark.latest).fromNow() : null}
+          </div>
+        </div>
+        <div className="statRow link">
+          <div>
+            {current ? (
+              <span>
+                {bookmark.pagetitle}—{bookmark.heading}
+              </span>
+            ) : (
+              <>
+                <span>
+                  {bookmark.pagetitle}
+                  {"—"}
+                </span>
+                <span className="heading">{bookmark.heading}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </Link>
+    </DropdownItem>
+  );
+}
+
 function BotCircles({ bots }) {
   bots = bots?.length ? bots : [];
 
@@ -632,60 +669,12 @@ export function StudyGroupUser({
   if (classes.includes("inGroup")) statusCircle = green;
 
   if (bookmark.slug)
-    linkToItems =
-      classes.includes("inGroup") || classes.includes("onSite") ? (
-        <DropdownItem
-          className="statBox"
-          onClick={() => history.push(bookmark.slug)}
-        >
-          <Link to={"/" + bookmark.slug}>
-            <div className="statRow">
-              <img src={crosshairs} alt="" />
-              <div>{label("currently_studying")}:</div>
-              <div></div>
-            </div>
-            <div className="statRow link">
-              <div>
-                {bookmark.slug ? (
-                  <span>
-                    {bookmark.pagetitle}—{bookmark.heading}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </Link>
-        </DropdownItem>
-      ) : (
-        <DropdownItem
-          className="statBox"
-          onClick={() => history.push(bookmark.slug)}
-        >
-          <Link to={"/" + bookmark.slug}>
-            <div className="statRow">
-              <img src={bookmarkicon} alt="" />
-              <div>{label("last_studied")}:</div>
-              <div>
-                {bookmark.latest
-                  ? moment.unix(bookmark.latest).fromNow()
-                  : null}
-              </div>
-            </div>
-            <div className="statRow link">
-              <div>
-                {bookmark.slug ? (
-                  <>
-                    <span>
-                      {bookmark.pagetitle}
-                      {"—"}
-                    </span>
-                    <span className="heading">{bookmark.heading}</span>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </Link>
-        </DropdownItem>
-      );
+    linkToItems = (
+      <BookmarkItem
+        bookmark={bookmark}
+        current={classes.includes("inGroup") || classes.includes("onSite")}
+      />
+    );
 
   let goToGroup = otherGroup ? (
     <>
