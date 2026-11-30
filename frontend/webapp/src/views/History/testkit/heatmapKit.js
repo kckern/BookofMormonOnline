@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 // Shared fixtures + render harness for the WitnessLifeHeatmap tests (split across two files so
 // neither exceeds vitest's 60 s worker RPC window). Kept outside __tests__ so it is not collected.
 import React from "react";
