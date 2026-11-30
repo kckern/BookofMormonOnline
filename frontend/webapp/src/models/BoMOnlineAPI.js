@@ -26,10 +26,6 @@ export const ApiBaseUrl = localTest ? "http://localhost:5005" : isWebappOnly ? "
 export const GraphQLApiUrl = ApiBaseUrl + "/graphql";
 export const fbPixel = "4544125442358924";
 
-export function exitBeacon(appController){
-    navigator.sendBeacon(GraphQLApiUrl, JSON.stringify({ 'query': `{closetab(token:"${appController.states.user.token}")}` }));
-}
-
 export default async function BoMOnlineAPI(input, options) {
 	//	console.log('Input',input);
 	//	console.log('Options',options);
