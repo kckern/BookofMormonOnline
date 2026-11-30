@@ -147,11 +147,40 @@ export const getPrevNextChapter = (verse_ids) => {
  * @param {Object} match - React Router match object
  * @returns {Object} - Initialized chapter data
  */
+/**
+ * Resolve the /read/:bookCh/:verseNum params to a chapter that exists.
+ * The canonical form is /read/alma.32/21 (chapter + verse), but the URL also
+ * arrives as /read/1-nephi/1 (book + chapter, the shape the Next SSR route and
+ * older links use), /read/enos (book only) or /read/ether-6/8 (hyphenated).
+ * A bookCh that names no chapter used to leave chapterRef empty, so the page
+ * showed its skeleton forever. Falls back to 1 Nephi 1 rather than a blank page.
+ * @returns {{ bookCh: string, verseNum: string|undefined }} a bookCh that
+ *   lookupReference resolves to a chapter, and the verse (if any) within it
+ */
+export const resolveReadParams = (bookCh, verseNum, language = lang) => {
+    if (!bookCh) return { bookCh: null, verseNum: undefined }; // bare /read: caller resumes
+    const resolves = (ref) =>!!ref && memoizedLookupReference(ref, language).verse_ids?.length > 0;
+    const dotted = bookCh ? String(bookCh).replace(/[.]/g, " ").trim() : "";
+    const spaced = dotted.replace(/-+/g, " ").replace(/\s+/g, " ").trim();
+    for (const b of [dotted, spaced]) {
+        if (resolves(b)) return { bookCh: b, verseNum };
+    }
+    for (const b of [dotted, spaced]) {
+        // Book named without a chapter: the second segment is the chapter.
+        if (verseNum && resolves(`${b} ${verseNum}`)) return { bookCh: `${b} ${verseNum}`, verseNum: undefined };
+    }
+    for (const b of [dotted, spaced]) {
+        if (resolves(`${b} 1`)) return { bookCh: `${b} 1`, verseNum: undefined };
+    }
+    return { bookCh: memoizedGenerateReference(memoizedLookupReference("1Ne1").verse_ids, language).trim(), verseNum: undefined };
+};
+
 export const initializeChapterData = (match) => {
     const { params } = match;
-    const { bookCh, verseNum } = params;
-    const modifiedBookCh = bookCh?.replace(/[.]/g, " ") || memoizedGenerateReference(memoizedLookupReference("1Ne1").verse_ids, lang).trim();
-    
+    const resolved = resolveReadParams(params.bookCh, params.verseNum);
+    const verseNum = resolved.verseNum;
+    const modifiedBookCh = resolved.bookCh || memoizedGenerateReference(memoizedLookupReference("1Ne1").verse_ids, lang).trim();
+
     const fullReference = verseNum ? `${modifiedBookCh}:${verseNum}` : modifiedBookCh;
     const initChapterVerseIds = memoizedLookupReference(modifiedBookCh, lang).verse_ids;
     const initHighlightedVerses = verseNum ? memoizedLookupReference(fullReference, lang).verse_ids : null;
