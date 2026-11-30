@@ -27,6 +27,11 @@ jobs:
       # is the same failure the prod image build would hit.
       - name: Build backend (tsc)
         run: cd backend && npm ci --onnxruntime-node-install-cuda=skip && npm run build
+      - name: Test backend (unit)
+        # Unit tests only: no database or network (93 files, ~640 tests, ~20 s on a clean checkout).
+        # Files that need the live dev database are named *.int.test.ts and run only on the dev host
+        # via `npm run test:int` (see docs/reference/backend-tests.md).
+        run: cd backend && npm run test:unit
       - name: Build frontend (frontend/webapp)
         # Vite, since react-scripts was removed. CI/GENERATE_SOURCEMAP are no
         # longer meaningful: those were react-scripts knobs (CI=true made its

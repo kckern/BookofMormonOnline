@@ -12,14 +12,16 @@
     "start": "node dist/src/index.js",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "npm run test:unit && npm run test:int",
     "codegen:db": "kysely-codegen --dialect mysql --out-file codegen/db.d.ts",
     "codegen:graphql": "graphql-codegen --config codegen.ts",
     "corpus:ingest": "tsx scripts/ingest-ai-corpus.ts",
     "study-group:migrate": "tsx scripts/apply-study-group-migration.ts",
     "study-group:configure": "tsx scripts/configure-study-group.ts",
     "passage-windows:configure": "tsx scripts/configure-passage-windows.ts",
-    "scripture-styles:validate": "tsx scripts/validate-scripture-styles.ts"
+    "scripture-styles:validate": "tsx scripts/validate-scripture-styles.ts",
+    "test:unit": "vitest run",
+    "test:int": "vitest run --config vitest.int.config.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^3.0.69",
