@@ -33,7 +33,7 @@ import { parsePagePath } from "src/models/pagePath";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { PageControllerProvider } from "src/contexts/PageControllerContext";
 import ReactTooltip from "react-tooltip";
-import { resetsToTopOnLanding, rowSlugDuringNoteLanding } from "./pageLanding";
+import { resetsToTopOnLanding, rowSlugDuringNoteLanding, deeplinkOpenSlugs } from "./pageLanding";
 import { tooltipTheme } from "src/utils/themeColors";
 
 // Thin helper: applies a Main slug change via appFunctions.setSlug, called
@@ -122,6 +122,9 @@ export default function Page() {
     textId: null,
     initOpen: initOpen,
     openRows: [],
+    // Rows a textId deeplink rendered open on first paint (see setPageData)
+    // that its campaign has not activated yet (audio, URL, progress log).
+    preOpened: [],
     studyBuddies: {},
     progress: {},
     autoClicked: new Set(),
@@ -269,6 +272,9 @@ export default function Page() {
       // Reads live state through refs.current, so it is accurate mid-campaign
       // even though it is a stable closure.
       isRowOpen: (slug) => refs.current.states.openRows.includes(slug),
+      // Open on screen from the first paint, but not yet activated by the
+      // deeplink campaign: its open click activates instead of closing.
+      isPreOpened: (slug) => refs.current.states.preOpened.includes(slug),
       setActiveSection: (val) => {
         setBaseDocTitle(val.title || refs.current.states.pageData?.title || label("home_title"));
         // replace, not push: scrolling is not navigation — Back should leave
@@ -645,10 +651,17 @@ function pageReducer(state, input) {
         autoClicked = new Set(autoClicked);
         autoClicked.delete(slug);
       }
-      return { ...state, activeRow: slug, openRows, autoClicked };
+      const preOpened = state.preOpened.includes(slug)
+        ? state.preOpened.filter((x) => x !== slug)
+        : state.preOpened;
+      return { ...state, activeRow: slug, openRows, autoClicked, preOpened };
     }
     case "removeOpenRow":
-      return { ...state, openRows: state.openRows.filter((x) => x !== input.val) };
+      return {
+        ...state,
+        openRows: state.openRows.filter((x) => x !== input.val),
+        preOpened: state.preOpened.filter((x) => x !== input.val),
+      };
     case "setActiveSection":
       return { ...state, activeSection: input.val.slug };
     case "markAutoClicked": {
@@ -696,8 +709,22 @@ function pageReducer(state, input) {
     }
     case "setInitOpen":
       return { ...state, initOpen: input.val };
-    case "setPageData":
-      return { ...state, pageData: input.val };
+    case "setPageData": {
+      // A textId deeplink's rows render OPEN in the same commit as the
+      // sections, so the campaign's later open causes no layout shift. They
+      // stay "preOpened" until the campaign clicks them (activation).
+      const seeds = deeplinkOpenSlugs(input.val, {
+        pageSlug: state.pageSlug || state.initOpen?.pageSlug,
+        textId: state.initOpen?.textId,
+      }).filter((slug) => !state.openRows.includes(slug));
+      if (!seeds.length) return { ...state, pageData: input.val };
+      return {
+        ...state,
+        pageData: input.val,
+        openRows: [...state.openRows, ...seeds],
+        preOpened: [...state.preOpened, ...seeds],
+      };
+    }
     case "setPageProgress":
       return { ...state, progress: input.val };
     case "setNotFound":

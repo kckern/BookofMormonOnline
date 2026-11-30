@@ -12,6 +12,9 @@
 //   - Theater's Illustrations panel shows a poster before Play (not a black void)
 //   - at "/" the bottom bar lights Discover when Discover is showing
 //   - /timeline is the legacy Leaflet view (the grid timeline was pulled on purpose)
+//   - Study deeplinks (/lehites/1, nested quote /lehites/79) render the target row open
+//     on the first paint: layout shift must stay under 0.02 (it was ~0.13 on phones when
+//     the campaign expanded the row ~1.5s after the sections rendered)
 // Needs the frontend dev/prod server up; uses the Next package's playwright.
 const { chromium } = await import(new URL("../../frontend/next/node_modules/playwright/index.mjs", import.meta.url).href);
 const base = process.argv.find((a) => a.startsWith("http")) || "http://localhost:8201";
@@ -25,14 +28,16 @@ const PAGES = [
   ["/read/1-nephi/1", ".read-scripture", 2500],
   ["/read/alma.32/21", ".read-scripture", 2500],
   ["/lehites/1", ".narration_item", 4000],
+  ["/lehites/79", ".narration_item", 4000],
   ["/theater/lehites/1", ".theater-main-panel", 3000],
   ["/map", "#map canvas", 2500],
   ["/timeline", "#timeline.leaflet-container", 2500],
 ];
-// Known shift, not fixed here: the Study deeplink campaign opens the target row
-// (~1.5s after the sections render, after the comments gate), which pushes the
-// rest of the first section down ~170px on phones. Reported, not failed.
-const KNOWN_CLS = { "phone /lehites/1": 0.2 };
+// Study deeplinks get a stricter limit than --max-cls: the deeplinked rows are open
+// in the same commit as the sections (pageLanding.deeplinkOpenSlugs), so nothing
+// should move afterwards. Was ~0.13 on phones / 0.044 desktop before that fix.
+const STUDY_DEEPLINKS = { "/lehites/1": ["lehites/1"], "/lehites/79": ["lehites/78", "lehites/79"] };
+const STUDY_MAX_CLS = 0.02;
 const VIEWPORTS = [["desktop", { width: 1440, height: 900 }, false], ["phone", { width: 390, height: 844 }, true]];
 const failures = [];
 const b = await chromium.launch();
@@ -77,10 +82,11 @@ for (const [path, ready, settle] of PAGES) {
           bottomActive: document.querySelector(".bottom-nav-item.active")?.innerText.trim() || null,
           leaflet: !!document.querySelector("#timeline.leaflet-container"),
           mapBluish: bluish(rgb(document.getElementById("map"))),
+          openRows: [...document.querySelectorAll(".refheader[aria-expanded='true']")].map((a) => a.closest("[textid]")?.getAttribute("textid")),
         };
       });
-      const key = `${vn} ${path}`;
-      const clsMax = KNOWN_CLS[key] ?? max;
+      const deeplinkRows = STUDY_DEEPLINKS[path];
+      const clsMax = deeplinkRows ? Math.min(max, STUDY_MAX_CLS) : max;
       const problems = [];
       if (!readyOk) problems.push(`never showed ${ready}`);
       if (r.cls > clsMax) problems.push(`CLS ${r.cls.toFixed(3)}`);
@@ -98,9 +104,13 @@ for (const [path, ready, settle] of PAGES) {
       if (path === "/map" && r.mapBluish) problems.push(`blue map canvas ${r.mapBg}`);
       if (path.startsWith("/theater") && vn === "desktop" && r.posterOpacity !== 1) problems.push(`illustrations poster opacity ${r.posterOpacity}`);
       if (path === "/" && vn === "phone" && r.bottomActive === "Study" && !r.verses) problems.push("bottom bar lights Study over Discover");
+      if (deeplinkRows) {
+        const missing = deeplinkRows.filter((t) => !r.openRows.includes(t));
+        if (missing.length) problems.push(`deeplinked rows not open: ${missing.join(", ")}`);
+      }
       if (path === "/timeline" && !r.leaflet) problems.push("timeline is not the legacy Leaflet view");
-      const known = KNOWN_CLS[key] !== undefined && r.cls > max ? ` (known shift, limit ${clsMax})` : "";
-      console.log(`${problems.length ? "FAIL" : "ok  "} ${vn.padEnd(7)} ${scheme.padEnd(5)} ${path.padEnd(20)} CLS ${r.cls.toFixed(3)}${known}${problems.length ? "  " + problems.join("; ") : ""}`);
+      const limitNote = clsMax !== max ? ` (limit ${clsMax})` : "";
+      console.log(`${problems.length ? "FAIL" : "ok  "} ${vn.padEnd(7)} ${scheme.padEnd(5)} ${path.padEnd(20)} CLS ${r.cls.toFixed(3)}${limitNote}${problems.length ? "  " + problems.join("; ") : ""}`);
       if (problems.length) failures.push(`${vn} ${scheme} ${path}: ${problems.join("; ")}`);
       await c.close();
     }

@@ -148,8 +148,22 @@ export default function TextContent({ content, isQuote }) {
   const toggleOpenClose = (e) => {
     e.preventDefault();
     const slug = content.slug;
-    if (pageController.functions.isRowOpen(slug)) {
+    // A deeplink row is rendered open on first paint (preOpened) and the
+    // campaign's click then ACTIVATES it (audio, URL, progress) rather than
+    // closing it. A reader's own click on it closes it as usual.
+    const activatesPreOpened =
+      pageController.functions.isPreOpened?.(slug) &&
+      pageController.functions.isAutoClicked(slug) === true;
+    if (pageController.functions.isRowOpen(slug) && !activatesPreOpened) {
       pageController.functions.removeOpenRow(slug);
+    } else if (activatesPreOpened) {
+      pageController.functions.setActiveRow({
+        slug,
+        duration: content.duration,
+        pagetitle: pageController.pageData.title,
+        heading: content.heading,
+        auto: true,
+      });
     } else {
       pageController.functions.setActiveRow({
         slug,

@@ -75,7 +75,11 @@ export function buildInitSteps(pageController) {
       step.openAndAwait(
         () => document.querySelector(`[textid="${slug}"] .reference a`),
         {
-          isOpen: () => pageController.functions.isRowOpen(slug),
+          // A row the page rendered open for this deeplink (preOpened) still
+          // needs its activating click, so it does not count as open yet.
+          isOpen: () =>
+            pageController.functions.isRowOpen(slug) &&
+            !pageController.functions.isPreOpened?.(slug),
           getContainer: () =>
             document.querySelector(`[textid="${slug}"]`)?.closest(".row"),
         }

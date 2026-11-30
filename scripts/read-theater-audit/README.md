@@ -11,8 +11,10 @@ mode, the slate-blue page canvas, the blue map canvas, the black Theater Illustr
 panel before Play, and the bottom bar lighting Study over Discover at `/`. `/timeline`
 must stay the legacy Leaflet view (the grid timeline was pulled on purpose).
 
-Known and reported, not failed: on phones the Study deeplink campaign opens the target
-row ~1.5s after the sections render, shifting the first section (CLS ~0.13).
+Study deeplinks (`/lehites/1`, and `/lehites/79`, a quote nested in `lehites/78`) must
+render the deeplinked rows open and stay under CLS 0.02. Before 2026-11-30 the campaign
+expanded the row ~1.5s after the sections rendered (CLS ~0.13 phone, 0.044 desktop); the
+rows are now open in the same commit as the sections.
 
 On the Vite dev server first loads are slow (lazy chunks behind the route loader); run
 it against a bundled build for the cleanest numbers.

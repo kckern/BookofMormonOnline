@@ -28,3 +28,36 @@ export function rowSlugDuringNoteLanding({ resolvingNoteLink, slug, mounted = tr
   if (!mounted) return null;
   return resolvingNoteLink ? null : slug;
 }
+
+/**
+ * The rows a textId deeplink will open, read from the page DATA so they can be
+ * rendered open on the very first paint. Without this the rows rendered shut
+ * and the deeplink campaign expanded them ~1.5s later, shoving the rest of the
+ * first section down (~170px on phones, CLS ~0.13).
+ *
+ * Mirrors usePageInit's buildOpenList (which reads the DOM): the target is the
+ * text whose slug is `${pageSlug}/${textId}`, else the first one whose last
+ * segment equals textId (bare-leaf alias); a quote target also opens its host
+ * row first. Document order: section → row → text → its quotes. Returns
+ * [parent?, target] or [] when there is no textId or no match.
+ */
+export function deeplinkOpenSlugs(pageData, { pageSlug, textId } = {}) {
+  if (!pageData?.sections || textId == null || textId === "") return [];
+  const texts = []; // { slug, parent } in document order
+  for (const section of pageData.sections) {
+    for (const row of section?.rows || []) {
+      const text = row?.narration?.text;
+      if (!text?.slug) continue;
+      texts.push({ slug: text.slug, parent: null });
+      for (const q of text.quotes || []) {
+        if (q?.slug) texts.push({ slug: q.slug, parent: text.slug });
+      }
+    }
+  }
+  const want = `${pageSlug}/${textId}`;
+  const hit =
+    texts.find((t) => t.slug === want) ||
+    texts.find((t) => t.slug.split("/").pop() === String(textId));
+  if (!hit) return [];
+  return hit.parent && hit.parent !== hit.slug ? [hit.parent, hit.slug] : [hit.slug];
+}

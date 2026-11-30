@@ -90,6 +90,18 @@ test("openAndAwait isOpen reads openRows membership — state is the truth, not 
   expect(open.isOpen()).toBe(true);
 });
 
+test("a preOpened row (rendered open for the deeplink) still gets its activating click", () => {
+  dom(`<div class="row"><div textid="lehites/7"><span class="reference"><a>7</a></span></div></div>`);
+  const c = controller({ textId: "7" });
+  c.states.preOpened = ["lehites/7"];
+  c.functions.isPreOpened = (slug) => c.states.preOpened.includes(slug);
+  c.states.openRows.push("lehites/7");
+  const open = buildInitSteps(c).steps.find((s) => s.type === "openAndAwait");
+  expect(open.isOpen()).toBe(false); // open on screen, not activated: click it
+  c.states.preOpened = []; // the click activated it (setActiveRow)
+  expect(open.isOpen()).toBe(true);
+});
+
 // ── awaitTargetPresent tests ──────────────────────────────────────────────────
 
 let rafQueue;
