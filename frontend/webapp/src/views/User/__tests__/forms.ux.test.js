@@ -198,17 +198,36 @@ describe("ToggleSwitch (dark-mode / preferences toggles)", () => {
 });
 
 describe("Contact page", () => {
-  // KNOWN DEFECT: views/Contact/Contact.js:30-32 the "contact_form" card has an empty <CardBody>:
-  // the heading promises a form but there are no fields or submit button.
-  it.fails("the contact-form card contains a labelled form", () => {
+  const contactMd =
+    "## Contact\r\nGet in touch:\r\n* **Email**\\\r\n[team@example.org](mailto:team@example.org)\r\n" +
+    "* **Twitter**\\\r\n[@x](https://twitter.com/x)";
+
+  it("shows the contact email from the CMS contact markdown, and no empty form card", async () => {
+    BoMOnlineAPI.mockResolvedValue({ markdown: { contact: { slug: "contact", markdown: contactMd } } });
     render(<MemoryRouter><Contact /></MemoryRouter>);
-    expect(screen.getByRole("textbox", { name: /message|email|name/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /send|submit/i })).toBeInTheDocument();
+    const mail = await screen.findByRole("link", { name: "team@example.org" });
+    expect(mail).toHaveAttribute("href", "mailto:team@example.org");
+    expect(BoMOnlineAPI).toHaveBeenCalledWith({ markdown: ["contact"] });
+    for (const body of document.querySelectorAll(".card-body")) {
+      expect(body.textContent.trim(), "no card is left empty").not.toBe("");
+    }
   });
 
-  it("social links open in a new tab with rel=noreferrer", () => {
+  it("if the contact markdown is unavailable, no empty card is rendered", async () => {
+    BoMOnlineAPI.mockRejectedValue(new Error("down"));
     render(<MemoryRouter><Contact /></MemoryRouter>);
-    for (const a of screen.getAllByRole("link")) {
+    await act(async () => {});
+    expect(screen.queryByRole("link", { name: /@/ })).toBeNull();
+    for (const body of document.querySelectorAll(".card-body")) {
+      expect(body.textContent.trim()).not.toBe("");
+    }
+  });
+
+  it("social links open in a new tab with rel=noreferrer", async () => {
+    BoMOnlineAPI.mockResolvedValue({ markdown: { contact: { markdown: contactMd } } });
+    render(<MemoryRouter><Contact /></MemoryRouter>);
+    await screen.findByRole("link", { name: "team@example.org" });
+    for (const a of screen.getAllByRole("link").filter((a) => a.getAttribute("href").startsWith("http"))) {
       expect(a).toHaveAttribute("target", "_blank");
       expect(a.getAttribute("rel")).toMatch(/noreferrer|noopener/);
     }

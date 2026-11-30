@@ -17,8 +17,22 @@
   line-height: 1em;
   font-size: large;
 }
-.contact .btn:hover {
+.contact .btn:hover,
+.contact .btn:focus-visible {
   background-color: #323b4d;
+  color: #fff;
+}
+/* An address reads in its own case, at the height of the social buttons. */
+.contact-email .btn {
+  text-transform: none;
+  overflow-wrap: anywhere;
+  padding-top: 0.75em;
+  padding-bottom: 0.75em;
+}
+@media (max-width: 767px) {
+  .contact {
+    padding-left: 0;
+  }
 }
 .contact .btn img {
   width: 2em;

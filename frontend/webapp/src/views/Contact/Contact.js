@@ -9,12 +9,36 @@ import twitter from "./img/twitter.png";
 import instagram from "./img/instagram.png";
 import patreon from "./img/patreon.png";
 import { label } from "src/models/Utils";
+import BoMOnlineAPI from "src/models/BoMOnlineAPI";
+import { useEffect, useState } from "react";
+
+/**
+ * The contact address lives in the About page's "contact" markdown (CMS
+ * content, the same source /about renders). Pull the first mailto: link out
+ * of it so the address is never hard-coded here.
+ */
+export function contactEmailFromMarkdown(markdown) {
+  const m = /mailto:([^)\s"'>]+)/i.exec(markdown || "");
+  return m ? m[1] : null;
+}
 
 function Contact() {
   const breakpointColumnsObj = {
     default: 2,
     1200: 1,
   };
+  const [email, setEmail] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve(BoMOnlineAPI({ markdown: ["contact"] }))
+      .then((result) => {
+        if (live) setEmail(contactEmailFromMarkdown(result?.markdown?.contact?.markdown));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <div className="container">
       <div id="page">
@@ -25,12 +49,18 @@ function Contact() {
             className="my-masonry-grid"
             columnClassName="my-masonry-grid_column"
           >
-            <Card>
-              <CardHeader className="text-center">
-                <h5>{label("contact_form")}</h5>
-              </CardHeader>
-              <CardBody></CardBody>
-            </Card>
+            {email && (
+              <Card className="contact-email">
+                <CardHeader className="text-center">
+                  <h5>{label("email")}</h5>
+                </CardHeader>
+                <CardBody>
+                  <a className="btn btn-secondary" href={`mailto:${email}`}>
+                    {email}
+                  </a>
+                </CardBody>
+              </Card>
+            )}
             <Card>
               <CardHeader className="text-center">
                 <h5>{label("social_media")}</h5>
