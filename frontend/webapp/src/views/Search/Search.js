@@ -6,6 +6,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
 import { effectiveMode, buildSearchPath, shouldOfferRich, isRichDegraded, VERSE_CAP } from "./searchMode";
 import { label } from "src/models/Utils";
+import labelOr from "src/views/Home/tiles/_ds/labelOr";
 import { HIDE_MATTERS_NAV, HIDE_TOPICAL_SEARCH } from "src/models/featureFlags";
 import { getSearchSlug, getSearchValue } from "src/models/searchSlug";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
@@ -25,7 +26,8 @@ function SearchComponent() {
   useEffect(() => { document.title = label("menu_search") + " | " + label("home_title"); }, [])
   const
     [keyword, setKeyWord] = useState(getSearchValue(match.params?.value)),
-    [content, setContent] = useState(<Loader />);
+    [content, setContent] = useState(<Loader />),
+    [attempt, setAttempt] = useState(0);
 
   const highlight = (needle, haystack) => {
     const full_pattern =  new RegExp(needle.replace(/(ing|s|es|ed)$/,'') + ".*?(\\b| )", 'gi');
@@ -87,7 +89,17 @@ function SearchComponent() {
     const apiInput = (keyword.match(/\d/))
       ? { lookup: keyword }
       : (mode === "rich" ? { searchAllRich: keyword } : { searchAll: keyword });
+    // only the latest query may write results (a slow earlier response must not overwrite them)
+    let cancelled = false;
+    const fail = () => setContent(
+      <div role="alert" className="text-center">
+        <h3 className="title lg-4">{labelOr("search_failed", "Search could not be completed.")}</h3>
+        <button onClick={() => setAttempt(a => a + 1)}>{labelOr("try_again", "Try again")}</button>
+      </div>);
     BoMOnlineAPI(apiInput, { useCache: false }).then(r => {
+      if (cancelled) return;
+      // a timeout / transport failure resolves as {error} with no data: that is a failure, not "no results"
+      if (r?.error && !r?.lookup && !r?.searchAll) return fail();
 
       if (r?.lookup) {
         let goTo = r?.lookup?.[0]?.slug || null;
@@ -149,8 +161,9 @@ function SearchComponent() {
           </div>
         </div>);
       }
-    })
-  },[keyword, mode])
+    }, () => { if (!cancelled) fail(); });
+    return () => { cancelled = true; };
+  },[keyword, mode, attempt])
 
 
   return (<div className="container" style={{ display: 'block' }}>

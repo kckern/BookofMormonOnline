@@ -52,9 +52,7 @@ describe("Search: loading / empty / error / async safety", () => {
     expect(console.error.mock.calls.some((c) => /unmounted|not wrapped in act/i.test(String(c[0])))).toBe(false);
   });
 
-  // KNOWN DEFECT: views/Search/Search.js:90 effect `BoMOnlineAPI(...).then(setContent)` has no
-  // cancelled flag, so a slow earlier query overwrites the results of the newer one.
-  it.fails("a stale response for an earlier query does not overwrite the newer results", async () => {
+  it("a stale response for an earlier query does not overwrite the newer results", async () => {
     const first = deferred();
     const second = deferred();
     BoMOnlineAPI.mockReturnValueOnce(first.promise).mockReturnValue(second.promise);
@@ -66,9 +64,7 @@ describe("Search: loading / empty / error / async safety", () => {
     expect(screen.getByText(/No results for/)).toHaveTextContent("hope");
   });
 
-  // KNOWN DEFECT: Search.js:90 `.then` with no `.catch`; a rejected request leaves the loader
-  // up forever (unhandled rejection) with no error notice or retry.
-  it.fails("a rejected request shows an error notice with retry", async () => {
+  it("a rejected request shows an error notice with retry", async () => {
     BoMOnlineAPI.mockReturnValue(rejectedThenable());
     mount();
     await act(async () => {});
@@ -76,9 +72,7 @@ describe("Search: loading / empty / error / async safety", () => {
     expect(screen.getByRole("button", { name: /retry|try again/i })).toBeInTheDocument();
   });
 
-  // KNOWN DEFECT: Search.js:~97 treats the 45 s timeout (`{error}` -> no `searchAll`) as
-  // "No results for X", telling the user their search found nothing when the request failed.
-  it.fails("a timed-out request is reported as an error, not as 'no results'", async () => {
+  it("a timed-out request is reported as an error, not as 'no results'", async () => {
     BoMOnlineAPI.mockResolvedValue({ error: { data: null } });
     mount();
     await act(async () => {});
