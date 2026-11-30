@@ -1,7 +1,8 @@
 import "./User.css";
 import { useState } from "react";
 import { Link } from 'react-router-dom';
-import { Button, Alert, Input, InputGroupText, InputGroup } from "reactstrap";
+import { Button, Alert, Input, InputGroupText, InputGroup, Label } from "reactstrap";
+import labelOr from "src/views/Home/tiles/_ds/labelOr";
 import { label } from "src/models/Utils";
 import { analytics, GOALS } from "../../models/analytics/index.js";
 import BoMOnlineAPI, { fbPixel } from "src/models/BoMOnlineAPI";
@@ -41,7 +42,8 @@ export function SignUp({ username, cancel, callback }) {
       }
 
     }).catch(e => {
-      setMessage("could_not_login");
+      setDisabled(false);
+      setMessage("could_not_sign_up");
     });
   }
 
@@ -52,6 +54,14 @@ export function SignUp({ username, cancel, callback }) {
   }
 
   const [validatonMode, setValidationMode] = useState(false);
+  const [touched, setTouched] = useState({});
+  // show a field's error once the user has left it (blur) or tried to submit - never on hover
+  const invalid = (key) => (validatonMode || touched[key]) && !inputs[key];
+  const touch = (key) => setTouched(t => (t[key] ? t : { ...t, [key]: true }));
+  const fieldProps = (key) => ({
+    onBlur: () => touch(key),
+    invalid: !!invalid(key),
+  });
   const [readyToSubmit, setReady] = useState(false);
 
   const updateCondition = (key, val) => {
@@ -102,46 +112,56 @@ export function SignUp({ username, cancel, callback }) {
   return <>
       <h5>{label("sign_up")}</h5>
       <div className="helpmsg">{label("privacy_policy_review_x", [<Link to="/about/privacy">{label("privacy_policy")}</Link>])}</div>
-      <InputGroup className={(validatonMode && !inputs.username) ? "req" : null}>
-          <InputGroupText>
+      <InputGroup className={invalid("username") ? "req" : null}>
+          <InputGroupText aria-hidden="true">
             👤
           </InputGroupText>
-        <Input id="username" placeholder={label("username")} defaultValue={username} disabled={loading} type="text" onChange={(e) => handleChange("username", e)} />
+        <Label for="username" className="visually-hidden">{label("username")}</Label>
+        <Input id="username" {...fieldProps("username")} placeholder={label("username")} defaultValue={username} disabled={loading} type="text" onChange={(e) => handleChange("username", e)} />
       </InputGroup>
-      <InputGroup className={(validatonMode && !inputs.name) ? "req" : null}>
-          <InputGroupText>
+      <InputGroup className={invalid("name") ? "req" : null}>
+          <InputGroupText aria-hidden="true">
             🏷️
           </InputGroupText>
-        <Input id="name" placeholder={label("name")} disabled={loading} type="text" onChange={(e) => handleChange("name", e)} />
+        <Label for="name" className="visually-hidden">{label("name")}</Label>
+        <Input id="name" {...fieldProps("name")} placeholder={label("name")} disabled={loading} type="text" onChange={(e) => handleChange("name", e)} />
       </InputGroup>
-      <InputGroup className={(validatonMode && !inputs.email) ? "req" : null}>
-          <InputGroupText>
+      <InputGroup className={invalid("email") ? "req" : null}>
+          <InputGroupText aria-hidden="true">
             ✉️
           </InputGroupText>
-        <Input id="email" placeholder={label("email")} disabled={loading} type="text" onChange={(e) => handleChange("email", e)} />
+        <Label for="email" className="visually-hidden">{label("email")}</Label>
+        <Input id="email" {...fieldProps("email")} placeholder={label("email")} disabled={loading} type="text" onChange={(e) => handleChange("email", e)} />
       </InputGroup>
       <InputGroup>
-          <InputGroupText>
+          <InputGroupText aria-hidden="true">
             📍
           </InputGroupText>
-        <Input id="zip" placeholder={label("zip_code")} disabled={loading} type="text" onChange={(e) => handleChange("zip", e)} />
+        <Label for="zip" className="visually-hidden">{label("zip_code")} ({labelOr("optional", "optional")})</Label>
+        <Input id="zip" placeholder={label("zip_code") + " (" + labelOr("optional", "optional") + ")"} disabled={loading} type="text" onChange={(e) => handleChange("zip", e)} />
       </InputGroup>
-      <InputGroup className={(validatonMode && !inputs.pass) ? "req" : null}>
-          <InputGroupText>
+      <InputGroup className={invalid("pass") ? "req" : null}>
+          <InputGroupText aria-hidden="true">
             🔑
           </InputGroupText>
+        <Label for="password" className="visually-hidden">{label("password")}</Label>
         <Input
           id="password"
+          {...fieldProps("pass")}
+          aria-describedby="signup-pw-rules"
           placeholder={label("password")}
           type="password"
           autoComplete="off" onChange={(e) => handleChange("pass", e)}
         />
       </InputGroup>
-      <InputGroup className={(validatonMode && !inputs.pass_match) ? "req" : null}>
-          <InputGroupText>
+      <InputGroup className={invalid("pass_match") ? "req" : null}>
+          <InputGroupText aria-hidden="true">
             🔑
           </InputGroupText>
+        <Label for="password2" className="visually-hidden">{label("confirm_password")}</Label>
         <Input
+          id="password2"
+          {...fieldProps("pass_match")}
           placeholder={label("confirm_password")}
           disabled={loading}
           type="password"
@@ -149,14 +169,24 @@ export function SignUp({ username, cancel, callback }) {
           onChange={(e) => handleChange("pass2", e)}
         />
       </InputGroup>
+      <div id="signup-pw-rules" className="helpmsg">{labelOr("pasword_requirements", "Password: 8+ characters with upper and lower case, a number and a symbol.")}</div>
       <Validator inputs={inputs} />
       <div className="helpmsg">{label("tos_agree_x", [<Link to="/about/tos">{label("terms_of_service")}</Link>])} .</div>
       <div className="Login">
         <Button
-          disabled={(!readyToSubmit && validatonMode)}
+          disabled={loading}
           className={"login"}
-          onMouseEnter={validateForm}
-          onClick={() => sign_up(setMessage, setLoading)}
+          onClick={() => {
+            validateForm();
+            if (!readyToSubmit) {
+              // surface the problems and move to the first invalid field instead of submitting blind
+              const first = ["username", "name", "email", "pass", "pass_match"].find(k => !inputs[k]);
+              const id = { username: "username", name: "name", email: "email", pass: "password", pass_match: "password2" }[first];
+              document.getElementById(id)?.focus();
+              return;
+            }
+            sign_up(setMessage, setLoading);
+          }}
         >
           {label("sign_up")}</Button>
         {cancel ? <Button className={"login"} onClick={cancel} >{label("cancel")}</Button> : null }

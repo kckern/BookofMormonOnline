@@ -118,15 +118,46 @@ describe("SignUp form", () => {
   const mountSignUp = () =>
     render(<MemoryRouter>{withAppController(<SignUp cancel={() => {}} />)}</MemoryRouter>);
 
-  // KNOWN DEFECT: views/User/SignUp.js:105-148 every control (username, name, email, zip, two
-  // passwords) is placeholder-only: no <label> or aria-label.
-  it.fails("every sign-up control has a programmatic label", () => {
+  it("every sign-up control has a programmatic label", () => {
     mountSignUp();
-    for (const id of ["username", "name", "email", "zip", "password"]) {
+    for (const id of ["username", "name", "email", "zip", "password", "password2"]) {
       const el = document.getElementById(id);
       const named = el.getAttribute("aria-label") || el.labels?.length || el.getAttribute("aria-labelledby");
       expect(named, id).toBeTruthy();
     }
+  });
+
+  it("an invalid email is flagged when the user leaves the field (blur), not on hover", () => {
+    mountSignUp();
+    const email = document.getElementById("email");
+    fireEvent.change(email, { target: { value: "nope" } });
+    expect(email).not.toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(email);
+    expect(email).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("hovering the submit button does not arm validation or disable it", () => {
+    mountSignUp();
+    const btn = screen.getAllByRole("button", { name: /sign up/i })[0];
+    fireEvent.mouseEnter(btn);
+    expect(btn).not.toBeDisabled();
+    expect(document.getElementById("email")).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("submitting an incomplete form (keyboard/touch) does not call the API and focuses the first invalid field", () => {
+    BoMOnlineAPI.mockClear();
+    mountSignUp();
+    fireEvent.click(screen.getAllByRole("button", { name: /sign up/i })[0]);
+    expect(BoMOnlineAPI).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.getElementById("username"));
+    expect(document.getElementById("username")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("the password rules are visible up front and tied to the password field", () => {
+    mountSignUp();
+    const rules = document.getElementById("signup-pw-rules");
+    expect(rules).toBeInTheDocument();
+    expect(document.getElementById("password").getAttribute("aria-describedby")).toContain("signup-pw-rules");
   });
 
   it("a weak password produces an announced warning", () => {
