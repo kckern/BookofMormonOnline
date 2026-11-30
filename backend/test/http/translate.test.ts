@@ -1,0 +1,141 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+process.env.MYSQL_HOST ||= 'test';
+process.env.MYSQL_USER ||= 'test';
+process.env.MYSQL_PASSWORD ||= 'test';
+import Fastify from 'fastify';
+import { Kysely, MysqlAdapter, MysqlQueryCompiler, MysqlIntrospector, DummyDriver } from 'kysely';
+
+vi.mock('../../src/auth/sessionStore.js', () => ({
+  verifyToken: vi.fn(async (_db: unknown, token: string) => (token === 'good-token-1234567890' ? { userId: 'kc' } : null)),
+}));
+const { env } = await import('../../src/config/env.js');
+const {
+  parseTarget, parseLang, parseLimit, canWriteTranslations, plainNarration, plainText, translateRoutes, TARGETS,
+} = await import('../../src/http/translate.js');
+
+const queries: { sql: string; params: readonly unknown[] }[] = [];
+const dummyDb = new Kysely<any>({
+  dialect: {
+    createAdapter: () => new MysqlAdapter(),
+    createDriver: () => new DummyDriver(),
+    createIntrospector: (db) => new MysqlIntrospector(db),
+    createQueryCompiler: () => new MysqlQueryCompiler(),
+  },
+  log: (e) => { if (e.level === 'query') queries.push({ sql: e.query.sql, params: e.query.parameters }); },
+});
+
+async function app() {
+  const a = Fastify();
+  await a.register(translateRoutes, { db: dummyDb });
+  return a;
+}
+const auth = { authorization: 'Bearer good-token-1234567890' };
+beforeEach(() => { queries.length = 0; env.TRANSLATOR_USERS = ''; });
+
+describe('validation helpers', () => {
+  it('only accepts whitelisted table/refkey pairs', () => {
+    expect(parseTarget('bom_people', 'name').ok).toBe(true);
+    expect(parseTarget('bom_people', 'desc').ok).toBe(false);
+    expect(parseTarget('bom_user', 'name').ok).toBe(false);
+    expect(parseTarget('bom_people; DROP TABLE x', 'name').ok).toBe(false);
+    expect(parseTarget('__proto__', 'name').ok).toBe(false);
+    expect(parseTarget('bom_people', 'name` FROM bom_user -- ').ok).toBe(false);
+    for (const [t, keys] of Object.entries(TARGETS)) for (const k of keys) expect(parseTarget(t, k).ok).toBe(true);
+  });
+  it('lang must be a supported code (ja normalises to jp is not in the default list)', () => {
+    expect(parseLang('ko')).toEqual({ ok: true, value: 'ko' });
+    expect(parseLang("ko' OR 1=1").ok).toBe(false);
+    expect(parseLang('zz').ok).toBe(false);
+    expect(parseLang(undefined).ok).toBe(false);
+  });
+  it('limit is bounded', () => {
+    expect(parseLimit(undefined)).toBe(100);
+    expect(parseLimit(25)).toBe(25);
+    expect(parseLimit(1e9)).toBe(500);
+    expect(parseLimit('abc')).toBe(100);
+    expect(parseLimit(-3)).toBe(100);
+  });
+  it('write allowlist is empty by default and exact-match', () => {
+    expect(canWriteTranslations('kc')).toBe(false);
+    env.TRANSLATOR_USERS = ' kc , bob ';
+    expect(canWriteTranslations('kc')).toBe(true);
+    expect(canWriteTranslations('k')).toBe(false);
+  });
+  it('strips reference markup and tags like the original', () => {
+    expect(plainNarration('{Mặc Môn|mormon2} and [Alma|alma2]')).toBe('Mặc Môn and Alma');
+    expect(plainText('<p>He _said_ it.\n  [i]3[/i]</p>')).toBe('He said it.');
+  });
+});
+
+describe('POST /translate', () => {
+  it('401 without a valid bearer token (body user is not trusted)', async () => {
+    const a = await app();
+    const r = await a.inject({ method: 'POST', url: '/translate', payload: { action: 'list', user: 'admin' } });
+    expect(r.statusCode).toBe(401);
+    const r2 = await a.inject({ method: 'POST', url: '/translate', headers: { authorization: 'Bearer nope' }, payload: { action: 'list' } });
+    expect(r2.statusCode).toBe(401);
+    expect(queries).toHaveLength(0);
+  });
+  it('list: identifiers come from the whitelist, values are bound, limit is applied', async () => {
+    const a = await app();
+    const r = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'list', table: 'bom_people', refkey: 'name', lang: 'ko', limit: 7, user: 'someone-else' } });
+    expect(r.statusCode).toBe(200);
+    const q = queries.at(-1)!;
+    expect(q.sql).toContain('`bom_people`');
+    expect(q.sql).toContain('p.`name`');
+    expect(q.sql).toContain('p.`slug`');          // bom_people joins on slug
+    expect(q.sql).toMatch(/LIMIT \?/);
+    expect(q.params).toEqual(['name', 'ko', 'kc', 7]); // acting user is the token's, not the body's
+  });
+  it('list rejects injection attempts before touching the database', async () => {
+    const a = await app();
+    for (const payload of [
+      { action: 'list', table: 'bom_user', refkey: 'name' },
+      { action: 'list', table: 'bom_people', refkey: 'name` FROM bom_user -- ' },
+      { action: 'list', table: 'bom_people', refkey: 'name', lang: "ko' OR 1=1 --" },
+    ]) {
+      const r = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload });
+      expect(r.statusCode).toBe(400);
+    }
+    expect(queries).toHaveLength(0);
+  });
+  it('context: needs lang and guid, rejects unknown tables', async () => {
+    const a = await app();
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table: 'bom_page', guid: 'g' } })).statusCode).toBe(400);
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table: 'bom_page', lang: 'ko' } })).statusCode).toBe(400);
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table: 'bom_user', guid: 'g', lang: 'ko' } })).statusCode).toBe(400);
+    expect(queries).toHaveLength(0);
+  });
+  it('context for a page runs bound queries', async () => {
+    const a = await app();
+    const r = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'context', table: 'bom_page', guid: 'abc', lang: 'ko' } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ section_titles: [], page_images: [], page_people: [] });
+    expect(queries.length).toBe(3);
+    for (const q of queries) expect(q.params).toContain('abc');
+    expect(queries.every((q) => !q.sql.includes('abc'))).toBe(true);
+  });
+  it('writes are off unless the user is allowlisted', async () => {
+    const a = await app();
+    const upd = { action: 'update', id: 5, value: 'new text' };
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: upd })).statusCode).toBe(403);
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'audit', id: 5, score: 1 } })).statusCode).toBe(403);
+    expect(queries).toHaveLength(0);
+    env.TRANSLATOR_USERS = 'kc';
+    const ok = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: upd });
+    expect(ok.json()).toEqual({ success: true });
+    expect(queries.at(-1)!.params).toEqual(['new text', 'kc', 5]);
+    const au = await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'audit', id: 5, score: 1 } });
+    expect(au.json()).toEqual({ success: true });
+    expect(queries.at(-1)!.params).toEqual(['kc', 1, 5]);
+  });
+  it('write input is validated', async () => {
+    env.TRANSLATOR_USERS = 'kc';
+    const a = await app();
+    for (const payload of [
+      { action: 'audit', id: 5, score: 7 }, { action: 'audit', id: 'x', score: 1 }, { action: 'update', id: 5, value: 'a'.repeat(20001) }, { action: 'update', id: -1, value: 'x' },
+    ]) expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload })).statusCode).toBe(400);
+    expect((await a.inject({ method: 'POST', url: '/translate', headers: auth, payload: { action: 'nope' } })).statusCode).toBe(404);
+  });
+});

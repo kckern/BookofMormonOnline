@@ -122,10 +122,18 @@ const bom_types = [
 
 
 
+// POST /translate on the greenfield backend identifies the caller from the Bearer token (the body
+// `user` is ignored). Audit() refreshes this on render; the helpers below read it.
+let translateToken = null;
+const translateApi = (body) =>
+    axios.post(`${ApiBaseUrl}/translate`, body, {
+        headers: translateToken ? { Authorization: `Bearer ${translateToken}` } : {},
+    });
+
 async function loadItems(table,refkey,user) {
     const lang = determineLanguage();
    
-    const list = await axios.post(`${ApiBaseUrl}/translate`, {
+    const list = await translateApi({
         action: "list",
         table,
         refkey,
@@ -140,7 +148,8 @@ export default function  Audit()
 {
     const appController = useAppController();
 
-    const {user} = appController.states.user;
+    const {user, token} = appController.states.user;
+    translateToken = token || null;
     const navigate = useNavigate();
     const match = { params: useLegacyParams(), url: useLocation().pathname };
     const {key} = match?.params;
@@ -210,7 +219,7 @@ async function saveItemAudit({id, score, user}) {
     await new Promise(resolve => setTimeout(resolve, 500));
 
     if(score === null) return;
-    const postRequest = axios.post(`${ApiBaseUrl}/translate`, {
+    const postRequest = translateApi({
         action: "audit",
         id,
         score,
@@ -240,7 +249,7 @@ export const updatePlaceCoords = async ({lat,lng,map,slug,token}) => {
 
 async function saveItemEdit({id, dst, user}) {
     await new Promise(resolve => setTimeout(resolve, 500));
-    const postRequest = axios.post(`${ApiBaseUrl}/translate`, {
+    const postRequest = translateApi({
         action: "update",
         id,
         value: dst,
@@ -640,7 +649,7 @@ function ContextPeoplePanel({people})
 
 async function getContext({table, guid}) {
 
-    const context = await axios.post(`${ApiBaseUrl}/translate`, {
+    const context = await translateApi({
         action: "context",
         table,
         guid,

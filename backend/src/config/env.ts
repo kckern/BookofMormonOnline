@@ -59,6 +59,10 @@ export const envSchema = z.object({
   MAIL_UNSUBSCRIBE_SECRET: z.string().optional(),
   MAIL_RATE_LIMIT_SECRET: z.string().optional(),
   APP_BASE_URL: z.string().default('https://bom.kckern.net'),
+  // Comma-separated usernames allowed to WRITE translations through POST /translate
+  // (audit/update). Empty (default) disables the write actions entirely; reads (list/context)
+  // only need a logged-in user.
+  TRANSLATOR_USERS: z.string().default(''),
   SUPPORTED_LANGUAGES: z
     .string()
     .default('en,fr,de,nl,pt,ko,jpn,zh,ru,hi,eo,es,vn,tgl,th,ukr,tam,swe'),

@@ -12,6 +12,7 @@ import { initRealtime } from './realtime/server.js';
 import { startBotScheduler } from './bots/scheduler.js';
 import { startRetentionJob } from './messaging/retention.js';
 import { faxRoutes } from './media/fax/route.js';
+import { translateRoutes } from './http/translate.js';
 import { isInternalLoopback } from './http/rateLimit.js';
 import { startEmailWorker } from './email/worker.js';
 import { startMailEventConsumer } from './mail/eventConsumer.js';
@@ -147,6 +148,7 @@ await app.register(rateLimit, {
 app.get('/health', async () => ({ ok: true }));
 app.route({ method: ['GET', 'POST', 'OPTIONS'], url: '/', handler: graphqlHandler });
 await app.register(faxRoutes);
+await app.register(translateRoutes, { db });
 app.route({ method: ['GET', 'POST', 'OPTIONS'], url: '/*', handler: graphqlHandler });
 
 const shutdown = async () => {
