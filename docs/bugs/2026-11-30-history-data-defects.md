@@ -1,7 +1,8 @@
 # History archive data defects found by the UI audit
 
 **Date:** 2026-11-30 (investigated 2026-11-29 against dev, read-only)
-**Status:** Confirmed against `bom_prd`. **Nothing has been changed.** Every statement below is a proposal for an admin to review and run.
+**Status:** Applied 2026-11-30 to `bom_prd` (one guarded transaction, admin login): defects 1, 3, 4, 5, 6 (a-d, without the optional generic citation and without slug renames) and 7 (a-c: 91+23 ISO dates, 14 entity rows). **Not applied:** defect 2 (needs MS 5873 checked), the 3 translation date ranges, translation teasers, the 51 sibling `quote_is_witness_voice` rows, Emma Smith/William B. Smith 'Self' bylines (1273, 1277, 1110), and the 1213/1075 duplicate decision. Pre-change copy of every touched row (plus all translation rows): `~/db-backups/history-2026-11-30-pre-datafix.json` on the dev host. Verified on the live site (no 'Invalid date', no entities, no 'Self', Abner Cole byline).
+The text below is the original proposal.
 **Scope:** table `bom_xtras_history` (PK `seq`, unique `slug`), archives `witnesses` (360 rows) and `translation` (155 rows).
 Related, earlier write-up: `docs/bugs/2026-07-19-witnesses-ingest-timestamp-dates.md` (access/ingest dates written into `date`/`event_date`; defect 1 is one row of that cluster).
 
