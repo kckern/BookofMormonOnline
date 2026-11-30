@@ -19,6 +19,7 @@ import "./Main.css";
 import "./ToolTip.css";
 import "src/views/_Common/ScripturePanel.css";
 import Loader from "src/views/_Common/Loader";
+import { seedDictionary } from "src/models/labelSeed";
 import { appControllerReducer, appInit } from "src/models/appController";
 import { MessengerProvider } from "src/contexts/MessengerContext";
 import { AppControllerProvider } from "src/contexts/AppControllerContext";
@@ -31,6 +32,11 @@ import { BottomMenu } from "./BottomNav";
 // called; webpack quietly bound it to undefined, esbuild/Rollup reject it.
 import { getSingleCacheFromKey } from "../../models/Cache";
 import { scrollAction, resetScroll, restoreScroll } from "src/scroll/routeScrollReset";
+
+// Labels for the first paint, before the preload lands: the last dictionary
+// this browser saw, or the English shell baseline (models/labelSeed.js). Runs
+// once at module load so the very first render already has them.
+seedDictionary(determineLanguage());
 
 
 

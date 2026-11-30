@@ -94,8 +94,10 @@ export const appInit = () => {
     user: {
       user: null,
       token: null,
+      // 0, not a placeholder: a non-zero seed showed a bogus "0.1%" pill in the
+      // phone header until sign-in resolved, then it vanished and moved "Guest".
       progress: {
-        completed: 0.1,
+        completed: 0,
         started: 0,
       },
       social: {

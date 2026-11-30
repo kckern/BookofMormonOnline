@@ -10,6 +10,7 @@ import "moment/locale/ko";
 import "moment/locale/fr";
 import BoMOnlineAPI, { assetUrl } from "src/models/BoMOnlineAPI";
 import { getCache, setCache } from "./Cache";
+import { storeDictionary } from "./labelSeed";
 import {Spinner} from "../views/_Common/Loader";
 import { ScripturePanelSingle } from "../views/Page/Narration";
 import { makeScriptureLinkReplacer } from "../views/_Common/scriptureLinkReplacer";
@@ -94,7 +95,9 @@ export function label(key, inserts) {
   if (!inserts) inserts = [];
   if (!global.dictionary) return " ";
   if (!global.dictionary[key] && inserts[0] === -1) return "";
-  if (!global.dictionary[key]) return key;
+  // A partial (first-paint baseline) dictionary answers missing keys with the
+  // pre-load placeholder, not the raw key (see labelSeed.js).
+  if (!global.dictionary[key]) return global.dictionaryPartial ? " " : key;
   let parts = global.dictionary[key].split(/\$(\d+)/);
   let results = [];
   for (let x in parts) {
@@ -144,6 +147,9 @@ export function makeLabelDictionary(r, fromCache = false) {
   //save dictionary to indexedDB as json array, key label.dictionary
   if (!fromCache) setCache({ "label.dictionary": dictionary });
   global.dictionary = dictionary;
+  global.dictionaryPartial = false;
+  // Last-known copy for the next visit's first paint (labelSeed.seedDictionary).
+  storeDictionary(determineLanguage(), dictionary);
   return r;
 }
 

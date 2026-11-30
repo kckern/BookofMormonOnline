@@ -440,8 +440,11 @@ function UserInfo({ setActivePath, activePath }) {
   let tokenImg = tokenImage();
   let loadingImg = `${assetUrl}/interface/gif/circleload`;
 
-  const [name, setName] = useState(label("loading_user"));
-  const [img, setImg] = useState(loadingImg);
+  // Start from what the effect below would settle on, so the first paint
+  // already says "Guest" (with its token avatar) instead of a loading frame.
+  const initialGuest = !appController.states?.user?.user;
+  const [name, setName] = useState(() => label(initialGuest ? "guest" : "loading_user"));
+  const [img, setImg] = useState(() => (initialGuest ? tokenImg : loadingImg));
 
   const [completed, setCompleted] = useState(appController.states?.user.progress?.completed || 0);
   const [started, setStarted] = useState(appController.states?.user.progress?.started || 0);

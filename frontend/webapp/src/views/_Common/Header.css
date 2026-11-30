@@ -237,6 +237,9 @@
 .logoheader > img{
     flex-shrink: 0;
     margin: 1ex;
+    /* the remote logo is square; reserve its width before it loads so the
+       title beside it does not slide right when it arrives */
+    aspect-ratio: 1 / 1;
 }
 .logoheader > div{
     display: flex;
@@ -262,6 +265,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    /* a lone name (guest: no progress pill) sits level with the avatar, not
+       pinned to the top edge */
+    justify-content: center;
     text-align: center;
     overflow: hidden;
     line-height: 2em;
