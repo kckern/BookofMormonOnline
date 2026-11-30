@@ -30,7 +30,7 @@ import { lookup } from "scripture-guide";
 
 
 import { determineLanguage, flattenDescription, playSound } from "../../models/Utils";
-import { buildCommentQueue } from "./theaterUtils";
+import { buildCommentQueue, artOpacity } from "./theaterUtils";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { TheaterProvider, useTheater } from "src/contexts/TheaterContext";
 
@@ -1802,13 +1802,22 @@ function TheaterImagePanel() {
   const classHide = !imageCount ? "hidden" : "";
   const scale = 1 + progressOfCurrentImage * (endZoom / imageCount);
 
-  let opacity = 1;
   const currentTime = (currentProgress / 100) * currentDuration;
-  //fade in and out in first and last 3 seconds
-  const secondsBuffer = 2;
-  if (currentTime < secondsBuffer) opacity = currentTime / secondsBuffer;
-  if (currentTime > currentDuration - secondsBuffer)
-    opacity = (currentDuration - currentTime) / secondsBuffer;
+  // Before the first Play the panel shows this passage's first image as a
+  // poster (it used to be a black void until playback). The poster passage
+  // then skips its fade-in so Play doesn't blink it out and back.
+  const everPlayed = useRef(false);
+  const posterCursor = useRef(null);
+  if (currentTime > 0) everPlayed.current = true;
+  const posterMode = !everPlayed.current;
+  if (posterMode) posterCursor.current = cursorIndex;
+  else if (posterCursor.current !== cursorIndex) posterCursor.current = null; // moved on: later passages fade in as usual
+  const opacity = artOpacity({
+    currentTime,
+    currentDuration,
+    posterMode,
+    skipFadeIn: posterCursor.current === cursorIndex,
+  });
 
   // keyed per image: remount gives each image a fresh zoom-from-start instead of tweening backwards from the previous image's end scale
   const imgEl = image ? (

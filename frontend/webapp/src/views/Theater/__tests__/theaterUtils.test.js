@@ -1,4 +1,4 @@
-import { buildCommentQueue } from "../theaterUtils";
+import { buildCommentQueue, artOpacity } from "../theaterUtils";
 
 // Comment ids embed a 3-digit source id at string index 5..7
 // e.g. "10000192001" → source 192
@@ -37,4 +37,24 @@ test("caps the queue at one comment per 5 seconds of duration", () => {
   );
   // 25 seconds → at most 5 comments
   expect(buildCommentQueue(coms, [], 25).length).toBeLessThanOrEqual(5);
+});
+
+describe("artOpacity", () => {
+  // read-theater audit 2026-11-30: the Illustrations panel was a black void
+  // before Play because the art sat at opacity 0 at time 0.
+  test("shows the first image as a poster before anything plays", () => {
+    expect(artOpacity({ currentTime: 0, currentDuration: 30, posterMode: true })).toBe(1);
+  });
+  test("fades in over the first two seconds of a passage", () => {
+    expect(artOpacity({ currentTime: 0, currentDuration: 30 })).toBe(0);
+    expect(artOpacity({ currentTime: 1, currentDuration: 30 })).toBe(0.5);
+    expect(artOpacity({ currentTime: 10, currentDuration: 30 })).toBe(1);
+  });
+  test("the poster passage does not blink out when Play starts", () => {
+    expect(artOpacity({ currentTime: 0.1, currentDuration: 30, skipFadeIn: true })).toBe(1);
+  });
+  test("fades out over the last two seconds", () => {
+    expect(artOpacity({ currentTime: 29, currentDuration: 30 })).toBe(0.5);
+    expect(artOpacity({ currentTime: 29, currentDuration: 30, skipFadeIn: true })).toBe(0.5);
+  });
 });

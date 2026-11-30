@@ -20,3 +20,18 @@ export function buildCommentQueue(coms, blacklist, durationSeconds, random = Mat
   const allowedMessageCount = durationSeconds / SECONDS_BETWEEN_COMMENTS;
   return filtered.slice(0, allowedMessageCount).sort(() => random() - 0.5);
 }
+
+// Opacity of the Illustrations panel's art. Each passage's art fades in over
+// its first `buffer` seconds and out over its last. Before anything has played
+// (posterMode) the first image is shown as a still poster instead of a black
+// panel, and the passage that was the poster skips its fade-in when playback
+// starts, so pressing Play doesn't blink the image out and back.
+export function artOpacity({ currentTime, currentDuration, buffer = 2, posterMode = false, skipFadeIn = false }) {
+  if (posterMode) return 1;
+  const t = currentTime || 0;
+  let opacity = 1;
+  if (t < buffer && !skipFadeIn) opacity = t / buffer;
+  if (currentDuration && t > currentDuration - buffer)
+    opacity = Math.min(opacity, Math.max(0, (currentDuration - t) / buffer));
+  return opacity;
+}
