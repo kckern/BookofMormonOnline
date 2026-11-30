@@ -2,15 +2,17 @@
 // Bundle-size budget. Run after `npm run build` (reads build/):
 //   node scripts/bundle-budget.mjs            check against bundle-budget.json, exit 1 if over
 //   node scripts/bundle-budget.mjs --update   rewrite bundle-budget.json from this build (+2% headroom)
+//   BUNDLE_BUILD_DIR=/some/outDir node scripts/bundle-budget.mjs   measure a build outside build/
 // Measures gzip bytes (what users download). "Initial" = the entry script plus every chunk index.html
 // loads up front (module scripts and modulepreload links); lazy route chunks are only in the total.
 import { readFileSync, readdirSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const BUILD = join(ROOT, "build");
+// BUNDLE_BUILD_DIR measures a build emitted elsewhere (`vite build --outDir X`), leaving build/ alone.
+const BUILD = process.env.BUNDLE_BUILD_DIR ? resolve(process.env.BUNDLE_BUILD_DIR) : join(ROOT, "build");
 const BUDGET_FILE = join(ROOT, "bundle-budget.json");
 const kb = (n) => Math.round((n / 1024) * 10) / 10;
 
