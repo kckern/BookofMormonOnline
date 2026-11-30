@@ -6,10 +6,11 @@ import { ListError, ListEmpty } from "../_Common/ListStatus";
 import { assetUrl } from "src/models/BoMOnlineAPI"
 import { Spinner } from "../_Common/Loader";
 import Masonry from "react-masonry-css"
-import { isMobile, label, processName, replaceNumbers } from "src/models/Utils"
+import { isMobile, label, processName, replaceNumbers, tr } from "src/models/Utils"
 import { Link, useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
-import { Card, CardHeader, CardBody, CardFooter } from "reactstrap";
+import { Card, CardHeader, CardFooter } from "reactstrap";
+import CardImage from "../_Common/CardImage";
 import "./Places.css"
 import "../People/People.css"
 
@@ -144,7 +145,7 @@ function PlacesComponent() {
   return (
     <div className='container noselect' style={{ display: "block" }}>
       <div id='page'>
-        <h3 className='title lg-4 text-center'>{label("title_places")}</h3>
+        <h3 className='title lg-4 text-center'>{tr("title_places", "Places in the Book of Mormon")}</h3>
         <PlaceFilters  setFilter={setFilter} placeFilters={placeFilters} resultCount={PlaceList ? PlaceList.filter(filters).filter((p) => p.slug).length : undefined} />
         {listError ? <ListError onRetry={retry} /> : null}
         <div className='PlaceList'>
@@ -155,25 +156,20 @@ function PlacesComponent() {
             columnClassName='my-masonry-grid_column'
           >
             {PlaceList ? (
-              PlaceList.filter(filters).filter(p=>p.slug).map((place, i) => (
+              PlaceList.filter(filters).filter(p=>p.slug).map((place) => (
 
                 <Link
-                  key={i}
+                  key={place.slug}
                   to={"/places/" + place.slug}
                   onClick={(e) => handleClick(place.slug, e)}
                 >
-                  <Card key={i}>
+                  <Card>
                     <CardHeader className='text-center'>
                       <h5> {processName(place.name)} </h5>
                     </CardHeader>
-                    <CardBody
+                    <CardImage
                       className='placeInfo'
-                      style={{
-                        backgroundImage:
-                          `url(${assetUrl}/places/` +
-                          place.slug +
-                          ")",
-                      }}
+                      src={`${assetUrl}/places/` + place.slug}
                     >
                         {!geoBadges(place.location) ? null : (
                           <div className='location'>
@@ -181,7 +177,7 @@ function PlacesComponent() {
                           </div>
                         )}
                         <div className='info'> {replaceNumbers(place.info)} </div>
-                    </CardBody>
+                    </CardImage>
                     <CardFooter className='text-center'>
                       <div className="labels">{occupantBadges(place.occupants)}</div>
                       <div className="icons">{typeIcon(place.type)}</div>

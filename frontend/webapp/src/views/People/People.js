@@ -3,11 +3,12 @@ import useListFetch from "src/models/useListFetch";
 import { ListError, ListEmpty } from "../_Common/ListStatus";
 
 import { Spinner } from "../_Common/Loader";
-import { Card, CardHeader, CardBody, CardFooter } from "reactstrap";
+import { Card, CardHeader, CardFooter } from "reactstrap";
+import CardImage from "../_Common/CardImage";
 import { Link, useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
 import Masonry from 'react-masonry-css'
-import { isMobile, label, processName, replaceNumbers } from "src/models/Utils";
+import { isMobile, label, processName, replaceNumbers, tr } from "src/models/Utils";
 import "./People.css"
 import { assetUrl } from "src/models/BoMOnlineAPI";
 
@@ -140,7 +141,7 @@ function PeopleComponent() {
   return (
     <div className="container noselect" style={{ display: 'block' }}>
       <div id="page" >
-        <h3 className="title lg-4 text-center">{label("title_people")}</h3>
+        <h3 className="title lg-4 text-center">{tr("title_people", "People in the Book of Mormon")}</h3>
         <PeopleFilters setFilter={setFilter} peopleFilters={peopleFilters} resultCount={peopleList ? peopleList.filter(filters).length : undefined} />
         {listError ? <ListError onRetry={retry} /> : null}
         <div className="peopleList">
@@ -149,18 +150,18 @@ function PeopleComponent() {
             breakpointCols={breakpointColumnsObj}
             className="my-masonry-grid"
             columnClassName="my-masonry-grid_column">
-            {peopleList ? peopleList.filter(filters).map((person, i) => ( person ?
-              <Link key={i} to={"/people/" + person.slug} onClick={(e) => handleClick(person.slug, e)}>
+            {peopleList ? peopleList.filter(filters).map((person) => ( person ?
+              <Link key={person.slug} to={"/people/" + person.slug} onClick={(e) => handleClick(person.slug, e)}>
                 <Card className="personCard">
                   <CardHeader className="text-center">
                     <h5>{unitIcons(person.unit)} <span>{processName(person.name)}</span></h5>
                   </CardHeader>
-                  <CardBody className="personInfo" style={{ backgroundImage: `url(${assetUrl}/people/` + person.slug + ")" }}>
+                  <CardImage className="personInfo" src={`${assetUrl}/people/` + person.slug}>
                     {person.date ? <span className="date">{(person.date)}</span> : null}
                     <div>
                       {replaceNumbers(person.title)}
                     </div>
-                  </CardBody>
+                  </CardImage>
                   <CardFooter className="text-center">
                     <div className="personInfoBadges">{affiliationBadges(person.identification)} </div>
                     <div className="personIcons">{personIcons(person.classification)}</div>

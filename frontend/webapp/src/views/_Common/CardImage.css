@@ -1,0 +1,10 @@
+/* Placeholder tone for card artwork that is not on screen yet (or still
+   decoding): a quiet neutral, so a pending card reads as "picture coming"
+   rather than a hollow white (dark: black) box. The overlay text on the card
+   stays put; only the picture arrives. */
+.cardImage {
+  background-color: #d9d6d0;
+}
+html[data-theme="dark"] .cardImage {
+  background-color: #2e2e2e;
+}

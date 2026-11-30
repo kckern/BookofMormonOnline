@@ -14,6 +14,7 @@ import "../People/People.css";
 import { MattersFilter } from "./MattersFilter";
 import { categoryChips, CATEGORY_TEST, formsByGroup, subformsByForm } from "./mattersFilterData";
 import { useAppController } from "src/contexts/AppControllerContext";
+import CardImage from "../_Common/CardImage";
 import { slugGradient, entityInitials } from "../_Common/EntityThumb";
 
 /** "Belief & Mind" → "belief-mind", for CSS class names. */
@@ -191,7 +192,7 @@ function MattersComponent({ group } = {}) {
           </nav>
         )}
         <h3 className="title lg-4 text-center">
-          {label("title_matters")}
+          {tr("title_matters", "Matters in the Book of Mormon")}
           {activeGroup && (
             <>
               <span className="mattersGroupQualifier">
@@ -217,9 +218,9 @@ function MattersComponent({ group } = {}) {
             </div>
           ) : (
             <div className="MatterGrid">
-              {filtered.map((obj, i) => (
+              {filtered.map((obj) => (
                 <Link
-                  key={i}
+                  key={obj.slug}
                   to={"/matters/" + obj.slug}
                   onClick={(e) => handleClick(obj.slug, e)}
                 >
@@ -241,19 +242,12 @@ function MattersComponent({ group } = {}) {
                       </CardBody>
                     ) : (
                       <CardBody className="matterInfo">
-                        <div
+                        <CardImage
+                          bodyClass=""
                           className="matterImg"
-                          style={{
-                            backgroundImage: `url(${assetUrl}/matters/${obj.slug})`,
-                          }}
-                        >
-                          <img
-                            alt=""
-                            src={`${assetUrl}/matters/${obj.slug}`}
-                            style={{ display: "none" }}
-                            onError={() => markFailed(obj.slug)}
-                          />
-                        </div>
+                          src={`${assetUrl}/matters/${obj.slug}`}
+                          onFail={() => markFailed(obj.slug)}
+                        />
                         {obj.subtitle && (
                           <div className="subtitle">{replaceNumbers(obj.subtitle)}</div>
                         )}

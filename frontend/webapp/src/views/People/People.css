@@ -231,3 +231,20 @@
     border-bottom-left-radius: 1ex;
 }
 
+
+/* One header alignment for every card: a short name sat flush left of its
+   card while a wrapped one centred. Centre the name in the space beside the
+   unit icon, and balance the icon so it centres on the card. */
+.peopleList .card-header h5 span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+/* The list is a one-column grid: without minmax(0, …) its track grows to the
+   cards' min-content and the masonry runs off the right edge. */
+.peopleList {
+    grid-template-columns: minmax(0, 1fr);
+}
+.peopleList .card-header h5 {
+    padding-right: calc(1em + 1.5ex);
+}
