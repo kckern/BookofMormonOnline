@@ -30,3 +30,24 @@ export const displayDate = (date) => {
       : labelOr("history_date_format_full", "D MMM YYYY")
   );
 };
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const pad = (n) => String(n).padStart(2, "0");
+
+// A sortable "YYYY-MM-DD" key for the date a card PRINTS (displayDate's input), so
+// a list ordered by it reads in the order its date chips say. Missing parts sort
+// first within their year/month ("1838" < "1838-07" < "1838-07-02"). Human-written
+// dates ("Aug 11, 1829", "1844 - 1845") key on their first year and month name.
+// `fallbackYear` (e.g. event_year) is used only when the date carries no year.
+export const dateSortKey = (date, fallbackYear) => {
+  const s = String(date || "").trim();
+  if (ISO.test(s)) {
+    const [y, m = "00", d = "00"] = s.split("-");
+    return `${y}-${m}-${d}`;
+  }
+  const y = /\b(\d{4})\b/.exec(s);
+  if (!y) return Number(fallbackYear) > 0 ? `${fallbackYear}-00-00` : "9999-99-99";
+  const mi = MONTHS.findIndex((mm) => new RegExp(`\\b${mm}`, "i").test(s));
+  const day = /\b(\d{1,2})\b/.exec(s.replace(y[1], ""));
+  return `${y[1]}-${mi >= 0 ? pad(mi + 1) : "00"}-${mi >= 0 && day ? pad(day[1]) : "00"}`;
+};

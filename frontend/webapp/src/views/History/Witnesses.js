@@ -9,6 +9,7 @@ import BoMOnlineAPI, { assetUrl } from 'src/models/BoMOnlineAPI';
 import moment from 'moment';
 import PageHeader from './ds/PageHeader';
 import SubjectRail from './ds/SubjectRail';
+import CardSkeleton from './ds/CardSkeleton';
 import { displayDate } from './ds/formatDate';
 import WitnessLifeHeatmap from './WitnessLifeHeatmap';
 import { byCompositionDesc, compositionDate, groupByDecade, matchesYearMonth } from './witnessSources';
@@ -260,7 +261,7 @@ const SingleWitness = ({ witness, sourceSlug }) => {
                             </div>
                         );
                     })()}
-                    {sources === null && <div className='witness-sources-loading'>Loading sources…</div>}
+                    {sources === null && <CardSkeleton density="reading" count={2} controls={false} />}
                     {sources && sources.length === 0 && (
                         <div className='witness-sources-empty'>No sources available for this witness.</div>
                     )}

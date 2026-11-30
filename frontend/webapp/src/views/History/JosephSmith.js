@@ -4,7 +4,8 @@ import { useParams } from "react-router-dom";
 import moment from "moment";
 import CardGrid from "./ds/CardGrid";
 import SubjectRail from "./ds/SubjectRail";
-import { displayDate } from "./ds/formatDate";
+import { displayDate, dateSortKey } from "./ds/formatDate";
+import CardSkeleton from "./ds/CardSkeleton";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import { label } from "../../models/Utils";
 import { useAppController } from "src/contexts/AppControllerContext";
@@ -40,6 +41,15 @@ const attributeReporter = (doc) =>
       }
     : doc;
 
+// Order by the date each card PRINTS, not by event_year: a 1853 recollection of
+// an 1823 event sat between 1838 and 1839 cards, so the chips jumped around
+// (1838, 1853, 1839, 1830). seq breaks ties within a date.
+export const sortByShownDate = (list) =>
+  [...(list || [])].sort((a, b) => {
+    const ka = dateSortKey(a.date, a.year || a.event_year);
+    const kb = dateSortKey(b.date, b.year || b.event_year);
+    return ka < kb ? -1 : ka > kb ? 1 : (a.seq || 0) - (b.seq || 0);
+  });
 
 export default function JosephSmith() {
   const appController = useAppController();
@@ -55,12 +65,7 @@ export default function JosephSmith() {
     BoMOnlineAPI({ history: { archive: "joseph-smith-statements" } }).then((r) => {
       if (!alive) return;
       const list = (r && r.history) || [];
-      list.sort(
-        (a, b) =>
-          Number(a.event_year || a.year || 0) - Number(b.event_year || b.year || 0) ||
-          (a.seq || 0) - (b.seq || 0)
-      );
-      setSources(list);
+      setSources(sortByShownDate(list));
     });
     return () => {
       alive = false;
@@ -144,7 +149,7 @@ export default function JosephSmith() {
                 </button>
               </div>
             )}
-            {sources === null && <div className="witness-sources-loading">Loading sources…</div>}
+            {sources === null && <CardSkeleton density="reading" count={2} controls={false} />}
             {sources && sources.length === 0 && (
               <div className="witness-sources-empty">No statements available.</div>
             )}

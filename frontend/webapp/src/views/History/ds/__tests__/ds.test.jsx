@@ -142,3 +142,26 @@ describe("displayDate", () => {
     expect(displayDate("")).toBe("");
   });
 });
+
+describe("dateSortKey orders by the printed date", () => {
+  test("ISO, partial ISO and human-written dates sort as their chips read", async () => {
+    const { dateSortKey } = await import("../formatDate");
+    expect(dateSortKey("1838")).toBe("1838-00-00");
+    expect(dateSortKey("1838-07")).toBe("1838-07-00");
+    expect(dateSortKey("Aug 11, 1829")).toBe("1829-08-11");
+    expect(dateSortKey("1844 - 1845")).toBe("1844-00-00");
+    expect(dateSortKey("", 1830)).toBe("1830-00-00");
+    const shown = ["1853", "1838", "1839", "1830", "1838-07"].sort((a, b) => (dateSortKey(a) < dateSortKey(b) ? -1 : 1));
+    expect(shown).toEqual(["1830", "1838", "1838-07", "1839", "1853"]);
+  });
+});
+
+describe("CardSkeleton follows the page's grid", () => {
+  test("subject pages: two reading cards, no controls row", async () => {
+    const { default: CardSkeleton } = await import("../CardSkeleton");
+    const { container } = render(<CardSkeleton density="reading" count={2} controls={false} />);
+    expect(container.querySelectorAll(".hx-skel-card").length).toBe(2);
+    expect(container.querySelector(".hx-grid.is-reading")).not.toBeNull();
+    expect(container.querySelector(".hx-skel-controls")).toBeNull();
+  });
+});
