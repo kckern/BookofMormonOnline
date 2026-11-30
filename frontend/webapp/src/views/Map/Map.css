@@ -8,7 +8,7 @@
   left: 0;
   right: 0;
   transition: left 0.5s;
-  background-color: #6b7d91;
+  background-color: #a3a3a3; /* neutral canvas around the map image (was slate blue) */
 }
 .mappanel_wrapper.open #map {
   left: max(30%, 20rem);
@@ -133,7 +133,7 @@
 }
 
 .map-type:hover {
-  background: #4b6070
+  background: #333; /* neutral, was slate blue */
 }
 
 .mapPanel img{
@@ -232,7 +232,7 @@
 }
 
 .map-type {
-  background: #59778d;
+  background: #555;
   color: #fff;
   font-size: 17px;
   padding: 0.3ex 0;
@@ -252,7 +252,7 @@
 }
 
 .map-group h6{
-  background-color: #344652;
+  background-color: #2b2b2b;
   margin: 0;
   color:#FFFFFF88;
 
