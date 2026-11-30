@@ -180,6 +180,18 @@ function assembleHomeUser(
   };
 }
 
+/**
+ * Site admin: messenger user metadata `isAdmin` (carried over from Sendbird
+ * metadata; legacy loadHomeUser read the same key). Admin accounts are staff,
+ * not readers, so they stay off the public leaderboard. Only a real `true`
+ * counts (or the string "true" Sendbird metadata sometimes stored), so a
+ * stored "false" does not hide anyone.
+ */
+export function isSiteAdmin(userDto: UserDTO | null | undefined): boolean {
+  const flag = (userDto?.metadata as Record<string, unknown> | null | undefined)?.['isAdmin'];
+  return flag === true || flag === 'true' || flag === 1;
+}
+
 // ─── Privacy masking (legacy maskNickname / maskUserPrivacy) ──────────────────
 
 /** Anonymize a nickname: first letter + block glyphs, keeping first/last 2 chars. */
@@ -631,7 +643,9 @@ export const communityResolvers: Resolvers = {
      * BomCommunity.ts:132). currentProgress: bom_user active in the last 90 days
      * (zip ≠ -1), ranked by `complete` DESC, top 50. recentFinishers: the last
      * 10 bom_log `finished` events. Each row → HomeUser via assembleHomeUser,
-     * with non-public accounts anonymized (maskUserPrivacy). Bots are dropped.
+     * with non-public accounts anonymized (maskUserPrivacy). Bots and site
+     * admins (isSiteAdmin) are dropped before the top-50 cut, so neither
+     * costs a reader a place on the board.
      *
      * Privacy: a user is `public` (shown unmasked) iff they're a joined member
      * of a public/open group — computed live via getPublicUserIds, NOT the stale
@@ -658,7 +672,8 @@ export const communityResolvers: Resolvers = {
           .select(['timestamp', 'user'])
           .where('type', '=', 'finished')
           .orderBy('timestamp', 'desc')
-          .limit(10)
+          // headroom so dropping bots/admins still leaves 10
+          .limit(20)
           .execute();
 
         // One batched messenger-user fetch for every username in play (md5 = user_id).
@@ -681,9 +696,10 @@ export const communityResolvers: Resolvers = {
           hu.public = publicSet.has(md5(username));
           return maskUserPrivacy(hu);
         };
+        const isAdmin = (username: string) => isSiteAdmin(dtoById.get(md5(username)));
 
         const currentProgress = rankedUsers
-          .slice(0, 50)
+          .filter((u) => !isAdmin(u.user))
           .map((u) =>
             buildHomeUser(u.user, {
               user: u.user,
@@ -693,9 +709,11 @@ export const communityResolvers: Resolvers = {
             }),
           )
           .filter((u) => !u.isBot)
-          .sort((a, b) => (b.progress as number) - (a.progress as number));
+          .sort((a, b) => (b.progress as number) - (a.progress as number))
+          .slice(0, 50);
 
         const recentFinishers = recentFinishes
+          .filter((f) => !isAdmin(f.user))
           .map((f) => {
             const hu = buildHomeUser(f.user, {
               user: f.user,
@@ -707,7 +725,8 @@ export const communityResolvers: Resolvers = {
             hu.finished = [f.timestamp];
             return hu;
           })
-          .filter((u) => !u.isBot);
+          .filter((u) => !u.isBot)
+          .slice(0, 10);
 
         return asGql({ recentFinishers, currentProgress });
       } catch (error) {
