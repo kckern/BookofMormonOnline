@@ -45,7 +45,10 @@ test.describe("commentary deep-link sequencing", () => {
     await expect(page.locator("#popUp")).toBeVisible({ timeout: 5000 });
   });
 
-  test("auto-click history entries collapse — single back-button stop reaches the page", async ({ instrumentedPage: page }) => {
+  // Owner decision (2026-11-29): one Back from a commentary deep link returns to where you came from.
+  // The auto-click that opens the popup must not leave extra history entries behind (the old
+  // behaviour kept one underlying-row entry; it was retired with the page scroll manager).
+  test("auto-click history entries collapse — a single Back returns to the previous page", async ({ instrumentedPage: page }) => {
     test.skip(NESTED_COMMENTARY_ID === "REPLACE_ME", "Set E2E_NESTED_COMMENTARY_ID to run");
     await page.goto("/");
     await page.goto(`/commentary/${NESTED_COMMENTARY_ID}`);
@@ -54,15 +57,10 @@ test.describe("commentary deep-link sequencing", () => {
     // After init, the URL should be /commentary/<id> (the popup's slug).
     await expect(page).toHaveURL(new RegExp(`/commentary/${NESTED_COMMENTARY_ID}$`));
 
-    // One back should land on the underlying row URL (collapsed from N auto-clicks to 1).
+    // One back leaves the deep link entirely: no leftover entries from the auto-clicks.
     await page.goBack({ waitUntil: "commit" });
-    const afterOne = page.url();
-    expect(afterOne).toMatch(/\/[^/]+\/\d+$/);
-
-    // Two backs should escape the deep-link entirely (back to "/" from the initial goto).
-    await page.goBack({ waitUntil: "commit" });
-    const afterTwo = page.url();
-    expect(afterTwo).not.toMatch(/\/[^/]+\/\d+$/);
-    expect(afterTwo).not.toMatch(new RegExp(`/commentary/${NESTED_COMMENTARY_ID}$`));
+    const afterOne = new URL(page.url());
+    expect(afterOne.pathname).toBe("/");
+    expect(afterOne.pathname).not.toMatch(new RegExp(`/commentary/${NESTED_COMMENTARY_ID}$`));
   });
 });
