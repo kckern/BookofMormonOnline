@@ -247,3 +247,15 @@
 }
 /* A guest (or anyone with no progress yet) gets no empty bar / "0.0%" pill: it looked like a disabled control. */
 .progresslist.is-empty { display: none !important; }
+
+.sidebar .sidebar-legal {
+  flex: 0 0 auto;
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.sidebar .sidebar-legal a {
+  color: #b5b8bb;
+}

@@ -168,7 +168,7 @@
 
   <body>
     <div id="root"><div class="app-shell" aria-hidden="true"><div class="app-shell-header"></div><div class="app-shell-side"></div><div class="app-shell-nav"></div></div></div>
-    <noscript>Please wait or refresh the page</noscript>
+    <noscript>Please wait or refresh the page. <a href="/about/privacy">Privacy Policy</a> <a href="/about/tos">Terms of Service</a></noscript>
     <script>
     let accessToken = window.location.href.match(/access_token=([^&]+)/)?.[1] || false;
     if(accessToken){ opener.window.responseNaver({accessToken});  self.close(); }

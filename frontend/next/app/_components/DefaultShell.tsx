@@ -6,6 +6,7 @@ import { label } from '@/lib/labels'
 const NAV_LABEL_KEY: Record<string, string> = {
   '/contents': 'menu_contents', '/timeline': 'menu_timeline', '/map': 'menu_map',
   '/people': 'menu_people', '/places': 'menu_places', '/fax': 'menu_fax', '/about': 'menu_about',
+  '/about/privacy': 'privacy_policy', '/about/tos': 'terms_of_service',
 }
 
 // The generic crawlable shell the PHP box serves for the homepage and any route

@@ -177,6 +177,8 @@ export const getSitemapUrls = cache(async (): Promise<SitemapUrl[]> => {
     { path: '/matters', priority: '0.7' },
     { path: '/timeline', priority: '0.7' },
     { path: '/about', priority: '0.5' },
+    { path: '/about/privacy', priority: '0.3' },
+    { path: '/about/tos', priority: '0.3' },
     { path: '/studyedition', priority: '0.5' },
   ]
 

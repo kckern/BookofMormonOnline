@@ -49,6 +49,8 @@ export const DEFAULT_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/places', label: 'Places' },
   { href: '/fax', label: 'Facsimiles' },
   { href: '/about', label: 'About' },
+  { href: '/about/privacy', label: 'Privacy Policy' },
+  { href: '/about/tos', label: 'Terms of Service' },
 ]
 const KEYWORDS = 'Mormon, Book of Mormon, Book of Mormon Study, Read the Book of Mormon'
 const TWITTER_SITE = '@BkMormonOnline'

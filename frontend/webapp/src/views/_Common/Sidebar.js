@@ -322,6 +322,9 @@ function Sidebar(props) {
           })}
         </ul>
         <LanguageSelect />
+        <div className="sidebar-legal">
+          <Link to="/about/privacy">{label("privacy_policy")}</Link>
+        </div>
       </div>
     </div>
   );

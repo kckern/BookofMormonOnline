@@ -29,6 +29,23 @@ interface SocialProfile {
 
 type Ctx = { db: Kysely<DB>; sandbox: boolean };
 
+/**
+ * OAuth client ids whose Google ID tokens we accept. A client id is public (the
+ * browser sends it); base64 only keeps it away from scrapers, as in App.js.
+ * GOOGLE_CLIENT_ID (comma-separated) replaces the default.
+ */
+const DEFAULT_GOOGLE_CLIENT_ID = Buffer.from(
+  'NDA1MDg5ODg1Nzg3LWk5ODJoaW85M2xhYmJjY29jMWRvamhsYzF1aW5ubXN2LmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29t',
+  'base64',
+).toString('utf8');
+
+function googleClientIds(): string[] {
+  const configured = (process.env.GOOGLE_CLIENT_ID ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+  return configured.length ? configured : [DEFAULT_GOOGLE_CLIENT_ID];
+}
+
+const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
+
 /** Verify the provider token and return the normalized profile (null on failure). */
 export async function verifySocialToken(
   network: string,
@@ -39,7 +56,12 @@ export async function verifySocialToken(
     if (network === 'google') {
       const { data } = await axios.get(`https://www.googleapis.com/oauth2/v3/tokeninfo?id_token=${encodeURIComponent(socialToken)}`);
       if (!data?.sub) return null;
-      return { network, social_id: String(data.sub), name: data.name ?? '', profile_url: data.picture ?? '', email: data.email ?? '' };
+      // tokeninfo vouches for any app's token, so require one minted for us.
+      if (!googleClientIds().includes(data.aud)) return null;
+      if (!GOOGLE_ISSUERS.includes(data.iss)) return null;
+      // Email links to an existing account, so drop it unless Google verified it.
+      const emailVerified = data.email_verified === true || data.email_verified === 'true';
+      return { network, social_id: String(data.sub), name: data.name ?? '', profile_url: data.picture ?? '', email: emailVerified ? (data.email ?? '') : '' };
     }
     if (network === 'facebook') {
       const { data } = await axios.get(`https://graph.facebook.com/me?fields=email,name&access_token=${encodeURIComponent(socialToken)}`);
