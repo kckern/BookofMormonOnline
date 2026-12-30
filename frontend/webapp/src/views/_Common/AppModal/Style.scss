@@ -83,3 +83,26 @@
 .custom-alert-container {
     font-size: 20px;
 }
+
+.sweet-alert-modal.study-invite {
+    position: fixed !important;
+    display: block;
+    width: min(30rem, 92vw) !important;
+    left: 50% !important;
+    top: 50% !important;
+    margin: 0 !important;
+    transform: translate(-50%, -50%);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.study-invite code {
+    display: block;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.study-invite .form-control {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+}

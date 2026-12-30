@@ -62,6 +62,7 @@ type MessengerMember {
 
 type MessengerThreadInfo {
   reply_count: Int
+  reply_ids: [String]
   most_replied_users: [MessengerUser]
 }
 

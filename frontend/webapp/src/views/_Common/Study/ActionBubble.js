@@ -11,6 +11,7 @@ export function ActionBubble({ userData, action, link }) {
     let userId = userData.userId;
     if(!window.timeouts) { window.timeouts={}; window.timeouts[userId] = null}
     clearTimeout(window.timeouts[userId]);
+    // lifecycle: intentional (one shared timer per user, replaced on the next action; a late hide on an unmounted bubble is a no-op)
     window.timeouts[userId] = setTimeout(() => {
       setShowElement(false);
     }, 10000);

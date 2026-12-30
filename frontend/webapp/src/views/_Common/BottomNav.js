@@ -12,10 +12,9 @@ import MenuIcon from './Icons/MenuIcon'
 import StudyIcon from './Icons/StudyIcon'
 import { useAppController } from "src/contexts/AppControllerContext";
 
-// Feature flag - messaging disabled until Phase 5 data migration
-const USE_MESSENGER = isMessengerNavigationEnabled();
 
 export function BottomMenu() {
+  const USE_MESSENGER = isMessengerNavigationEnabled();
   const appController = useAppController();
   useLocation() // re-render on route change; navPath reads window.location
 

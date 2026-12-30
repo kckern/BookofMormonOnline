@@ -2,7 +2,7 @@
 // a screen reader announces "Group name, edit text" instead of "edit text".
 import "@testing-library/jest-dom";
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { makeAppController, withAppController } from "src/test-utils/ux";
@@ -19,6 +19,7 @@ vi.mock("src/models/BoMOnlineAPI", () => ({
 
 import { NewStudyGroup } from "../StudyGroupSelect";
 import StudyGroupAdmin from "../StudyGroupAdmin";
+import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 
 const dict = {
   new_study_group_name: "Group name",
@@ -98,6 +99,34 @@ describe("Create-group form", () => {
 });
 
 describe("Edit-group (admin) form", () => {
+  it("renders no cards when the response omits empty requests", async () => {
+    BoMOnlineAPI.mockResolvedValueOnce({ requestedUsers: [undefined] })
+    await act(async () => { mount(<StudyGroupAdmin />) })
+    expect(document.querySelector(".membershipRequests")).toBeNull()
+  })
+
+  it("locks both decisions until completion and allows retry after rejection", async () => {
+    let reject
+    const pending = new Promise((_, fail) => { reject = fail })
+    BoMOnlineAPI.mockClear()
+      .mockResolvedValueOnce({ requestedUsers: [{ user_id: "reader", nickname: "Reader" }] })
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce({ processRequest: [true] })
+    mount(<StudyGroupAdmin />)
+    const approve = await screen.findByRole("button", { name: "approve" })
+    const deny = screen.getByRole("button", { name: "deny" })
+    fireEvent.click(approve)
+    expect(approve).toBeDisabled()
+    expect(deny).toBeDisabled()
+    fireEvent.click(deny)
+    expect(BoMOnlineAPI).toHaveBeenCalledTimes(2)
+    reject(new Error("synthetic network failure"))
+    await waitFor(() => expect(deny).toBeEnabled())
+    expect(approve).toBeEnabled()
+    fireEvent.click(deny)
+    await waitFor(() => expect(deny).not.toBeInTheDocument())
+  })
+
   it("name and description resolve by label, not placeholder", () => {
     mount(<StudyGroupAdmin />);
     expect(screen.getByLabelText("Name of the group")).toHaveValue("Alma readers");

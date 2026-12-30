@@ -138,7 +138,7 @@ async function refreshContentRefs(db: Kysely<DB>, messageId: string): Promise<vo
  *
  * Exported so it is directly unit-testable.
  */
-export function buildDataString(references: Reference[], metadata?: unknown): string {
+export function buildDataString(references: Reference[], metadata?: unknown, legacy?: RawMessage): string {
   // Start from the raw client `data` blob persisted in the metadata column
   // (mentions and any other passthrough keys live here). Link/highlights, which
   // are derived below, are layered on top and win — so messages with no
@@ -209,6 +209,9 @@ export function buildDataString(references: Reference[], metadata?: unknown): st
 
   if (linkKey !== null && linkValue !== null) {
     obj['links'] = { [linkKey]: linkValue };
+  } else if (legacy?.link_type && legacy.link_target != null) {
+    const suffix = legacy.link_aux ? `.${legacy.link_aux}` : '';
+    obj['links'] = { [legacy.link_type]: legacy.link_target + suffix };
   }
 
   if (highlightTexts.length > 0) {
@@ -261,6 +264,9 @@ type RawMessage = {
   message: string;
   custom_type: string | null;
   metadata: unknown;
+  link_type: string | null;
+  link_target: string | null;
+  link_aux: string | null;
   anchor: string | null;
   content_refs: unknown;
   parent_message_id: string | null;
@@ -311,11 +317,11 @@ async function assembleMessages(db: Kysely<DB>, msgs: RawMessage[]): Promise<Mes
       .select(['message_id', 'reaction_key', 'user_id'])
       .where('message_id', 'in', messageIds)
       .execute(),
-    // Thread replies: no is_deleted filter (mirrors legacy getThreadInfo), ordered chrono.
     db
       .selectFrom('messenger_messages')
-      .select(['parent_message_id', 'user_id'])
+      .select(['parent_message_id', 'user_id', 'message_id', 'channel_url'])
       .where('parent_message_id', 'in', messageIds)
+      .where(eb => eb.or([eb('is_deleted', 'is', null), eb('is_deleted', '=', 0)]))
       .orderBy('created_at', 'asc')
       .execute(),
   ]);
@@ -328,11 +334,12 @@ async function assembleMessages(db: Kysely<DB>, msgs: RawMessage[]): Promise<Mes
   }
 
   // Replies grouped by parent, preserving chronological order.
-  const repliersByParent = new Map<string, string[]>();
+  const channels = new Map(msgs.map(row => [row.message_id, row.channel_url]));
+  const repliersByParent = new Map<string, typeof replyRows>();
   for (const r of replyRows) {
-    if (!r.parent_message_id) continue;
+    if (!r.parent_message_id || channels.get(r.parent_message_id) !== r.channel_url) continue;
     const arr = repliersByParent.get(r.parent_message_id) ?? [];
-    arr.push(r.user_id);
+    arr.push(r);
     repliersByParent.set(r.parent_message_id, arr);
   }
 
@@ -344,7 +351,7 @@ async function assembleMessages(db: Kysely<DB>, msgs: RawMessage[]): Promise<Mes
     const seen = new Set<string>();
     const top: string[] = [];
     for (let i = repliers.length - 1; i >= 0 && top.length < 3; i--) {
-      const id = repliers[i]!;
+      const id = repliers[i]!.user_id;
       if (!seen.has(id)) {
         seen.add(id);
         top.push(id);
@@ -364,6 +371,7 @@ async function assembleMessages(db: Kysely<DB>, msgs: RawMessage[]): Promise<Mes
       repliers && repliers.length > 0
         ? {
             reply_count: repliers.length,
+            reply_ids: repliers.map(reply => reply.message_id),
             most_replies: (mostRepliersByParent.get(m.message_id) ?? [])
               .map((id) => userMap.get(id))
               .filter((u): u is UserDTO => !!u),
@@ -376,7 +384,7 @@ async function assembleMessages(db: Kysely<DB>, msgs: RawMessage[]): Promise<Mes
       message_type: m.message_type,
       message: m.message,
       custom_type: m.custom_type ?? '',
-      data: buildDataString(parseContentRefs(m.content_refs), m.metadata),
+      data: buildDataString(parseContentRefs(m.content_refs), m.metadata, m),
       anchor: m.anchor ?? null,
       references: parseContentRefs(m.content_refs),
       parent_message_id: m.parent_message_id ?? null,
@@ -511,8 +519,6 @@ export async function postMessage(
 
 /**
  * Paginated channel history (top-level messages only by default).
- * `before`: message_id of the oldest message already visible — returns messages
- * posted before that message's created_at timestamp.
  */
 export async function getMessages(
   db: Kysely<DB>,
@@ -541,19 +547,24 @@ export async function getMessages(
     query = query.where('custom_type', 'in', options.customTypes);
   }
 
-  if (options.before) {
+  const numericId = sql<string>`LPAD(message_id, 11, '0')`;
+  if (options.before != null) {
     const beforeMsg = await db
       .selectFrom('messenger_messages')
-      .select('created_at')
+      .select(['created_at', numericId.as('cursor')])
+      .where('channel_url', '=', channelUrl)
       .where('message_id', '=', options.before)
       .executeTakeFirst();
-    if (beforeMsg?.created_at) {
-      query = query.where('created_at', '<', beforeMsg.created_at);
-    }
+    if (!beforeMsg) return [];
+    query = query.where(eb => eb.or([
+      eb('created_at', '<', beforeMsg.created_at),
+      eb.and([eb('created_at', '=', beforeMsg.created_at), eb(numericId, '<', beforeMsg.cursor)]),
+    ]));
   }
 
   const rows = await query
     .orderBy('created_at', 'desc')
+    .orderBy(numericId, 'desc')
     .limit(options.limit ?? 30)
     .execute();
 
@@ -620,6 +631,9 @@ export async function getThread(
     .selectFrom('messenger_messages')
     .selectAll()
     .where('parent_message_id', '=', parentMessageId)
+    .where('channel_url', '=', db.selectFrom('messenger_messages as root')
+      .select('root.channel_url').where('root.message_id', '=', parentMessageId)
+      .where(eb => eb.or([eb('root.is_deleted', 'is', null), eb('root.is_deleted', '=', 0)])))
     .where((eb) => eb.or([eb('is_deleted', 'is', null), eb('is_deleted', '=', 0)]))
     .orderBy('created_at', 'asc')
     .execute();

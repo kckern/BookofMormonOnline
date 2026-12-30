@@ -10,10 +10,11 @@
  * created_at: DATETIME; returned as ms-epoch number.
  */
 
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import type { DB } from '../../codegen/db.js';
-import type { MemberDTO } from './dto.js';
+import type { MemberDTO, UserDTO } from './dto.js';
 import { getUsers } from './users.js';
+import { profileMetadata } from './profileMetadata.js';
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -76,7 +77,8 @@ export async function getPublicUserIds(
     // their human roster into global public-ness.
     rows = await db.selectFrom('messenger_members as m')
       .innerJoin('messenger_channels as c', 'c.channel_url', 'm.channel_url')
-      .leftJoin('messenger_channel_policy as p', 'p.channel_url', 'm.channel_url')
+      .leftJoin('messenger_channel_policy as p', join =>
+        join.on('p.channel_url', '=', sql<string>`m.channel_url COLLATE utf8mb4_0900_ai_ci`))
       .select('m.user_id as user_id').distinct()
       .where('m.user_id', 'in', userIds).where('m.state', '=', 'joined')
       .where('c.custom_type', 'in', ['public', 'open'])
@@ -101,10 +103,18 @@ export async function getPublicUserIds(
   return new Set(rows.map((r) => r.user_id));
 }
 
+function rosterMember(row: RawMember, user: UserDTO): MemberDTO {
+  const metadata = profileMetadata(user.metadata);
+  if (metadata && row.state === 'joined' && user.metadata?.activeGroup === row.channel_url) {
+    metadata.activeGroup = row.channel_url;
+  }
+  return { ...user, metadata, role: row.role, state: row.state, is_muted: Boolean(row.is_muted) };
+}
+
 export async function getChannelMembers(
   db: Kysely<DB>,
   channelUrl: string,
-  options: { includeBanned?: boolean } = {},
+  options: { includeBanned?: boolean; viewerId?: string } = {},
 ): Promise<MemberDTO[]> {
   let query = db
     .selectFrom('messenger_members')
@@ -122,19 +132,14 @@ export async function getChannelMembers(
   if (rows.length === 0) return [];
 
   const userIds = rows.map((r) => r.user_id);
-  const users = await getUsers(db, userIds);
+  const users = await getUsers(db, userIds, options.viewerId);
   const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   const members: MemberDTO[] = [];
   for (const row of rows as RawMember[]) {
     const user = userMap.get(row.user_id);
     if (!user) continue; // orphaned membership — skip
-    members.push({
-      ...user,
-      role: row.role,
-      state: row.state,
-      is_muted: Boolean(row.is_muted),
-    });
+    members.push(rosterMember(row, user));
   }
   return members;
 }
@@ -148,6 +153,7 @@ export async function getChannelMembers(
 export async function getChannelMembersBulk(
   db: Kysely<DB>,
   channelUrls: string[],
+  viewerId?: string,
 ): Promise<Map<string, MemberDTO[]>> {
   const result = new Map<string, MemberDTO[]>();
   if (channelUrls.length === 0) return result;
@@ -163,14 +169,14 @@ export async function getChannelMembersBulk(
   if (rows.length === 0) return result;
 
   const userIds = [...new Set(rows.map((r) => r.user_id))];
-  const users = await getUsers(db, userIds);
+  const users = await getUsers(db, userIds, viewerId);
   const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   for (const row of rows) {
     const user = userMap.get(row.user_id);
     if (!user) continue; // orphaned membership
     const arr = result.get(row.channel_url) ?? [];
-    arr.push({ ...user, role: row.role, state: row.state, is_muted: Boolean(row.is_muted) });
+    arr.push(rosterMember(row, user));
     result.set(row.channel_url, arr);
   }
   return result;
@@ -280,6 +286,10 @@ export async function addUserToChannel(
   userId: string,
   role: 'operator' | 'member' = 'member',
 ): Promise<boolean> {
+  const channel = await db.selectFrom('messenger_channels').select('custom_type')
+    .where('channel_url', '=', channelUrl).executeTakeFirst();
+  if (!channel || channel.custom_type === 'solo') return false;
+
   // Explicit pre-check: an existing row (joined/invited/requested/banned)
   // blocks the join. The PK would reject the insert anyway, but the explicit
   // check documents the banned re-entry guard and never mutates the row.

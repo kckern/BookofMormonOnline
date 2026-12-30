@@ -49,7 +49,10 @@ function buildWriteDb(): Kysely<DB> {
 }
 
 const db = buildWriteDb();
-const yoga = createYoga({ schema: buildSchema(), context: () => buildContext(db, 'en') });
+const yoga = createYoga({ schema: buildSchema(), context: ({ request }) => {
+  const auth = request.headers.get('authorization');
+  return buildContext(db, 'en', '', auth?.startsWith('Bearer ') ? auth.slice(7) : undefined);
+} });
 
 let canWrite = false;
 let uid = '';
@@ -58,15 +61,14 @@ let openNotJoined: string | null = null;
 let publicNotJoined: string | null = null;
 let operatorChannel: string | null = null;
 let botNotInOpChannel: string | null = null;
-let joinHash: string | null = null;
-let joinHashChannel: string | null = null;
+const links = new Map<string, { hash: string; string: string }>();
 // rows this suite created, torn down in afterEach as a safety net
 const cleanupMembers: Array<{ channel_url: string; user_id: string }> = [];
 
-async function exec(source: string, variables: Record<string, unknown> = {}) {
+async function exec(source: string, variables: Record<string, unknown> = {}, bearer?: string) {
   const res = await yoga.fetch('http://localhost/graphql', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    headers: { 'content-type': 'application/json', accept: 'application/json', ...(bearer && { authorization: 'Bearer ' + bearer }) },
     body: JSON.stringify({ query: source, variables }),
   });
   const json = (await res.json()) as { data?: Record<string, unknown>; errors?: Array<{ message: string }> };
@@ -122,11 +124,11 @@ beforeAll(async () => {
     botNotInOpChannel = bot.rows[0]?.user_id ?? null;
   }
 
-  const sl = await sql<{ hash: string; string: string }>`
-    SELECT s.hash, s.string FROM bom_shortlinks s JOIN messenger_channels c ON c.channel_url = s.string
-    WHERE c.channel_url NOT IN (SELECT channel_url FROM messenger_members WHERE user_id = ${uid}) LIMIT 1`.execute(db);
-  joinHash = sl.rows[0]?.hash ?? null;
-  joinHashChannel = sl.rows[0]?.string ?? null;
+  const sl = await sql<{ hash: string; string: string; custom_type: string }>`
+    SELECT s.hash, s.string, c.custom_type FROM bom_shortlinks s JOIN messenger_channels c ON c.channel_url = s.string
+    WHERE c.custom_type IN ('open','private')
+    AND c.channel_url NOT IN (SELECT channel_url FROM messenger_members WHERE user_id = ${uid})`.execute(db);
+  for (const row of sl.rows) links.set(row.custom_type, row);
 });
 
 afterEach(async () => {
@@ -201,7 +203,7 @@ describeAuth('tokensignin avatar SSoT', () => {
     // signin payload must hand back the SAME url messengerUser reports.
     const userData = await exec(
       `query ($id: String) { messengerUser(userId: $id) { profile_url } }`,
-      { id: social['user_id'] },
+      { id: social['user_id'] }, TOKEN,
     );
     const stored = (userData['messengerUser'] as Record<string, string>)['profile_url'];
     expect(social['profile_url']).toBe(stored);
@@ -341,23 +343,19 @@ describeAuth('processRequest (operator denies a pending request)', () => {
 });
 
 describeAuth('joinGroup (via shortlink hash)', () => {
-  it('joins a hash-resolved channel when writable, else returns graceful failure', async () => {
-    expect(joinHash, 'no shortlink→channel the user is missing from').toBeTruthy();
-
+  it.each(['open', 'private'])('checks %s enrollment by hash', async type => {
+    const link = links.get(type);
+    expect(link).toBeDefined();
+    const { hash, string: channel } = link!;
+    const allowed = canWrite && type === 'open';
+    if (canWrite) cleanupMembers.push({ channel_url: channel, user_id: uid });
     const data = await exec(
       `mutation ($t: String, $h: String) { joinGroup(token: $t, hash: $h) { isSuccess channel user } }`,
-      { t: TOKEN, h: joinHash },
+      { t: TOKEN, h: hash },
     );
-    const jg = data['joinGroup'] as Record<string, unknown>;
-
-    if (canWrite) {
-      cleanupMembers.push({ channel_url: joinHashChannel!, user_id: uid });
-      expect(jg['isSuccess']).toBe(true);
-      expect(jg['channel']).toBe(joinHashChannel);
-      expect(await isMember(joinHashChannel!, uid)).toBe(true);
-    } else {
-      expect(jg['isSuccess']).toBe(false);
-      expect(await isMember(joinHashChannel!, uid)).toBe(false);
-    }
+    const result = data['joinGroup'] as Record<string, unknown>;
+    expect(result['isSuccess']).toBe(allowed);
+    if (allowed) expect(result['channel']).toBe(channel);
+    expect(await isMember(channel, uid)).toBe(allowed);
   });
 });

@@ -3,6 +3,7 @@ import type { Kysely } from 'kysely';
 import type { DB } from '../../codegen/db.js';
 import { env } from '../config/env.js';
 import type { PersistNotificationInput } from '../notifications/store.js';
+import { eligibleNotifications } from '../notifications/audience.js';
 import { emailPreferenceAllows, enqueueEmail } from './outbox.js';
 import { renderTransactionalTemplate, type TransactionalTemplateKey } from './templates.js';
 
@@ -77,8 +78,9 @@ async function underNotificationCap(db: Kysely<DB>, userId: string): Promise<boo
     && Number(day?.count ?? 0) < env.MAIL_MAX_NOTIFICATIONS_PER_USER_DAY;
 }
 
-async function suppressIfReadOrOnline(db: Kysely<DB>, row: Awaited<ReturnType<typeof claimOne>>): Promise<'send' | 'suppress' | 'defer'> {
-  if (!row) return 'suppress';
+async function notificationDisposition(db: Kysely<DB>, row: NonNullable<Awaited<ReturnType<typeof claimOne>>>): Promise<'send' | 'suppress' | 'defer'> {
+  const target = { type: row.category, channel_url: row.channel_url };
+  if (!(await eligibleNotifications(db, row.notification_user_id, [target])).length) return 'suppress';
   const notification = await db.selectFrom('bom_notification').select(['read_at', 'dismissed_at'])
     .where('user_id', '=', row.notification_user_id)
     .where('dedupe_key', '=', row.notification_key).executeTakeFirst();
@@ -111,11 +113,11 @@ async function returnPending(db: Kysely<DB>, id: number, eligibleAt: Date): Prom
     .where('id', '=', id).execute();
 }
 
-async function processOne(db: Kysely<DB>): Promise<boolean> {
+export async function processNotificationEmail(db: Kysely<DB>): Promise<boolean> {
   const row = await claimOne(db);
   if (!row) return false;
   try {
-    const disposition = await suppressIfReadOrOnline(db, row);
+    const disposition = await notificationDisposition(db, row);
     if (disposition === 'suppress') {
       await db.updateTable('bom_email_notification_queue').set({ status: 'suppressed', processed_at: new Date() })
         .where('id', '=', row.id).execute();
@@ -150,19 +152,20 @@ async function processOne(db: Kysely<DB>): Promise<boolean> {
         .where('user_id', '=', row.user_id).where('category', '=', row.category)
         .where('group_key', '=', row.group_key).where('status', 'in', ['pending', 'processing'])
         .where('eligible_at', '<=', now).execute()
-      : [{ id: row.id }];
-    const pending: Array<{ id: number }> = [];
+      : [row];
+    const pending: Array<typeof row> = [];
     for (const candidate of pendingCandidates) {
-      if (!isSummary || await suppressIfReadOrOnline(db, candidate as typeof row) === 'send') {
-        pending.push({ id: candidate.id });
+      if (!isSummary || await notificationDisposition(db, candidate) === 'send') {
+        pending.push(candidate);
       } else {
         await db.updateTable('bom_email_notification_queue').set({ status: 'suppressed', processed_at: now })
           .where('id', '=', candidate.id).execute();
       }
     }
-    if (!pending.length) return true;
+    const first = pending[0];
+    if (!first) return true;
     const variables: Record<string, string | number> = isSummary
-      ? { activityCount: pending.length, targetUrl: row.target_url }
+      ? { activityCount: pending.length, targetUrl: first.target_url }
       : row.category === 'invite'
         ? { targetUrl: row.target_url }
         : { actorName: row.actor_name ?? '', targetUrl: row.target_url };
@@ -212,7 +215,9 @@ export function startNotificationEmailScheduler(db: Kysely<DB>): () => void {
     if (running) return;
     running = true;
     try {
-      for (let i = 0; i < 25 && await processOne(db); i += 1) { /* drain bounded batch */ }
+      for (let i = 0; i < 25; i += 1) {
+        if (!(await processNotificationEmail(db))) break;
+      }
     } finally {
       running = false;
     }

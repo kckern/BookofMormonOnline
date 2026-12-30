@@ -91,19 +91,48 @@ function botMsg(botId = 'bot_001'): MessageDTO {
  * rows. postMessage / getMessages / generateBotReply are mocked, so no deeper
  * query surface is exercised.
  */
-function buildFakeDb(botRows: { user_id: string }[] = []) {
-  const chain = {
-    innerJoin: () => chain,
-    select: () => chain,
-    where: () => chain,
-    execute: vi.fn().mockResolvedValue(botRows),
-  };
-  return { selectFrom: () => chain };
+function buildFakeDb(botRows: { user_id: string; state?: string; is_muted?: number }[] = []) {
+  return { selectFrom() {
+    const filters = new Map<string, unknown>();
+    const chain = {
+      innerJoin: () => chain,
+      select: () => chain,
+      where(field: string, _op: string, value: unknown) {
+        filters.set(field, value);
+        return chain;
+      },
+      execute: async () => botRows.filter(row =>
+        (!filters.has('m.state') || filters.get('m.state') === (row.state ?? 'joined')) &&
+        (!filters.has('m.is_muted') || filters.get('m.is_muted') === (row.is_muted ?? 0))),
+    };
+    return chain;
+  } };
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('maybeBotReply', () => {
+  it.each(['invited', 'requested', 'banned'])('keeps history from a %s bot', async state => {
+    const db = buildFakeDb([{ user_id: 'bot_001', state }]);
+    await maybeBotReply(db as never, 'private', humanMsg());
+    expect(getMessages).not.toHaveBeenCalled();
+    expect(generateBotReply).not.toHaveBeenCalled();
+  });
+
+  it.each(['removed', 'muted'])('drops a reply when its author is %s during generation', async change => {
+    const bots = [{ user_id: 'bot_001', is_muted: 0 }, { user_id: 'bot_002', is_muted: 0 }];
+    const db = buildFakeDb(bots);
+    vi.mocked(getMessages).mockResolvedValue([humanMsg()]);
+    vi.mocked(generateBotReply).mockImplementationOnce(async () => {
+      if (change === 'removed') bots.shift();
+      else bots[0]!.is_muted = 1;
+      return 'late reply';
+    });
+    await maybeBotReply(db as never, 'private', humanMsg());
+    expect(generateBotReply).toHaveBeenCalledTimes(1);
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

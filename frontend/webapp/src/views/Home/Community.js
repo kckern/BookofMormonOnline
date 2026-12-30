@@ -11,6 +11,7 @@ import trophy from "../User/svg/trophy.svg";
 
 
 
+import { useFeedAccess } from "./feedAccess";
 import { HomeFeed } from "./Feed.js";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { useMessenger } from "src/contexts/MessengerContext";
@@ -27,7 +28,7 @@ import "../User/ProgressBox.css";
 
 
 
-import { label, breakCache } from "src/models/Utils";
+import { label, breakCache, isMobile } from "src/models/Utils";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI.js";
 import { Card, Button, CardHeader, CardBody } from "reactstrap";
 import { toast } from "react-toastify";
@@ -75,7 +76,17 @@ const privateStyle = (nickname) => {
 function Community({ unlistedBeta = false }) {
   const match = { params: useLegacyParams(), url: useLocation().pathname };
   const params = match.params;
+  const access = useFeedAccess(unlistedBeta);
   const isCommunity = isCommunityPath(match.url);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const openApproved = ({ detail }) => {
+      if (isMobile() && !unlistedBeta) navigate(`/group/${detail}`);
+    };
+    window.addEventListener("studyGroupApproved", openApproved);
+    return () => window.removeEventListener("studyGroupApproved", openApproved);
+  }, [navigate, unlistedBeta]);
 
   let urlFeedGroup = isCommunity ? params.channelId : null;
   let urlFeedMessage = isCommunity ? params.messageId : null;
@@ -94,13 +105,13 @@ function Community({ unlistedBeta = false }) {
   const backProps = { channel: activeGroup, message: activeMessage, base: unlistedBeta ? "/home/feed" : "/home/community" };
 
   return false ? null : (
-    <div className={`home container${unlistedBeta ? " home-feed" : ""}`}>
+    <div className={`home container${unlistedBeta ? " home-feed unlistedBeta" : ""}`}>
       {/* Phone stacks the group browser above the feed, so its Back sits at
           the very top of the view; desktop's sits atop the feed pane. */}
       <CommunityBack placement="page" {...backProps} />
-      <div className="leftPanelScroll noselect">
-        <GroupBrowser activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
-      </div>
+      {!unlistedBeta && <div className="leftPanelScroll noselect">
+        <GroupBrowser key={access.key} readable={access.readable} activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
+      </div>}
       <div className="rightPanelScroll">
         <CommunityBack placement="pane" {...backProps} />
         <HomeFeed
@@ -188,10 +199,10 @@ function useFitCounts(cardRef, enabled = true) {
   return enabled ? caps : FIT_MAX;
 }
 
-function GroupBrowser({ activeGroup, setActiveGroup }) {
+function GroupBrowser({ activeGroup, setActiveGroup, readable }) {
   const appController = useAppController();
   const cardRef = useRef(null);
-  const [groupListData, setData] = useState([]);
+  const [groupListData, setData] = useState(null);
   const [leaders, setLeaders] = useState([]);
   const [finishers, setFinishers] = useState([]);
   const [queryFilter, setQueryFilter] = useState({
@@ -204,7 +215,7 @@ function GroupBrowser({ activeGroup, setActiveGroup }) {
     // Guard against setState after unmount: GroupBrowser can be torn down (route
     // change to /study) before the homegroups/leaderboard request resolves.
     let cancelled = false;
-    setData([]);
+    setData(null);
     BoMOnlineAPI(
       {
         homegroups: queryFilter,
@@ -213,9 +224,10 @@ function GroupBrowser({ activeGroup, setActiveGroup }) {
       { useCache: false },
     ).then((r) => {
       if (cancelled) return;
-      setData(r.homegroups);
-      setLeaders(r.leaderboard[0].currentProgress);
-      setFinishers(r.leaderboard[0].recentFinishers || []);
+      const board = r?.leaderboard?.[0];
+      setData((r?.homegroups || []).filter(readable));
+      setLeaders(board?.currentProgress || []);
+      setFinishers(board?.recentFinishers || []);
       setSeeMoreLabel(label("see_more"));
     });
     return () => {
@@ -238,7 +250,7 @@ function GroupBrowser({ activeGroup, setActiveGroup }) {
   // "See more" (filtered) mode: show EVERY fetched group and let the panel scroll
   // (.leftPanelScroll is overflow-y:auto). The height-fit cap only compacts the
   // default view; applying it in filtered mode is what made "see more" do nothing.
-  const shownGroups = fit ? groupListData.slice(0, caps.groups) : groupListData;
+  const shownGroups = fit ? groupListData?.slice(0, caps.groups) : groupListData;
 
   return (
     <Card className="Community" innerRef={cardRef}>
@@ -274,14 +286,18 @@ function GroupBrowser({ activeGroup, setActiveGroup }) {
         html
       />
       <CardBody>
-        {!groupListData.length || !leaders.length ? (
+        {!groupListData ? (
           <Spinner />
         ) : (
           <>
-            <h3>{label("recent_finishers")}</h3>
-            <RecentFinishers finishers={finishers.slice(0, caps.finishers)} />
-            <h3>{label("leader_board")}</h3>
-            <LeaderBoard leaders={leaders.slice(0, caps.leaders)} />
+            {finishers.length > 0 && <>
+              <h3>{label("recent_finishers")}</h3>
+              <RecentFinishers finishers={finishers.slice(0, caps.finishers)} />
+            </>}
+            {leaders.length > 0 && <>
+              <h3>{label("leader_board")}</h3>
+              <LeaderBoard leaders={leaders.slice(0, caps.leaders)} />
+            </>}
             {shownGroups.map((item, i) => {
               if (!item) return null;
               const grouping = item.grouping;
@@ -527,6 +543,18 @@ export function GroupCallToAction({ groupData, joinlabel }) {
     groupData.requests?.includes(myId) || false,
   );
   const { privacy } = groupData;
+
+  useEffect(() => {
+    const reset = ({ channelUrl, userId, state }) => {
+      if (channelUrl === groupData.url && userId === messenger.userId && state === "denied") {
+        setamRequester(false);
+        setLabel(label("request"));
+      }
+    };
+    if (privacy !== "public") return;
+    messenger?.socket?.on("membership_changed", reset);
+    return () => messenger?.socket?.off("membership_changed", reset);
+  }, [messenger, groupData.url, privacy]);
   const actions = {
     private: {
       label: "study",
@@ -592,7 +620,8 @@ export function GroupCallToAction({ groupData, joinlabel }) {
       );
       appController.functions.setActiveStudyGroup(group);
       appController.functions.setStudyMode(true);
-      appController.functions.openDrawer(true);
+      if (isMobile()) navigate(`/group/${group.url}`);
+      else appController.functions.openDrawer(true);
     } else if (privacy === "public") {
       // Request Membership
       if (amRequester) {
@@ -605,10 +634,10 @@ export function GroupCallToAction({ groupData, joinlabel }) {
         );
       } else {
         setLabel(label("applying"));
-        setamRequester(true);
         requestToJoinGroup(groupData.url, appController.states.user.token).then(
-          () => {
-            setLabel(label("applied"));
+          (success) => {
+            setamRequester(success);
+            setLabel(label(success ? "applied" : "request"));
           },
         );
       }
@@ -624,45 +653,29 @@ export function GroupCallToAction({ groupData, joinlabel }) {
   };
 
   const joinOpenGroup = async (url, userToken) => {
-    let results = await BoMOnlineAPI({
-      joinOpenGroup: { url: url, userToken },
-    });
-
+    const results = await BoMOnlineAPI({ joinOpenGroup: { url, userToken } }, { useCache: false }).catch(() => null);
     if (results?.joinOpenGroup?.isSuccess) {
-      let channel_url = results.joinOpenGroup.channel;
-      try {
-        const groupChannel = await messenger.sb.groupChannel.getChannel(
-          channel_url,
-        );
-        appController.functions.setActiveStudyGroup(groupChannel);
-        appController.functions.setStudyMode(true);
-        appController.functions.openDrawer(true);
-        messenger
-          .getStudyGroups()
-          .then((list) => appController.functions.setStudyGroups(list));
-        //TODO: Refresh Home
+      const group = await messenger.selectJoinedGroup(results.joinOpenGroup.channel);
+      if (group) {
+        if (isMobile()) navigate(`/group/${group.url}`);
         return true;
-      } catch (error) {
-        // Handle error.
-        console.error({ error });
-        toast.warn(label("join_failed"));
-        return false;
       }
+    }
+    toast.warn(label("join_failed"));
+    setLabel(label("join"));
+    return false;
+  };
+  const requestToJoinGroup = async (url, userToken) => {
+    let results = await BoMOnlineAPI({
+      requestToJoinGroup: { url, userToken },
+    }, { useCache: false }).catch(() => null);
+    if (results?.requestToJoinGroup?.isSuccess) {
+      toast.info(label("application_recieved"));
+      return true;
     } else {
       //fail
       toast.warn(label("join_failed"));
       return false;
-    }
-  };
-  const requestToJoinGroup = async (url, userToken) => {
-    let results = await BoMOnlineAPI({
-      requestToJoinGroup: { url: url, userToken },
-    });
-    if (results?.requestToJoinGroup?.isSuccess) {
-      toast.info(label("application_recieved"));
-    } else {
-      //fail
-      toast.warn(label("join_failed"));
     }
   };
 

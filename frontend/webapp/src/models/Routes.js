@@ -1,12 +1,9 @@
 import { lazy } from "react";
 import { isMessengerNavigationEnabled, HIDE_THEOLOGY, HIDE_HISTORY_1820S } from './featureFlags';
 
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
+import { useAppController } from "src/contexts/AppControllerContext";
 
-// Feature flag - messaging disabled until Phase 5 data migration
-const USE_MESSENGER = isMessengerNavigationEnabled();
-
-// Navigate component for disabled routes
 const DisabledRedirect = () => <Navigate to="/" />;
 const HistoryRedirect = () => <Navigate to="/history" replace />;
 
@@ -58,6 +55,20 @@ const EntityPage = lazy(() => import("../views/Entity/EntityPage"));
 const ArtPage = lazy(() => import("../views/Entity/ArtPage"));
 
 
+const SignIn = lazy(() => import("../views/User/SignIn.js"));
+
+function MessengerRoute() {
+  const { pathname } = useLocation();
+  const { hash, channelId, messageId } = useParams();
+  const app = useAppController();
+  if (!isMessengerNavigationEnabled(pathname) ||
+      [hash, channelId, messageId].some(value => value != null && !/^[\w-]+$/.test(value))) {
+    return <Navigate to="/" replace />;
+  }
+  if (hash) return <Invitation key={hash} />;
+  return app.states.user.user ? <Group /> : <div id="page" className="Login"><SignIn /></div>;
+}
+
 const routes = [
   {
     exact: true,
@@ -93,19 +104,19 @@ const routes = [
   },
   {
     path: "/groups",
-    component: USE_MESSENGER ? Group : DisabledRedirect,
+    component: MessengerRoute,
   },
   {
     path: "/group/:channelId/:messageId",
-    component: USE_MESSENGER ? Group : DisabledRedirect,
+    component: MessengerRoute,
   },
   {
     path: "/group/:channelId/:leaderboard",
-    component: USE_MESSENGER ? Group : DisabledRedirect,
+    component: MessengerRoute,
   },
   {
     path: "/group/:channelId",
-    component: USE_MESSENGER ? Group : DisabledRedirect,
+    component: MessengerRoute,
   },
   {
     path: "/mobilemenu",
@@ -240,7 +251,7 @@ const routes = [
   },
   {
     path: "/invite/:hash",
-    component: USE_MESSENGER ? Invitation : DisabledRedirect,
+    component: MessengerRoute,
   },
   {
     path: "/relationships",

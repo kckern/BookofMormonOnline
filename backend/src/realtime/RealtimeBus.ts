@@ -13,25 +13,24 @@
  * first missing broadcast is visible in dev without spamming).  This lets
  * GraphQL resolvers import `getBus()` safely before the realtime server is
  * up (e.g. during unit tests or early startup).
- *
- * Usage (Phase 3 membership mutations):
- *
- *   import { getBus } from '../realtime/RealtimeBus.js';
- *   getBus().emit('user_joined', channelUrl, payload);
  */
 
+import { channelRoom, publicChannelRoom, userRoom, invalidateAdmissions } from './rooms.js';
 import type { Server } from 'socket.io';
 
 // ─── Module state ─────────────────────────────────────────────────────────────
 
 let _io: Server | null = null;
+let clustered = false;
 let _warnedOnce = false;
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /** Called by server.ts after the socket.io Server is created and attached. */
-export function setIo(io: Server): void {
+export function setIo(io: Server, distributed = false): void {
   _io = io;
+  clustered = distributed;
+  if (clustered) io.on('invalidate_admission', invalidateAdmissions);
 }
 
 /** The bus interface exposed to GraphQL resolvers and other consumers. */
@@ -72,12 +71,16 @@ export function getBus(): Bus {
     // instances under the redis adapter.
     joinRoom(userId: string, channelUrl: string): void {
       if (noIo() || !userId || !channelUrl) return;
-      _io!.in(`user:${userId}`).socketsJoin(channelUrl);
+      _io!.in(userRoom(userId)).socketsJoin(channelRoom(channelUrl));
     },
 
     leaveRoom(userId: string, channelUrl: string): void {
       if (noIo() || !userId || !channelUrl) return;
-      _io!.in(`user:${userId}`).socketsLeave(channelUrl);
+      invalidateAdmissions(userId, channelUrl);
+      if (clustered) _io!.serverSideEmit('invalidate_admission', userId, channelUrl);
+      const sockets = _io!.in(userRoom(userId));
+      sockets.socketsLeave(channelRoom(channelUrl));
+      sockets.socketsLeave(publicChannelRoom(channelUrl));
     },
   };
 }

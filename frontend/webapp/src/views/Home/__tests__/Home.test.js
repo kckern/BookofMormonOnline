@@ -51,37 +51,39 @@ beforeEach(() => {
   isMobile.mockReturnValue(false);
 });
 
+// Community / User / PublicBotProfile are lazy chunks inside Home (so "/" does
+// not download them), hence findByText for those views.
 describe("Home shell routing", () => {
   test("/home renders Sampler", () => {
     renderAt("/home");
     expect(screen.getByText("SAMPLER")).toBeInTheDocument();
   });
-  test("/home/community renders Community", () => {
+  test("/home/community renders Community", async () => {
     renderAt("/home/community");
-    expect(screen.getByText("COMMUNITY")).toBeInTheDocument();
+    expect(await screen.findByText("COMMUNITY")).toBeInTheDocument();
   });
-  test("/home/community/:channelId renders Community", () => {
+  test("/home/community/:channelId renders Community", async () => {
     renderAt("/home/community/abc123");
-    expect(screen.getByText("COMMUNITY")).toBeInTheDocument();
+    expect(await screen.findByText("COMMUNITY")).toBeInTheDocument();
   });
-  test("/home/community/:channelId/:messageId renders Community", () => {
+  test("/home/community/:channelId/:messageId renders Community", async () => {
     renderAt("/home/community/chan/456");
-    expect(screen.getByText("COMMUNITY")).toBeInTheDocument();
+    expect(await screen.findByText("COMMUNITY")).toBeInTheDocument();
   });
-  test("/home/feed renders the unlisted Community without a tab link", () => {
+  test("/home/feed renders the unlisted Community without a tab link", async () => {
     isMessengerEnabled.mockReturnValue(false);
     renderAt("/home/feed");
-    expect(screen.getByText("COMMUNITY")).toBeInTheDocument();
+    expect(await screen.findByText("COMMUNITY")).toBeInTheDocument();
     expect(screen.queryByText("TABS")).not.toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow,noarchive");
   });
-  test("/home/user renders User", () => {
+  test("/home/user renders User", async () => {
     renderAt("/home/user");
-    expect(screen.getByText("USER")).toBeInTheDocument();
+    expect(await screen.findByText("USER")).toBeInTheDocument();
   });
-  test("/home/user/history renders User", () => {
+  test("/home/user/history renders User", async () => {
     renderAt("/home/user/history");
-    expect(screen.getByText("USER")).toBeInTheDocument();
+    expect(await screen.findByText("USER")).toBeInTheDocument();
   });
   test("legacy /home/:channelId redirects to /home/community/:channelId", () => {
     const { getLocation } = renderAt("/home/xyz789");

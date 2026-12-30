@@ -2,6 +2,7 @@ import type { Kysely, Selectable } from 'kysely';
 import type { DB } from '../../codegen/db.js';
 import type { ChannelDTO } from './dto.js';
 import { getMembership } from './members.js';
+import { channelRoom, publicChannelRoom } from '../realtime/rooms.js';
 import { getBus } from '../realtime/RealtimeBus.js';
 
 export type AudiencePolicy = 'members' | 'authenticated' | 'nobody';
@@ -43,6 +44,39 @@ function isMissingPolicyTable(error: unknown): boolean {
   return candidate?.code === 'ER_NO_SUCH_TABLE' || candidate?.errno === 1146;
 }
 
+function canReadChannel(input: Pick<ChannelAccess, 'enabled' | 'visibility' | 'joined' | 'banned'>): boolean {
+  return input.enabled && !input.banned && (input.joined || input.visibility === 'public' || input.visibility === 'unlisted');
+}
+
+function legacyVisibility(customType: string): ChannelVisibility {
+  return customType === 'public' || customType === 'open' ? 'public' : 'private';
+}
+
+export async function notificationAudience(db: Kysely<DB>, userId: string, urls: string[]) {
+  const audience = new Map<string, { canRead: boolean; joined: boolean; invited: boolean }>();
+  if (!urls.length) return audience;
+  const policies = await db.selectFrom('messenger_channel_policy')
+    .select(['channel_url', 'visibility', 'enabled']).where('channel_url', 'in', urls).execute()
+    .catch(error => {
+      if (!isMissingPolicyTable(error)) throw error;
+      return [];
+    });
+  const byChannel = new Map(policies.map(policy => [policy.channel_url, policy]));
+  const rows = await db.selectFrom('messenger_channels as c')
+    .leftJoin('messenger_members as m', join => join.onRef('m.channel_url', '=', 'c.channel_url').on('m.user_id', '=', userId))
+    .select(['c.channel_url', 'c.custom_type', 'm.state'])
+    .where('c.channel_url', 'in', urls).execute();
+  for (const row of rows) {
+    const joined = row.state === 'joined';
+    const policy = byChannel.get(row.channel_url);
+    const enabled = !policy || policy.enabled === 1;
+    const visibility = policy?.visibility ?? legacyVisibility(row.custom_type);
+    const canRead = canReadChannel({ enabled, visibility, joined, banned: row.state === 'banned' });
+    audience.set(row.channel_url, { canRead, joined, invited: enabled && row.state === 'invited' });
+  }
+  return audience;
+}
+
 export function computeChannelCapabilities(input: {
   enabled: boolean;
   visibility: ChannelVisibility;
@@ -54,15 +88,22 @@ export function computeChannelCapabilities(input: {
   joined: boolean;
   banned: boolean;
 }): Pick<ChannelAccess, 'canRead' | 'canJoin' | 'canRequestMembership' | 'canPostRoot' | 'canReply' | 'canReact'> {
-  const publicReadable = input.enabled && (input.visibility === 'public' || input.visibility === 'unlisted');
+  const canRead = canReadChannel(input);
   return {
-    canRead: !input.banned && input.enabled && (input.joined || publicReadable),
+    canRead,
     canJoin: !input.banned && input.enabled && input.authenticated && input.membershipPolicy === 'open',
     canRequestMembership: !input.banned && input.enabled && input.authenticated && input.membershipPolicy === 'request',
-    canPostRoot: !input.banned && input.enabled && audienceAllows(input.rootPostPolicy, input.authenticated, input.joined),
-    canReply: !input.banned && input.enabled && audienceAllows(input.replyPolicy, input.authenticated, input.joined),
-    canReact: !input.banned && input.enabled && audienceAllows(input.reactionPolicy, input.authenticated, input.joined),
+    canPostRoot: canRead && audienceAllows(input.rootPostPolicy, input.authenticated, input.joined),
+    canReply: canRead && audienceAllows(input.replyPolicy, input.authenticated, input.joined),
+    canReact: canRead && audienceAllows(input.reactionPolicy, input.authenticated, input.joined),
   };
+}
+
+export async function canShareActivity(db: Kysely<DB>, userId: string, activeGroup: unknown): Promise<boolean> {
+  if (activeGroup == null || activeGroup === '') return true;
+  if (typeof activeGroup !== 'string') return false;
+  const access = await getChannelAccess(db, activeGroup, userId);
+  return access.joined && access.canRead;
 }
 
 /**
@@ -123,8 +164,7 @@ export async function getChannelAccess(
   }
 
   const explicit = !!policy;
-  const legacyPublic = channel.custom_type === 'public' || channel.custom_type === 'open';
-  const visibility: ChannelVisibility = policy?.visibility ?? (legacyPublic ? 'public' : 'private');
+  const visibility = policy?.visibility ?? legacyVisibility(channel.custom_type);
   const membershipPolicy: MembershipPolicy = policy?.membership_policy
     ?? (channel.custom_type === 'open' ? 'open' : channel.custom_type === 'public' ? 'request' : 'fixed');
   const rootPostPolicy: AudiencePolicy = policy?.root_post_policy ?? 'members';
@@ -183,9 +223,9 @@ export async function isThreadLocked(
   }
 }
 
-export const publicChannelRoom = (channelUrl: string): string => `public:${channelUrl}`;
+export { publicChannelRoom };
 
 export function emitPublicChannelEvent(event: string, channelUrl: string, payload: unknown): void {
-  getBus().emit(event, channelUrl, payload);
+  getBus().emit(event, channelRoom(channelUrl), payload);
   getBus().emit(event, publicChannelRoom(channelUrl), payload);
 }

@@ -1329,6 +1329,25 @@ const queries = {
       query: `mutation { updateEmailPreference(category: ${JSON.stringify(input.category)}, enabled: ${!!input.enabled}) { category enabled } }`,
     }
   },
+  // Study-group "started studying" alerts (spec 2026-11-30 §5.4-5.5). Auth required.
+  studyAlertPreferences: () => ({
+    type: "studyAlertPreferences",
+    key: 0,
+    query: `studyAlertPreferences { share receive mutedGroups prompted groups { channelUrl name muted } }`,
+  }),
+  setStudyAlertPreferences: (input) => {
+    input = input.shift() || {};
+    const args = [];
+    for (const k of ["share", "receive", "muted", "prompted"]) {
+      if (typeof input[k] === "boolean") args.push(`${k}: ${input[k]}`);
+    }
+    if (input.channelUrl) args.push(`channelUrl: ${JSON.stringify(String(input.channelUrl))}`);
+    return {
+      type: "setStudyAlertPreferences",
+      key: 0,
+      query: `mutation { setStudyAlertPreferences(${args.join(", ")}) { share receive mutedGroups prompted groups { channelUrl name muted } } }`,
+    }
+  },
   requestAccountRecovery: (input) => {
     input = input.shift();
     return {

@@ -1300,6 +1300,7 @@ export interface MessengerMembers {
   created_at: Generated<Date | null>;
   is_muted: Generated<number | null>;
   last_read_at: Date | null;
+  last_read_message_id: string | null;
   role: Generated<"member" | "operator">;
   state: Generated<"banned" | "invited" | "joined" | "requested">;
   updated_at: Generated<Date | null>;

@@ -73,7 +73,7 @@ async function assembleChannelDTO(
   const metadata = parseMetadata(row.metadata);
 
   const [members, messages, unreadCount] = await Promise.all([
-    getChannelMembers(db, row.channel_url),
+    getChannelMembers(db, row.channel_url, { viewerId: viewerUserId }),
     getMessages(db, row.channel_url, { limit: 1 }),
     viewerUserId
       ? getUnreadCount(db, row.channel_url, viewerUserId)
@@ -151,7 +151,7 @@ async function assembleChannels(
   // per-channel queries. Semantics match getUnreadCount exactly (own messages
   // excluded, replies excluded, soft-deletes excluded, absent/NULL → 0).
   const [membersByChannel, lastMsgByChannel, unreadByUrl] = await Promise.all([
-    getChannelMembersBulk(db, urls),
+    getChannelMembersBulk(db, urls, viewerUserId),
     getMessagesForChannels(db, urls, 1),
     viewerUserId
       ? getUnreadCounts(db, viewerUserId, urls)

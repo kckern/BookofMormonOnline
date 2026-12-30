@@ -10,6 +10,7 @@ import { sql } from 'kysely';
 import type { DB } from '../../codegen/db.js';
 import { getDb } from '../data/db.js';
 import { getRedis } from '../config/redis.js';
+import { channelRoom } from '../realtime/rooms.js';
 import { getBus } from '../realtime/RealtimeBus.js';
 import { postMessage, getMessage, getThread } from '../messaging/messages.js';
 import { generateBotReply, type BotTurn } from './generate.js';
@@ -113,7 +114,7 @@ async function runLegacyNewPrompt(db: Kysely<DB>, channelUrl: string): Promise<{
   const opener = bots[rand(bots.length)]!;
   const promptText = `${prompt.reference ? prompt.reference + ' — ' : ''}${prompt.prompt ?? ''}`.trim();
   const openMsg = await postMessage(db, { channelUrl, userId: opener.bot_id, message: promptText, customType: 'bot_prompt' });
-  getBus().emit('message_received', channelUrl, openMsg);
+  getBus().emit('message_received', channelRoom(channelUrl), openMsg);
   await db.updateTable('bom_virtualgroup_prompts').set({ thread_id: openMsg.message_id }).where('guid', '=', prompt.guid).execute();
 
   // 2. the channel's bots comment (each via its Mastra agent)
@@ -135,7 +136,7 @@ async function runLegacyNewPrompt(db: Kysely<DB>, channelUrl: string): Promise<{
     const reply = await generateBotReply(db, speaker.bot_id, [...priming, ...convo]);
     if (!reply) continue;
     const cmt = await postMessage(db, { channelUrl, userId: speaker.bot_id, message: reply, parentMessageId: openMsg.message_id, customType: 'bot_comment' });
-    getBus().emit('message_received', channelUrl, cmt);
+    getBus().emit('message_received', channelRoom(channelUrl), cmt);
     last = speaker.bot_id;
     posted++;
   }

@@ -12,9 +12,7 @@
  *       - calls `verifyToken(db, userId, token)` (defined below)
  *       - sets `socket.data.user = { userId, bomUserId }` on success
  *       - calls `next(new Error('unauthorized'))` on failure
- *  4. On connect:  joins the user's channel rooms + `presence.setOnline`.
- *  5. On disconnect: `presence.setOffline`.
- *  6. Calls `setIo(io)` on the RealtimeBus so fan-out is live.
+ *  4. Calls `setIo(io)` on the RealtimeBus so fan-out is live.
  *
  * verifyToken
  * -----------
@@ -31,14 +29,16 @@ import { getDb } from '../data/db.js';
 import { isValidToken } from '../auth/identity.js';
 import { verifyToken as verifyTokenStore } from '../auth/sessionStore.js';
 import { getRedis } from '../config/redis.js';
-import { setOnline, setOffline } from '../messaging/presence.js';
+import { openConnection, closeConnection, renewConnection, isOnline } from '../messaging/presence.js';
 import { setIo, getBus } from './RealtimeBus.js';
+import { clientReporter, countChat } from './studyChatStats.js';
 import * as messageHandlers from './handlers/message.js';
 import * as reactionHandlers from './handlers/reaction.js';
 import * as typingHandlers from './handlers/typing.js';
 import * as readHandlers from './handlers/read.js';
 import * as actionHandlers from './handlers/action.js';
-import { getChannelAccess, publicChannelRoom } from '../messaging/policy.js';
+import { channelRoom, userRoom, publicChannelRoom, withAdmission } from './rooms.js';
+import { getChannelAccess, notificationAudience } from '../messaging/policy.js';
 
 // ─── Token verification ───────────────────────────────────────────────────────
 
@@ -71,7 +71,7 @@ async function verifyToken(
       .where('user_id', '=', userId)
       .executeTakeFirst();
 
-    if (!messengerUser) return { valid: false };
+    if (!messengerUser || messengerUser.user_id !== userId) return { valid: false };
 
     const bomUserId = messengerUser.bom_user_id ?? null;
 
@@ -102,19 +102,11 @@ async function verifyToken(
  * Used on connect to join the socket into the correct rooms.
  */
 async function getUserChannelUrls(userId: string): Promise<string[]> {
-  try {
-    const db = getDb();
-    const rows = await db
-      .selectFrom('messenger_members')
-      .select('channel_url')
-      .where('user_id', '=', userId)
-      .where('state', '=', 'joined')
-      .execute();
-    return rows.map((r) => r.channel_url);
-  } catch (err) {
-    console.error('[realtime] getUserChannelUrls error:', err);
-    return [];
-  }
+  const db = getDb();
+  const rows = await db.selectFrom('messenger_members').select('channel_url')
+    .where('user_id', '=', userId).where('state', '=', 'joined').execute();
+  const audience = await notificationAudience(db, userId, rows.map(row => row.channel_url));
+  return [...audience].filter(([, access]) => access.joined && access.canRead).map(([url]) => url);
 }
 
 // ─── Redis adapter wiring ─────────────────────────────────────────────────────
@@ -170,11 +162,50 @@ async function maybeWireRedisAdapter(io: Server): Promise<void> {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
+// ─── Injectable dependencies (test seam) ─────────────────────────────────────
+
+/**
+ * The I/O the realtime layer depends on. Production passes nothing and gets
+ * the real implementations below; tests (test/helpers/realtimeServer.ts) stub
+ * them so the full handshake/room/presence lifecycle runs with no DB, no Redis
+ * and no real token.
+ */
+export interface RealtimeDeps {
+  verifyToken: (
+    userId: string,
+    token: string,
+  ) => Promise<{ valid: true; bomUserId: string | null } | { valid: false }>;
+  getUserChannelUrls: (userId: string) => Promise<string[]>;
+  getChannelAccess: (channelUrl: string, userId: string) => Promise<{ canRead: boolean }>;
+  openConnection: typeof openConnection;
+  closeConnection: typeof closeConnection;
+  renewConnection: typeof renewConnection;
+  isOnline: typeof isOnline;
+  /** Wire the Redis adapter when REDIS_URL is set (default true). */
+  wireRedis: boolean;
+}
+
+const defaultDeps: RealtimeDeps = {
+  verifyToken,
+  getUserChannelUrls,
+  getChannelAccess: (channelUrl, userId) => getChannelAccess(getDb(), channelUrl, userId),
+  openConnection,
+  closeConnection,
+  renewConnection,
+  isOnline,
+  wireRedis: true,
+};
+
 /**
  * Attach a socket.io Server to `httpServer` and configure auth + rooms +
  * presence.  Call this once from index.ts after Fastify is listening.
+ * `overrides` is a test seam only — production passes nothing.
  */
-export async function initRealtime(httpServer: HttpServer): Promise<Server> {
+export async function initRealtime(
+  httpServer: HttpServer,
+  overrides: Partial<RealtimeDeps> = {},
+): Promise<Server> {
+  const deps: RealtimeDeps = { ...defaultDeps, ...overrides };
   const io = new Server(httpServer, {
     cors: {
       // S (2026-09-08 security audit): restrict cross-origin socket connections
@@ -193,7 +224,8 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
   });
 
   // Wire Redis adapter if available.
-  await maybeWireRedisAdapter(io);
+  const localAdapter = io.adapter();
+  if (deps.wireRedis) await maybeWireRedisAdapter(io);
 
   // ── Handshake auth middleware ─────────────────────────────────────────────
   io.use(async (socket: Socket, next: (err?: Error) => void) => {
@@ -202,11 +234,13 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
     const token = typeof auth['token'] === 'string' ? auth['token'] : undefined;
 
     if (!userId || !token) {
+      countChat('auth_denied');
       return next(new Error('unauthorized'));
     }
 
-    const result = await verifyToken(userId, token);
+    const result = await deps.verifyToken(userId, token);
     if (!result.valid) {
+      countChat('auth_denied');
       return next(new Error('unauthorized'));
     }
 
@@ -214,12 +248,15 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
     return next();
   });
 
+  const transitions = new Map<string, { next: number; current: number; pending: number }>();
+
   // ── Connection handler ────────────────────────────────────────────────────
   io.on('connection', async (socket: Socket) => {
     const user = socket.data['user'] as { userId: string; bomUserId: string | null };
     const { userId } = user;
 
-    console.info(`[realtime] connected: ${userId} (${socket.id})`);
+    countChat('connected');
+    socket.on('study_signal', clientReporter());
 
     // ── Live-write event handlers (task 2.3) ─────────────────────────────
     // Register FIRST (synchronous) — before the room-join/presence awaits below.
@@ -232,74 +269,116 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
     readHandlers.register(socket, io);
     actionHandlers.register(socket, io); // study-group sync: fire_action/update_state
 
+    const subscriptions = new Map<string, object>();
     socket.on('subscribe_public_channel', async (
       payload: { channelUrl?: string },
       ack?: (result: { success: boolean; error?: string }) => void,
     ) => {
       const channelUrl = payload?.channelUrl;
-      if (!channelUrl) return ack?.({ success: false, error: 'channel required' });
-      const access = await getChannelAccess(getDb(), channelUrl, userId);
-      if (!access.canRead) return ack?.({ success: false, error: 'channel not readable' });
-      await socket.join(publicChannelRoom(channelUrl));
-      return ack?.({ success: true });
+      if (typeof channelUrl !== 'string' || !channelUrl) return ack?.({ success: false, error: 'channel required' });
+      const request = {};
+      subscriptions.set(channelUrl, request);
+      try {
+        const success = await withAdmission(userId, async excluded => {
+          const access = await deps.getChannelAccess(channelUrl, userId);
+          if (!access.canRead || !socket.connected || excluded.has(channelUrl) || subscriptions.get(channelUrl) !== request) return false;
+          await socket.join(publicChannelRoom(channelUrl));
+          return !excluded.has(channelUrl) && subscriptions.get(channelUrl) === request;
+        });
+        ack?.(success ? { success } : { success, error: 'channel not readable' });
+      } catch {
+        ack?.({ success: false, error: 'channel not readable' });
+      } finally {
+        if (subscriptions.get(channelUrl) === request) subscriptions.delete(channelUrl);
+      }
     });
 
     socket.on('unsubscribe_public_channel', async (
       payload: { channelUrl?: string },
       ack?: (result: { success: boolean }) => void,
     ) => {
-      if (payload?.channelUrl) await socket.leave(publicChannelRoom(payload.channelUrl));
+      if (typeof payload?.channelUrl === 'string') {
+        subscriptions.delete(payload.channelUrl);
+        await socket.leave(publicChannelRoom(payload.channelUrl));
+      }
       ack?.({ success: true });
     });
 
-    try {
-      // Join all of the user's channel rooms.
-      const channelUrls = await getUserChannelUrls(userId);
-      socket.data['channels'] = channelUrls; // used by update_state fan-out
-      if (channelUrls.length > 0) {
-        socket.join(channelUrls);
+    let opening: Promise<boolean> | undefined;
+    let syncRetry: NodeJS.Timeout | undefined;
+    let heartbeat: NodeJS.Timeout | undefined;
+
+    async function updatePresence(online: boolean) {
+      const state = transitions.get(userId) ?? { next: 0, current: 0, pending: 0 };
+      transitions.set(userId, state);
+      const generation = ++state.next;
+      state.pending++;
+      try {
+        if (online) {
+          opening = deps.openConnection(userId, socket.id);
+          const first = await opening;
+          if (socket.connected) {
+            heartbeat = setInterval(() => {
+              deps.renewConnection(userId, socket.id).catch(err => {
+                console.error('[realtime] presence renewal error:', err);
+              });
+            }, 30_000);
+          }
+          if (!first) return;
+        } else if (!await deps.closeConnection(userId, socket.id)) {
+          return;
+        }
+
+        if (generation < state.current) return;
+        state.current = generation;
+        const rooms = await deps.getUserChannelUrls(userId);
+        if ((!online || !socket.connected) && await deps.isOnline(userId) !== online) return;
+        if (generation !== state.current) return;
+        for (const channelUrl of rooms) {
+          getBus().emit('user_presence', channelRoom(channelUrl), { channelUrl, userId, isOnline: online });
+        }
+      } finally {
+        if (--state.pending === 0) transitions.delete(userId);
       }
-
-      // Join a personal room so per-user pushes (notifications) reach this user
-      // on every device without going through a channel room. Room key matches
-      // userRoom() in notifications push helpers.
-      socket.join(`user:${userId}`);
-
-      // Mark online in Redis presence.
-      await setOnline(userId);
-
-      // Broadcast presence to every channel this user belongs to so other
-      // members' rosters flip without waiting on a poll. socket.data.channels
-      // was populated + joined just above.
-      for (const channelUrl of channelUrls) {
-        getBus().emit('user_presence', channelUrl, { channelUrl, userId, isOnline: true });
-      }
-    } catch (err) {
-      console.error('[realtime] connection setup error:', err);
-      // Don't disconnect — the socket still functions for future joins.
     }
 
-    socket.on('disconnect', async (reason: string) => {
-      console.info(`[realtime] disconnected: ${userId} (${reason})`);
+    socket.once('disconnect', async () => {
+      countChat('disconnected');
+      clearTimeout(syncRetry);
+      clearInterval(heartbeat);
+      if (!opening) return;
       try {
-        await setOffline(userId);
-
-        // Broadcast offline presence to the rooms this socket was in. Read
-        // socket.data.channels (set at connect) before socket.io tears the
-        // socket's room memberships down.
-        const channelUrls = (socket.data['channels'] as string[] | undefined) ?? [];
-        for (const channelUrl of channelUrls) {
-          getBus().emit('user_presence', channelUrl, { channelUrl, userId, isOnline: false });
-        }
+        await opening;
+        await updatePresence(false);
       } catch (err) {
         console.error('[realtime] disconnect handler error:', err);
       }
     });
+
+    async function syncRooms(delay = 500) {
+      try {
+        await socket.join(userRoom(userId));
+        await withAdmission(userId, async excluded => {
+          const urls = await deps.getUserChannelUrls(userId);
+          const rooms = urls.filter(url => !excluded.has(url)).map(channelRoom);
+          if (socket.connected && rooms.length) await socket.join(rooms);
+        });
+      } catch {
+        countChat('sync_error');
+        if (socket.connected) syncRetry = setTimeout(() => syncRooms(Math.min(delay * 2, 30000)), delay);
+        return;
+      }
+      if (!socket.connected) return;
+      socket.emit('rooms_ready', {});
+      await updatePresence(true).catch(() => console.warn('[realtime] presence unavailable'));
+    }
+    await syncRooms();
   });
 
   // Expose the io instance to the RealtimeBus fan-out seam.
-  setIo(io);
+  setIo(io, io.adapter() !== localAdapter);
 
   console.info('[realtime] socket.io server initialised on path /messenger');
+  countChat('ready');
   return io;
 }

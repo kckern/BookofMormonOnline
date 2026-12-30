@@ -31,8 +31,9 @@ import type { Kysely } from 'kysely';
 import type { DB } from '../../codegen/db.js';
 import type { UserDTO } from './dto.js';
 import { getUser, getUsers } from './users.js';
-import { getUserMetadata, updateUserMetadata } from './users.js';
+import { getUserMetadata, modifyUserMetadata, updateUserMetadata } from './users.js';
 import { notify } from '../notifications/notify.js';
+import { eligibleNotifications } from '../notifications/audience.js';
 import { rowToDTO } from '../notifications/store.js';
 import { coalesceNotifications, UNCAPPED, type CoalescedNotification } from '../notifications/coalesce.js';
 
@@ -51,6 +52,7 @@ export type NotificationType =
   | 'plan_reminder'
   | 'plan_progress'
   | 'announcement'
+  | 'study'
   | (string & {});
 
 export interface NotificationDTO {
@@ -275,7 +277,8 @@ export async function getUnfoldedNotifications(db: Kysely<DB>, userId: string): 
     }
     // else: stored-only row of a derived-backed type → source gone → suppress.
   }
-  return [...byId.values()].sort((a, b) => b.created_at - a.created_at);
+  const visible = await eligibleNotifications(db, userId, [...byId.values()]);
+  return visible.sort((a, b) => b.created_at - a.created_at);
 }
 
 /** Count unread notifications (drives the bell badge). */
@@ -302,7 +305,7 @@ export async function markNotificationRead(
   if (!notificationId) return false;
   // A folded bell item stands for several events; reading it reads them all.
   // Resolve the group server-side (never trust a client-supplied id list).
-  const feed = await getNotifications(db, userId);
+  const feed = coalesceNotifications(await getUnfoldedNotifications(db, userId), UNCAPPED).items;
   const group = feed.find((n) => n.id === notificationId || n.member_ids.includes(notificationId));
   const ids = group ? group.member_ids : [notificationId];
   // Stamp the durable rows first (before the fast-path check so it runs even
@@ -316,14 +319,10 @@ export async function markNotificationRead(
     .executeTakeFirst();
   // Metadata fallback — keep writing for compatibility with derived-only /
   // pre-backfill rows that have no durable bom_notification row.
-  const meta = (await getUserMetadata(db, userId)) ?? {};
-  const existing = Array.isArray(meta['notificationsRead'])
-    ? (meta['notificationsRead'] as unknown[]).filter((x): x is string => typeof x === 'string')
-    : [];
-  const fresh = ids.filter((id) => !existing.includes(id));
-  if (!fresh.length) return true;
-  meta['notificationsRead'] = [...existing, ...fresh];
-  return updateUserMetadata(db, userId, meta);
+  return modifyUserMetadata(db, userId, meta => {
+    const existing = Array.isArray(meta.notificationsRead) ? meta.notificationsRead.filter(id => typeof id === 'string') : [];
+    return { notificationsRead: [...new Set([...existing, ...ids])] };
+  });
 }
 
 /**
@@ -334,10 +333,7 @@ export async function markAllNotificationsRead(
   db: Kysely<DB>,
   userId: string,
 ): Promise<boolean> {
-  const meta = (await getUserMetadata(db, userId)) ?? {};
-  meta['notificationsReadAt'] = Date.now();
-  meta['notificationsRead'] = [];
-  const result = await updateUserMetadata(db, userId, meta);
+  const result = await updateUserMetadata(db, userId, { notificationsReadAt: Date.now(), notificationsRead: [] });
   // Stamp all durable rows so read-state is durable even without metadata.
   await db
     .updateTable('bom_notification')
@@ -351,9 +347,7 @@ export async function markAllNotificationsRead(
 // ─── realtime push ────────────────────────────────────────────────────────────
 
 /** Personal socket room a user is auto-joined to on connect (server.ts). */
-export function userRoom(userId: string): string {
-  return `user:${userId}`;
-}
+export { userRoom } from '../realtime/rooms.js';
 
 /**
  * Push a freshly-created notification to its recipient's personal socket room.

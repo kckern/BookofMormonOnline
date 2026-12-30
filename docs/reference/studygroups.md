@@ -5,6 +5,8 @@ feature does for users, and how it is implemented across the frontend
 (`frontend/webapp/`) and the green-field backend (`backend/`). Update in place as
 the code changes.
 
+See the [study chat release record and rollback procedure](study-chat-release.md).
+
 Related documents: `docs/reference/messaging-platform.md`,
 `docs/reference/messenger-backlog.md` (known deferred issues),
 `docs/specs/2026-06-09-greenfield-messaging-platform.md`,
@@ -54,20 +56,20 @@ comment badges, no presence toasts. The toggle lives in the StudyGroupBar's
 group selector (`views/_Common/Study/StudyGroupSelect.js:215`, with
 `studymode-on`/`studymode-off` sounds).
 
-**Community feature flag.** Messaging is gated at runtime by hostname so one
-production build can serve staging-on/prod-off
-(`frontend/webapp/src/models/featureFlags.js`):
+**Community feature flag.** The site checks the hostname at runtime in
+`frontend/webapp/src/models/featureFlags.js`. Study Groups is available on
+`bookofmormon.online/groups` without an account preference.
 
-- ON when `REACT_APP_USE_MESSENGER === 'true'` (build flag), OR the hostname is
-  loopback/RFC1918 private, OR the first subdomain segment matches
-  `REACT_APP_MESSENGER_HOSTS` (default `staging,bom,localhost`), exactly or as a
-  `<host>-<lang>` prefix (`staging-ko.…`).
-- Prod apex (`bookofmormon.online`) does not match → messaging off there.
-- When off: `MessengerProvider` installs a no-op controller
-  (`MessengerContext.js:21`), messaging routes (`/groups`, `/group/:id`,
-  `/invite/:hash`) redirect (`models/Routes.js:66,190`), but `/home` (the feed)
-  always renders — per-group join/post still gates on messaging being live
-  (`Routes.js:50`).
+- The default `REACT_APP_MESSENGER_HOSTS` is `bookofmormon.online,staging,bom,localhost`.
+  Dotted entries match the whole hostname. Short entries also accept language
+  variants such as `staging-ko`. A custom list replaces the default. Loopback
+  and private network hosts remain enabled. `REACT_APP_USE_MESSENGER=true`
+  enables all hosts.
+- When off, general navigation disappears and group, thread and invite routes
+  redirect home. The unlisted `/home/feed` route can start the messenger
+  independently. It hides general navigation even on enabled hosts. The fixed
+  audience policy allows public reading and authenticated replies and reactions,
+  reserves roots for members and prevents self-enrollment.
 
 ---
 
@@ -85,12 +87,12 @@ invite-link `hash` and bot-channel config), `lang`, timestamps
 |---|---|---|---|
 | `open` | Open enrollment group | One click — `joinOpenGroup` mutation | Yes (featured/public lists) |
 | `public` | Apply-to-join group | `requestToJoinGroup` → operator `processRequest` | Yes |
-| `private` | Invitation only | Invite link (`joinGroup` by hash) or `messengerInviteMembers` | No (feed gated on membership) |
+| `private` | Invitation only | Accept an existing invitation for the signed-in reader | No (feed gated on membership) |
 | `solo` | Personal one-member group | Created solo | No |
 | `DM` | Direct-message channel | Auto-created on first DM | No (excluded from group lists) |
 
 The enum is enforced in SQL and in `createChannel`
-(`backend/src/messaging/channels.ts:282`). Membership of a public/open group is
+(`backend/src/messaging/channels.ts:282`). Joined membership of a discoverable public/open group is
 also the live definition of a *public user* for leaderboard masking
 (`getPublicUserIds`, `backend/src/messaging/members.ts:45`).
 
@@ -103,7 +105,7 @@ also the live definition of a *public user* for leaderboard masking
 | `role` | `operator` \| `member` | Operators get the admin panel and pass `requireOperator` gates |
 | `state` | `joined` \| `invited` \| `requested` \| `banned` | Only `joined` members are in socket rooms / channel lists; `banned` rows are excluded from every roster/count (`getChannelMembers` defaults to `state != 'banned'`) and block all re-entry |
 | `is_muted` | 0/1 | Muted members' `send_message` is rejected server-side |
-| `last_read_at` | datetime | Drives unread counts (`backend/src/messaging/readstate.ts`) |
+| `last_read_at`, `last_read_message_id` | datetime, nullable ID | Last viewed root, with an ID to distinguish ties |
 
 ### Lifecycle
 
@@ -114,8 +116,7 @@ also the live definition of a *public user* for leaderboard masking
   (`backend/src/graphql/resolvers/messenger.ts:286`) — acting user is forced
   into `operatorIds`; operators+userIds become `joined` members. After create,
   `generateGroupHash` (`StudyGroupSelect.js:627`) mints a short-link hash
-  (`setShortLink` → `bom_shortlinks`) stored in channel metadata for the invite
-  link, then the group is activated and the drawer opens. (Known limitation:
+  (`setShortLink` → `bom_shortlinks`) for the invite link, then the group is activated and the drawer opens. (Known limitation:
   channel cover-image *upload* is not supported by the green-field backend —
   `MessengerController.js:1230`.)
 - **Join (open).** Home-feed `GroupCallToAction` button "join"
@@ -131,8 +132,8 @@ also the live definition of a *public user* for leaderboard masking
   operator-gated, `community.ts:669`) and grant/deny via `processRequest`
   (`community.ts:903`) — grant replaces the row with `state='joined'` and emits
   `user_joined`.
-- **Join (private, invitation).** Via invite link (§3) or direct invitation
-  rows (`state='invited'`), accepted with `messengerAcceptInvitation`.
+- **Join (private, invitation).** A reader with a pending invitation
+  (`state='invited'`) can accept with `messengerAcceptInvitation` (§3).
 - **Leave.** Group selector dropdown → `channel.leave()`
   (`StudyGroupSelect.js:335`, `MessengerController.js:1219`) →
   `messengerRemoveMember(self)`.
@@ -176,33 +177,23 @@ also the live definition of a *public user* for leaderboard masking
 
 ## 3. Invitations
 
-Two mechanisms exist: **invite links** (the primary flow) and **invitation
-membership rows**.
-
-**Invite links.** Every group can mint a short link: `setShortLink` stores
-`channel_url` under a hash in `bom_shortlinks`; the hash is cached in channel
-metadata. The "Invite" button in the StudyHall header
-(`views/_Common/Study/StudyHall.js:92` — shown for open/public/private, not
-solo/DM) and the group-selector dropdown fire a `showInviteLink` CustomEvent;
-the modal (`views/_Common/AppModal/Components/InviteLink.js`) shows
-`{origin}/invite/{hash}` with copy-to-clipboard and a QR code.
+**Share a group.** Choose Invite in the study hall or the group options
+menu. The dialog retrieves the group link from `bom_shortlinks` and offers
+a copy button and a QR code. For a private group, first enter the friend's
+exact `@username` from their profile, their reader ID or their profile link
+on this site. Choose Send invitation. The dialog calls
+`messengerInviteMembers` for that one account before showing the link.
+To retrieve the link again, enter the same recipient. A pending private
+invitation is reused without sending a second alert.
+It does not search a directory or send an email.
 
 **Invitation landing page** (`views/User/Invitation.js`, route
-`/invite/:hash` — `models/Routes.js:189`): loads a group preview via
-`loadGroupsFromHash` (members with progress %, recent conversation —
-`community.ts:473`), then:
-
-1. Signed-in user clicks Accept → `joinGroup` mutation (`community.ts:742`):
-   hash → channel_url → insert `joined` member → emits `user_joined`/
-   `membership_changed`; client refreshes its group list, switches study mode
-   on, activates the group, and opens the drawer (mobile: routes to
-   `/group/:url/leaderboard`).
-2. Guest clicks Accept → sign-up/sign-in flow inline, then auto-accepts when
-   the messenger identity appears (`Invitation.js:64`).
-
-Note `joinGroup` does **not** check `custom_type` — anyone holding a valid hash
-joins directly, including private groups. That is the design: the link *is* the
-invitation.
+`/invite/:hash`) loads a limited preview via `loadGroupsFromHash`. The
+response omits the roster and conversation. Guest acceptance resumes after
+sign-in. The server checks current permissions even for previously issued
+links. Only eligible open groups allow direct enrollment via `joinGroup`.
+Public links send a membership request for operator approval. A private link identifies a group and the
+reader still needs a pending invitation. Solo groups remain owner-only.
 
 **Invitation rows.** `messengerInviteMembers(channelUrl, userIds)` inserts
 members with `state='invited'` (`backend/src/graphql/resolvers/messenger.ts`);
@@ -212,13 +203,10 @@ never transition), `messengerDeclineInvitation` deletes the row — scoped to
 `state='invited'` only, so it can't double as a member-removal backdoor or a
 ban escape. The client auto-accepts when a user opens a chat for a channel
 where `myMemberState === "invited"` (`views/_Common/Study/StudyChat.js:499`).
-There is currently **no dedicated UI that calls `inviteMembers`** (the
-controller method exists at `MessengerController.js:825`); the invite-link flow
-is what users actually use.
 
 **Invite authorization (2026-06-12).** `messengerInviteMembers` is gated by
 `canUserInvite(db, channelUrl, userId)` (`backend/src/messaging/members.ts`):
-**operators may always invite**; a *joined* member may invite only when the
+In eligible groups operators may invite. A *joined* member may invite only when the
 channel metadata flag **`membersCanInvite === true`** is set; non-members and
 non-joined states (invited/requested/banned) are refused. Operators toggle the
 flag via the `membersCanInvite: Boolean` arg on `messengerUpdateChannel`
@@ -309,11 +297,14 @@ hosting all in-group surfaces (`views/_Common/Study/StudyHall.js:43`):
 
 **Live chat** (`views/_Common/Study/StudyChat.js`):
 
-- History: `loadGroupMessages` (newest 30, oldest-first for the UI), infinite
-  upward scroll via an IntersectionObserver on the oldest rendered message →
-  `loadPreviousMessages` (`StudyChat.js:397`).
-- Read state: opening the chat calls `channel.markAsRead()` (socket
-  `mark_read`); an "unread" divider is drawn at `channel.myLastRead`.
+- History pages contain up to 30 roots ordered by time and ID. Scrolling
+  up loads older roots. After room synchronization on the first connection
+  and each reconnect, the client refreshes the loaded range and open
+  thread. Reply IDs keep concurrent broadcasts and retries from counting
+  twice. Deleted replies are excluded.
+- Viewing the newest root sends its ID with `mark_read`. A stale cursor
+  cannot move the read position backwards. Mobile drawers suspend read
+  observation. Other sessions receive the update.
 - Plain messages post with `customType: "comment"`; the Advanced Editor
   (ReactQuill) posts rich HTML with `customType: "formatted_comment"`
   (`StudyChat.js:72-132`).
@@ -536,14 +527,14 @@ DMs are channels with `custom_type = 'DM'` between exactly two users.
   messages (`resolvers/messenger.ts:204`); the controller maps it to
   `{otherUserId: {unread, channel}}` (`loadUnreadDMs`) and stores it in
   `states.studyGroup.unreadDMs`. Live updates: on every send the server emits
-  `unread_count_changed` to the room; `mark_read` returns a unicast
+  `unread_count_changed` to the room. `mark_read` sends all of the reader's sockets
   `unread_count_changed` with the fresh count
   (`backend/src/realtime/handlers/read.ts`). The client debounces bursts
   ~500ms, then refetches and dispatches `unreadMessageCountChanged`
   (`MessengerController.js:208`) — consumed by the sidebar/bar badges
   (`UnreadDMCount`, `StudyGroupBar.js:556`).
 - Unread semantics: top-level, non-deleted messages newer than the member's
-  `last_read_at`, authored by someone else (`readstate.ts:58`).
+  read cursor, authored by someone else (`readstate.ts`).
 
 ---
 
@@ -573,7 +564,8 @@ only** (`BotPlugin`, `StudyGroupBar.js:414`); choosing a bot calls the
 operator-gated) removes it. Plugged bots render as BOT-badged circles in the
 bar and are filtered out of human rosters/member lists (`metaData.isBot`).
 
-**Reply loop.** Every successful human `send_message` fires
+**Reply loop.** With `BOT_REALTIME_RESPONDER_ENABLED=true`, a newly inserted
+message in a channel without explicit policy triggers
 `maybeBotReply(db, channelUrl, msg)` (fire-and-forget,
 `backend/src/realtime/handlers/message.ts:113`;
 `backend/src/realtime/botResponder.ts:87`):
@@ -609,15 +601,16 @@ responder/scheduler post server-side and don't need sockets.
 (`backend/src/realtime/server.ts:179`), optional Redis adapter for
 multi-instance. Handshake auth: `{userId, token}` → `messenger_users` row →
 `bom_user_token` check (or bot token). On connect the socket joins a room per
-joined channel and presence flips online; on disconnect, offline +
-`last_seen_at` stamped.
+joined, readable channel. Personal, channel and secondary subscriptions
+use separate internal room names. Removal invalidates pending admissions
+and evicts both channel subscriptions on every connected device.
+The first live connection marks the reader online and the
+last disconnect marks them offline and stamps `last_seen_at`.
 
-**Presence** (`backend/src/messaging/presence.ts`): Redis `presence:online`
-set + per-user 90s heartbeat TTL key (crash-safe), with an in-process Set
-fallback when Redis is absent (single-instance only; see backlog #8 — presence
-is per-user, so closing one of multiple tabs broadcasts a false offline).
-`user_presence` is broadcast to every room the user belongs to on
-connect/disconnect; the client patches the cached member's `connectionStatus`
+**Presence** (`backend/src/messaging/presence.ts`) tracks live sockets with
+90-second leases in Redis or in memory on a single instance.
+`user_presence` reaches current rooms on online/offline transitions.
+The client patches the cached member's `connectionStatus`
 in place and fires `memberPresenceChanged` (`MessengerController.js:228`) —
 this replaced the 60s roster poll (parity task 12).
 
@@ -625,26 +618,27 @@ this replaced the 60s roster poll (parity task 12).
 
 | Client → server | Payload | Handler |
 |---|---|---|
-| `send_message` | `{channelUrl, message, link?, highlights?, data?, customType?, parentMessageId?}` | `handlers/message.ts` (mute-gated; triggers bot reply) |
+| `send_message` | `{channelUrl, message, clientMessageId?, link?, highlights?, data?, customType?, parentMessageId?}` | `handlers/message.ts` checks access and mute state even on retry. After a 10-second acknowledgement timeout, retry unchanged with the same UUID. |
 | `edit_message` | `{channelUrl, messageId, message?, customType?}` | `handlers/message.ts` |
 | `delete_message` | `{channelUrl, messageId}` | soft delete (`is_deleted=1`) |
 | `add_reaction` / `remove_reaction` | `{channelUrl, messageId, reactionKey}` | `handlers/reaction.ts` |
 | `typing_start` / `typing_stop` | `{channelUrl}` | `handlers/typing.ts` (broadcast, sender excluded) |
-| `mark_read` | `{channelUrl}` | `handlers/read.ts` (stamps `last_read_at`) |
+| `mark_read` | `{channelUrl, throughMessageId?}` | `handlers/read.ts` validates membership and advances the cursor |
 | `fire_action` | `{channelUrl, action}` | `handlers/action.ts` (pure broadcast, sender excluded) |
 | `update_state` | `{activeGroup}` | persists user metadata; no broadcast (`activeCall` gone with voice calls, 2026-06-12) |
 
 | Server → client | Scope | Client effect (`MessengerController.setupEventHandlers`) |
 |---|---|---|
+| `rooms_ready` | connecting socket | Refresh the loaded discussion after membership synchronization |
 | `message_received` | room (incl. sender) | `addMessage` / `addMessageToThread<id>` / `addMessageToPage-<slug>` + `fireMessage` (speech bubbles) |
 | `message_updated` | room | `updateMessage` / `updateMessageInThread<id>` / `updateMessageToPage-<slug>` |
-| `message_deleted` | room | currently a logged no-op (legacy parity) |
+| `message_deleted` | room | dispatches `messengerMessageDeleted` with channel and message ID |
 | `typing` | room minus sender | `typingStatusUpdated` → `states.studyGroup.typers` |
 | `reaction_changed` | room | `reactTo<messageId>` with full snapshot |
 | `channel_action` | room minus sender | `fireStudyGroupAction` → `processStudyGroupEvent` (page-position sync, typing locations, user summaries) |
 | `membership_changed` | room | refresh the cached channel (`refreshChannel`) |
 | `user_joined` / `user_left` | room | refresh the cached channel |
-| `unread_count_changed` | room (on send) / unicast (on mark_read) | debounced ~500ms → `loadUnreadDMs` + `unreadMessageCountChanged` |
+| `unread_count_changed` | room on send / reader's devices on mark_read | debounced ~500ms → `loadUnreadDMs` + `unreadMessageCountChanged` |
 | `user_presence` | every room of the user | patch `connectionStatus` + `memberPresenceChanged` |
 
 GraphQL membership mutations emit the same events through the `RealtimeBus`
@@ -714,13 +708,14 @@ applied in `backend/src/data/loaders/socialsignin.ts:91`).
 `requestedUsers` query, and the `messengerChannelBannedMembers` query.
 `messengerInviteMembers` is gated by `canUserInvite` (operator, or joined
 member when the channel's `membersCanInvite` metadata flag is set — §3).
-Gaps to be aware of: `messengerAcceptInvitation`/`Decline` accept an arbitrary
-`userId` arg without verifying it matches the bearer (mitigated: both are now
-scoped to `state='invited'` rows, so decline can no longer remove joined
-members or banned rows), and `messengerUpdateUser`/`messengerUpdateUserMetadata`
-likewise act on the passed `userId`. Socket writes authenticate the
-*connection* but `send_message` does not verify channel membership beyond the
-mute check.
+Invitation acceptance and decline, user updates and metadata updates require
+the acting identity. Invitations must still be pending. Socket sends recheck
+channel policy, including root and reply permissions, at write time.
+Self lookups include preferences and notification state. Shared profiles
+and notification actors omit these fields. Current group activity is
+visible only to authorized group members. Study alert changes go through
+`setStudyAlertPreferences`. Home discards private posts, replies and
+linked content when membership is revoked or awaiting confirmation.
 
 **What guests see.** The home feed and featured groups (names, covers,
 member avatars/progress, latest messages of public/open channels), the masked
@@ -759,11 +754,12 @@ read-only as a second line of defense. (Temporary exception noted in memory:
    StudyGroupBar group list → "Create new study group"
    (`StudyGroupSelect.js:645`) → `messengerCreateChannel` (me as operator) →
    `generateGroupHash` mints a `bom_shortlinks` hash → Invite button →
-   InviteLink modal with `{origin}/invite/{hash}` + QR. A friend opens it,
-   previews members/conversation (`loadGroupsFromHash`), accepts → `joinGroup`
-   → group activates in their drawer.
+   enter the friend's @username and send the invitation → share the
+   `{origin}/invite/{hash}` link or QR code. The friend opens it,
+   sees a limited preview and can accept only a pending invitation for their
+   account. Forwarding the link grants no private access.
 
-4. **As a guest I receive an invite link and create an account.**
+4. **As a guest I receive an open group invite link and create an account.**
    `/invite/:hash` → Accept → "account required" panel → Sign up (social or
    form) → `tokensignin` auto-provisions my `messenger_users` row → the effect
    on `currentUser` re-triggers `handleAccept` → joined and dropped into the
@@ -800,7 +796,8 @@ read-only as a second line of defense. (Temporary exception noted in memory:
 9. **As an operator I plug StudyBuddy into my group.**
    StudyGroupBar plug icon (operator-only) → `botlist` (study bots for my
    language) → pick StudyBuddy → `addBot` mutation (operator gate + study-bot
-   registry check) → `user_joined` fires, bot circle appears. Next human
+   registry check) → `user_joined` fires, bot circle appears. With the
+   realtime responder enabled in a group without explicit policy, a new human
    message triggers `maybeBotReply`: history → Mastra agent (persona from
    `bom_bot.persona`) → reply posted and broadcast like any message. Canned
    starter questions appear above comment inputs while a bot is present.
@@ -834,15 +831,17 @@ read-only as a second line of defense. (Temporary exception noted in memory:
     opens the same inside the StudyHall chat.
 
 14. **As a reader I check the leaderboard without exposing private users.**
-    `leaderboard` ranks active users by completion; users not in any
-    public/open group come back masked (`Jo████hn`, neutral avatar) — the
+    `leaderboard` ranks active users by completion. Readers without membership in
+    a discoverable public/open group come back masked (`Jo████hn`, neutral avatar) — the
     UI tints masked avatars deterministically; bots are excluded.
 
 15. **As a curious reader I watch the Reformers debate.**
-    The community-bot scheduler posts a scripture discussion prompt to the
-    Reformers channel on its cron, then each persona bot (Luther, Calvin, …)
-    comments via its Mastra agent. The channel is a public group in the feed,
-    so its conversation surfaces in `homefeed` like any other group's.
+    I open the unlisted beta directly at `/home/feed`. The Reformers channel
+    has fixed membership and stays out of ordinary discovery. Anyone can
+    read, and signed-in audience members can reply and react. Only channel
+    members can start discussions. Opening the feed grants no membership.
+    Scheduled bot posts require separate server configuration, including
+    `BOT_SCHEDULER_ENABLED=true`. The beta access gate does not enable them.
 
 ---
 
@@ -851,7 +850,8 @@ read-only as a second line of defense. (Temporary exception noted in memory:
 | Table | Purpose |
 |---|---|
 | `messenger_channels` | groups + DMs (custom_type, metadata, lang) |
-| `messenger_members` | membership (role, state, is_muted, last_read_at) |
+| `messenger_members` | membership (role, state, is_muted, last_read_at, last_read_message_id) |
+| `messenger_send_receipts` | sender, channel and client UUID identify a payload hash and durable message ID |
 | `messenger_messages` | messages (custom_type = page slug for page comments; link_* columns; metadata JSON for mentions; parent_message_id; is_deleted) |
 | `messenger_highlights` | ordered quote spans per message |
 | `messenger_reactions` | (message_id, user_id, reaction_key) |

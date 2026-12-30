@@ -31,6 +31,8 @@ import Loader, { CalmLoader } from "src/views/_Common/Loader";
 import { useCalmLoading } from "src/hooks/useCalmLoading";
 import { seedDictionary } from "src/models/labelSeed";
 import { appControllerReducer, appInit } from "src/models/appController";
+import { messengerAccess } from "src/models/featureFlags";
+import { AppModal } from "./AppModal";
 import { MessengerProvider } from "src/contexts/MessengerContext";
 import { AppControllerProvider } from "src/contexts/AppControllerContext";
 import ScripturePopup from "src/views/_Common/ScripturePopup";
@@ -86,6 +88,8 @@ function ScrollToTopOnPageChange() {
 }
 
 function Main(props) {
+  const { pathname } = useLocation();
+  const { runtime } = messengerAccess(window.location.host, pathname);
   
   // This is the main App Controller
   const [apiFailure, setApiFailed] = useState(false);
@@ -122,6 +126,7 @@ function Main(props) {
 
   useEffect(() => {
 
+    if (!runtime) return undefined;
     window.removeEventListener("fireStudyGroupAction", fireStudyGroupAction, false);
     window.addEventListener("fireStudyGroupAction", fireStudyGroupAction, false);
 
@@ -138,7 +143,16 @@ function Main(props) {
 
     // (A beforeunload `closetab` beacon used to be sent here. It was rejected with HTTP 415 on
     // every page and the backend resolver was a no-op, so it was removed — ClickUp 14ymvzx7x1q.)
-  }, []);
+
+    // Main is mounted once per page, but a remount (HMR, a future StrictMode) re-ran this with new
+    // closures and the remove-before-add above could not reach the old ones: detach on unmount.
+    return () => {
+      window.removeEventListener("fireStudyGroupAction", fireStudyGroupAction, false);
+      window.removeEventListener("fireMessage", firedMessage, false);
+      window.removeEventListener("typingStatusUpdated", setTypers, false);
+      window.removeEventListener("visibilitychange", handleVisibilityChange, false);
+    };
+  }, [runtime]);
 
 
   useEffect(() => {
@@ -195,7 +209,7 @@ function Main(props) {
   // ever shows; when it does show it stays long enough not to flash.
   const startupLoading =
     !appController.preLoad ||
-    !!(appController.states.user.user && appController.messenger === null);
+    !!(appController.states.user.user && appController.messenger === null && !/^\/invite\/[\w-]+\/?$/.test(pathname));
   const startupPhase = useCalmLoading(startupLoading);
 
   if (apiFailure)
@@ -212,7 +226,8 @@ function Main(props) {
 
   return (
     <AppControllerProvider appController={appController}>
-    <MessengerProvider appController={appController}>
+    <MessengerProvider appController={appController} enabled={runtime}>
+      <AppModal />
       <div className={"body"+(lang ? " "+lang: "") + (isDev ? " dev" : "")}>
         <SkipLink />
         {/* app-wide scripture lookup: any scripture_link / RefPill click lands here */}

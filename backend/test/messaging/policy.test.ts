@@ -20,6 +20,13 @@ const flagship = (overrides: Partial<Parameters<typeof computeChannelCapabilitie
     ...overrides,
   });
 
+test('a private audience requires membership even for authenticated interactions', () => {
+  expect(flagship({ visibility: 'private', authenticated: true, rootPostPolicy: 'authenticated' })).toEqual({
+    canRead: false, canJoin: false, canRequestMembership: false,
+    canPostRoot: false, canReply: false, canReact: false,
+  });
+});
+
 describe('fixed public study-group policy', () => {
   test('anonymous readers can read but cannot join or write', () => {
     expect(flagship()).toEqual({

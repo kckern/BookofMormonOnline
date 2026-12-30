@@ -222,6 +222,7 @@
 }
 
 .groupListItemContent {
+  min-width: 0;
   cursor: pointer;
   flex-grow: 1;
   flex-shrink: 1;

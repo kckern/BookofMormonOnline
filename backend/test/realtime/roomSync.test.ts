@@ -10,6 +10,10 @@
  * The server side seeds only the personal `user:<id>` room (exactly what
  * server.ts guarantees at connect); joinRoom/leaveRoom must reach the user's
  * sockets through it.
+ *
+ * For the same mechanics through the REAL initRealtime() (auth, connect-time
+ * rooms, presence, kick resolvers) see lifecycle.test.ts and its helper
+ * test/helpers/realtimeServer.ts — also token-free.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,6 +21,7 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import { Server as IoServer } from 'socket.io';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import { setIo, getBus } from '../../src/realtime/RealtimeBus.js';
+import { channelRoom } from '../../src/realtime/rooms.js';
 
 let httpServer: HttpServer;
 let io: IoServer;
@@ -76,7 +81,7 @@ afterAll(async () => {
 describe('RealtimeBus room sync', () => {
   it('a socket not in the channel room does not receive its broadcasts', async () => {
     const a = await connectClient();
-    getBus().emit('probe', CHANNEL, { n: 1 });
+    getBus().emit('probe', channelRoom(CHANNEL), { n: 1 });
     expect(await probe(a, 'probe')).toBe('timeout');
   });
 
@@ -89,7 +94,7 @@ describe('RealtimeBus room sync', () => {
 
     const gotA = waitFor<{ n: number }>(a, 'probe');
     const gotB = waitFor<{ n: number }>(b, 'probe');
-    getBus().emit('probe', CHANNEL, { n: 2 });
+    getBus().emit('probe', channelRoom(CHANNEL), { n: 2 });
     expect((await gotA).n).toBe(2);
     expect((await gotB).n).toBe(2);
   });
@@ -102,7 +107,7 @@ describe('RealtimeBus room sync', () => {
     getBus().leaveRoom(USER, CHANNEL);
     await delay(50);
 
-    getBus().emit('probe', CHANNEL, { n: 3 });
+    getBus().emit('probe', channelRoom(CHANNEL), { n: 3 });
     expect(await probe(a, 'probe')).toBe('timeout');
   });
 

@@ -1,7 +1,12 @@
+import { profileMetadata } from '../messaging/profileMetadata.js';
 import type { Kysely } from 'kysely';
 import type { DB } from '../../codegen/db.js';
 import type { NotificationDTO } from '../messaging/notifications.js';
 import type { UserDTO } from '../messaging/dto.js';  // UserDTO has user_id, NOT id
+
+function actorProfile(actor: UserDTO | null) {
+  return actor ? { ...actor, metadata: profileMetadata(actor.metadata) } : null;
+}
 
 export interface NotificationPayload {
   text: string;
@@ -32,7 +37,7 @@ export async function persistNotification(
       type: input.type,
       actor_id: input.actorId,
       dedupe_key: input.dedupeKey,
-      payload: JSON.stringify(input.payload),
+      payload: JSON.stringify({ ...input.payload, actor: actorProfile(input.payload.actor) }),
       created_at: input.createdAt ?? new Date(),
     })
     .executeTakeFirst();
@@ -49,7 +54,7 @@ export function rowToDTO(row: {
   return {
     id: row.dedupe_key,
     type: row.type,
-    actor: p.actor,
+    actor: actorProfile(p.actor),
     channel_url: p.channel_url,
     message_id: p.message_id,
     text: p.text,

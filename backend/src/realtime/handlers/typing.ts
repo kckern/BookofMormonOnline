@@ -18,6 +18,7 @@
  */
 
 import type { Server, Socket } from 'socket.io';
+import { channelRoom } from '../rooms.js';
 import { getDb } from '../../data/db.js';
 import { getChannelAccess } from '../../messaging/policy.js';
 import { consumeRealtimeRateLimit } from '../rateLimit.js';
@@ -39,10 +40,10 @@ export function register(socket: Socket, _io: Server): void {
   socket.on('typing_start', async (payload: TypingPayload) => {
     if (!user || !payload?.channelUrl) return;
     const access = await getChannelAccess(getDb(), payload.channelUrl, user.userId);
-    if (!access.joined || !(await consumeRealtimeRateLimit(user.userId, 'typing', 60, 60))) return;
+    if (!access.joined || !access.canRead || !(await consumeRealtimeRateLimit(user.userId, 'typing', 60, 60))) return;
 
     // Exclude sender — they already know they're typing.
-    socket.to(payload.channelUrl).emit('typing', {
+    socket.to(channelRoom(payload.channelUrl)).emit('typing', {
       channelUrl: payload.channelUrl,
       userId: user.userId,
       isTyping: true,
@@ -52,9 +53,10 @@ export function register(socket: Socket, _io: Server): void {
   // ── typing_stop ───────────────────────────────────────────────────────────
   socket.on('typing_stop', async (payload: TypingPayload) => {
     if (!user || !payload?.channelUrl) return;
-    if (!(await getChannelAccess(getDb(), payload.channelUrl, user.userId)).joined) return;
+    const access = await getChannelAccess(getDb(), payload.channelUrl, user.userId);
+    if (!access.joined || !access.canRead) return;
 
-    socket.to(payload.channelUrl).emit('typing', {
+    socket.to(channelRoom(payload.channelUrl)).emit('typing', {
       channelUrl: payload.channelUrl,
       userId: user.userId,
       isTyping: false,

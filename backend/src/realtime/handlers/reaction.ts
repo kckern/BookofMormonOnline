@@ -19,6 +19,7 @@
 
 import type { Server, Socket } from 'socket.io';
 import { getDb } from '../../data/db.js';
+import { countChat } from '../studyChatStats.js';
 import { addReaction, removeReaction, getReactions } from '../../messaging/reactions.js';
 import { pushNotificationForEvent } from '../../messaging/notifications.js';
 import { allowsRealtimeClientWrite, emitPublicChannelEvent, getChannelAccess } from '../../messaging/policy.js';
@@ -97,7 +98,7 @@ export function register(socket: Socket, _io: Server): void {
       ack?.({ success: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error('[handler:add_reaction]', message);
+      countChat('reaction_error');
       ack?.({ success: false, error: message });
     }
   });
@@ -137,7 +138,7 @@ export function register(socket: Socket, _io: Server): void {
       ack?.({ success: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error('[handler:remove_reaction]', message);
+      countChat('reaction_error');
       ack?.({ success: false, error: message });
     }
   });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isMessengerNavigationEnabled, HIDE_HOME_NAV } from '../../models/featureFlags';
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { assetUrl } from "models/BoMOnlineAPI";
 import { isMobile, label, tokenImage } from "models/Utils.js";
 import UserAvatar from "src/components/UserAvatar";
@@ -17,10 +17,9 @@ import green from "src/views/User/svg/green.svg";
 import yellow from "src/views/User/svg/yellow.svg";
 import labelOr from "src/views/Home/tiles/_ds/labelOr";
 
-// Feature flag - messaging disabled until Phase 5 data migration
-const USE_MESSENGER = isMessengerNavigationEnabled();
 
 function Header({ isReady }) {
+  const USE_MESSENGER = isMessengerNavigationEnabled();
   const appController = useAppController();
   let dynamicContent = null;
   let homeLink = (
@@ -31,7 +30,7 @@ function Header({ isReady }) {
   if (isReady && appController.states?.user?.user) {
     dynamicContent = (
       <>
-        <Notifications />
+        {USE_MESSENGER && <Notifications />}
         {USE_MESSENGER && <StudyGroupBar />}
       </>
     );
@@ -69,6 +68,7 @@ export default Header;
 
 
 function MobileHeader() {
+  const USE_MESSENGER = isMessengerNavigationEnabled();
   const appController = useAppController();
   let tokenImg = tokenImage();
    let loadingImg = `${assetUrl}/interface/gif/circleload`;
@@ -114,11 +114,11 @@ function MobileHeader() {
 
 
   return (
-    <Link to={"/home/user"}>
     <div
       id="header"
       className="heading-bar mobile noselect"
     >
+      <Link className="mobileProfileLink" to="/home/user">
       <div className="logoheader">
         <img src={`${assetUrl}/interface/logo`} alt="" />
         <div>{label("home_title")}</div>
@@ -159,8 +159,9 @@ function MobileHeader() {
         </div>
         <UserAvatar userId={appController.states?.user?.user} profileUrl={img} size={40} />
       </div>
-    </div>
       </Link>
+      {USE_MESSENGER && appController.states?.user?.user && <Notifications />}
+    </div>
 
   )
 }
@@ -202,6 +203,7 @@ function Notifications() {
 
 function NotificationList() {
   const appController = useAppController();
+  const navigate = useNavigate();
   const { items = [], loading, overflow = 0 } = appController.states.notification;
   const hasUnread = items.some((n) => !n.is_read);
 
@@ -217,13 +219,10 @@ function NotificationList() {
   // Navigate to the notification target, mark it read, and close the dropdown.
   const handleClick = (n) => {
     appController.functions.markNotificationRead(n.id);
-    let slug = null;
-    if (n.channel_url && n.message_id) {
-      slug = `group/${n.channel_url}/${n.message_id}`;
-    } else if (n.channel_url) {
-      slug = `group/${n.channel_url}`;
+    if (n.channel_url) {
+      const target = "/group/" + encodeURIComponent(n.channel_url);
+      navigate(n.message_id ? target + "/" + encodeURIComponent(n.message_id) : target);
     }
-    if (slug) appController.functions.setSlug(slug);
     appController.functions.openNotification(false);
   };
 

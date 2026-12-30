@@ -11,8 +11,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import MessengerController from "src/models/MessengerController";
 import { isMessengerEnabled } from "src/models/featureFlags";
-
-const USE_MESSENGER = isMessengerEnabled();
+import { refreshNotifications } from "src/models/appController";
 
 // Signed-out / messaging-disabled stub. Same surface the legacy
 // createChatController no-op branch exposed; also the bridge's value after
@@ -57,7 +56,7 @@ const defaultFactory = (userId, accessToken, appController) =>
 export const MessengerContext = createContext(null);
 export const useMessenger = () => useContext(MessengerContext);
 
-export function MessengerProvider({ appController, children, createController = defaultFactory }) {
+export function MessengerProvider({ appController, children, enabled = isMessengerEnabled(), createController = defaultFactory }) {
   const [controller, setController] = useState(null);
 
   // The appController object is recreated by spread on every dispatch; keep a
@@ -71,10 +70,20 @@ export function MessengerProvider({ appController, children, createController = 
   const token = appController.states.user.token || appController.states.user.social?.access_token || null;
 
   useEffect(() => {
+    const app = appRef.current;
+    const study = app.states.studyGroup;
+    const on = enabled && localStorage.getItem("studyModeOn") !== "false";
+    if (study && study.studyModeOn !== on) {
+      study.studyModeOn = on;
+      app.functions.messengerBridgeChanged?.();
+    }
+  }, [enabled]);
+
+  useEffect(() => {
     if (!socialUserId) return undefined;
     const app = appRef.current;
 
-    if (!USE_MESSENGER) {
+    if (!enabled) {
       app.messenger = noopController(socialUserId);
       app.functions.messengerBridgeChanged?.();
       return undefined;
@@ -97,19 +106,22 @@ export function MessengerProvider({ appController, children, createController = 
       })
       .catch((e) => console.warn("Messenger: study-group bootstrap failed", e));
 
-    // Seed the bell badge with the unread notification count (one fetch on
-    // boot; thereafter the badge is patched in place by socket pushes — no
-    // polling). The full feed is loaded lazily when the bell is opened.
-    ctrl
-      .loadNotificationUnreadCount()
-      .then((count) => {
-        if (cancelled) return;
-        appRef.current.functions.setNotificationUnreadCount(count);
-      })
-      .catch((e) => console.warn("Messenger: notification count bootstrap failed", e));
+    const bell = app.states.notification;
+    refreshNotifications(app);
 
     return () => {
       cancelled = true;
+      const states = appRef.current.states;
+      if (states.studyGroup) Object.assign(states.studyGroup, {
+        activeGroup: null, activeGroupOperators: [], groupList: [], pendingGroupUrls: [],
+        isDrawerOpen: false, isGroupListOpen: false, isMobileChat: false,
+        action: {}, liveMessageQueue: {}, unreadDMs: {}, typers: {},
+      });
+      if (states.parentMessage) states.parentMessage.message = false;
+      if (bell) Object.assign(bell, {
+        version: (bell.version || 0) + 1, items: [], unreadCount: 0, overflow: 0,
+        loading: false, expanded: false, isNotificationOpen: false,
+      });
       try {
         ctrl.disconnect();
       } catch (e) {
@@ -124,10 +136,10 @@ export function MessengerProvider({ appController, children, createController = 
     // createController is intentionally omitted: a stable factory is part of
     // the provider contract (tests pass a constant; prod uses defaultFactory).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socialUserId, token]);
+  }, [socialUserId, token, enabled]);
 
   return (
-    <MessengerContext.Provider value={controller || noopController(socialUserId)}>
+    <MessengerContext.Provider value={(enabled && controller) || noopController(socialUserId)}>
       {children}
     </MessengerContext.Provider>
   );

@@ -699,6 +699,7 @@ export type MessengerThreadInfo = {
   __typename?: 'MessengerThreadInfo';
   most_replied_users?: Maybe<Array<Maybe<MessengerUser>>>;
   reply_count?: Maybe<Scalars['Int']['output']>;
+  reply_ids?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
 };
 
 export type MessengerUnreadDm = {
@@ -759,6 +760,7 @@ export type Mutation = {
   requestPasswordReset?: Maybe<Scalars['Boolean']['output']>;
   requestToJoinGroup?: Maybe<JoinedGroup>;
   resetPassword?: Maybe<SignIn>;
+  setStudyAlertPreferences?: Maybe<StudyAlertPreferences>;
   shortlink?: Maybe<Shortlinks>;
   signout?: Maybe<Scalars['Boolean']['output']>;
   signup?: Maybe<SignIn>;
@@ -964,6 +966,15 @@ export type MutationRequestToJoinGroupArgs = {
 export type MutationResetPasswordArgs = {
   password?: InputMaybe<Scalars['String']['input']>;
   token?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationSetStudyAlertPreferencesArgs = {
+  channelUrl?: InputMaybe<Scalars['String']['input']>;
+  muted?: InputMaybe<Scalars['Boolean']['input']>;
+  prompted?: InputMaybe<Scalars['Boolean']['input']>;
+  receive?: InputMaybe<Scalars['Boolean']['input']>;
+  share?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -1272,6 +1283,10 @@ export type Query = {
   group?: Maybe<Array<Maybe<Group>>>;
   highlight?: Maybe<HighlightRange>;
   history?: Maybe<Array<Maybe<HistoricalDocument>>>;
+  /**
+   * sort: "recent" (default; newest first) or "variety" (capped re-rank for author/channel/passage
+   * variety, docs/specs/2026-11-30-feed-variety-sort.md). Ignored in message deep-link mode.
+   */
   homefeed?: Maybe<HomeFeed>;
   homegroups?: Maybe<Array<Maybe<HomeGroup>>>;
   homesampler?: Maybe<HomeSampler>;
@@ -1332,6 +1347,7 @@ export type Query = {
   socialsignin?: Maybe<SignIn>;
   sourceUsage?: Maybe<Scalars['Float']['output']>;
   sources?: Maybe<Array<Maybe<Source>>>;
+  studyAlertPreferences?: Maybe<StudyAlertPreferences>;
   studygrouphistory?: Maybe<StudyGroupHistory>;
   studylog?: Maybe<StudyLog>;
   test?: Maybe<Test>;
@@ -1423,6 +1439,7 @@ export type QueryHistoryArgs = {
 export type QueryHomefeedArgs = {
   channel?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   message?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  sort?: InputMaybe<Scalars['String']['input']>;
   token?: InputMaybe<Scalars['String']['input']>;
   unlisted?: InputMaybe<Scalars['Boolean']['input']>;
 };
@@ -2109,6 +2126,23 @@ export type StartPlanInput = {
   title?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type StudyAlertGroup = {
+  __typename?: 'StudyAlertGroup';
+  channelUrl: Scalars['String']['output'];
+  muted: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type StudyAlertPreferences = {
+  __typename?: 'StudyAlertPreferences';
+  /** The caller's joined groups that study alerts apply to (eligible types only). */
+  groups: Array<StudyAlertGroup>;
+  mutedGroups: Array<Scalars['String']['output']>;
+  prompted: Scalars['Boolean']['output'];
+  receive: Scalars['Boolean']['output'];
+  share: Scalars['Boolean']['output'];
+};
+
 export type StudyGroup = {
   __typename?: 'StudyGroup';
   channel_url?: Maybe<Scalars['String']['output']>;
@@ -2445,6 +2479,8 @@ export type ResolversTypes = {
   Source: ResolverTypeWrapper<Partial<Source>>;
   StartPlanInput: ResolverTypeWrapper<Partial<StartPlanInput>>;
   String: ResolverTypeWrapper<Partial<Scalars['String']['output']>>;
+  StudyAlertGroup: ResolverTypeWrapper<Partial<StudyAlertGroup>>;
+  StudyAlertPreferences: ResolverTypeWrapper<Partial<StudyAlertPreferences>>;
   StudyGroup: ResolverTypeWrapper<Partial<StudyGroup>>;
   StudyGroupHistory: ResolverTypeWrapper<Partial<StudyGroupHistory>>;
   StudyLog: ResolverTypeWrapper<Partial<StudyLog>>;
@@ -2577,6 +2613,8 @@ export type ResolversParentTypes = {
   Source: Partial<Source>;
   StartPlanInput: Partial<StartPlanInput>;
   String: Partial<Scalars['String']['output']>;
+  StudyAlertGroup: Partial<StudyAlertGroup>;
+  StudyAlertPreferences: Partial<StudyAlertPreferences>;
   StudyGroup: Partial<StudyGroup>;
   StudyGroupHistory: Partial<StudyGroupHistory>;
   StudyLog: Partial<StudyLog>;
@@ -3221,6 +3259,7 @@ export type MessengerReactionResolvers<ContextType = AppContext, ParentType exte
 export type MessengerThreadInfoResolvers<ContextType = AppContext, ParentType extends ResolversParentTypes['MessengerThreadInfo'] = ResolversParentTypes['MessengerThreadInfo']> = {
   most_replied_users?: Resolver<Maybe<Array<Maybe<ResolversTypes['MessengerUser']>>>, ParentType, ContextType>;
   reply_count?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  reply_ids?: Resolver<Maybe<Array<Maybe<ResolversTypes['String']>>>, ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
@@ -3281,6 +3320,7 @@ export type MutationResolvers<ContextType = AppContext, ParentType extends Resol
   requestPasswordReset?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType, Partial<MutationRequestPasswordResetArgs>>;
   requestToJoinGroup?: Resolver<Maybe<ResolversTypes['JoinedGroup']>, ParentType, ContextType, Partial<MutationRequestToJoinGroupArgs>>;
   resetPassword?: Resolver<Maybe<ResolversTypes['SignIn']>, ParentType, ContextType, Partial<MutationResetPasswordArgs>>;
+  setStudyAlertPreferences?: Resolver<Maybe<ResolversTypes['StudyAlertPreferences']>, ParentType, ContextType, Partial<MutationSetStudyAlertPreferencesArgs>>;
   shortlink?: Resolver<Maybe<ResolversTypes['Shortlinks']>, ParentType, ContextType, Partial<MutationShortlinkArgs>>;
   signout?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType, Partial<MutationSignoutArgs>>;
   signup?: Resolver<Maybe<ResolversTypes['SignIn']>, ParentType, ContextType, Partial<MutationSignupArgs>>;
@@ -3594,6 +3634,7 @@ export type QueryResolvers<ContextType = AppContext, ParentType extends Resolver
   socialsignin?: Resolver<Maybe<ResolversTypes['SignIn']>, ParentType, ContextType, Partial<QuerySocialsigninArgs>>;
   sourceUsage?: Resolver<Maybe<ResolversTypes['Float']>, ParentType, ContextType, Partial<QuerySourceUsageArgs>>;
   sources?: Resolver<Maybe<Array<Maybe<ResolversTypes['Source']>>>, ParentType, ContextType, Partial<QuerySourcesArgs>>;
+  studyAlertPreferences?: Resolver<Maybe<ResolversTypes['StudyAlertPreferences']>, ParentType, ContextType>;
   studygrouphistory?: Resolver<Maybe<ResolversTypes['StudyGroupHistory']>, ParentType, ContextType, Partial<QueryStudygrouphistoryArgs>>;
   studylog?: Resolver<Maybe<ResolversTypes['StudyLog']>, ParentType, ContextType, Partial<QueryStudylogArgs>>;
   test?: Resolver<Maybe<ResolversTypes['Test']>, ParentType, ContextType>;
@@ -3918,6 +3959,22 @@ export type SourceResolvers<ContextType = AppContext, ParentType extends Resolve
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 };
 
+export type StudyAlertGroupResolvers<ContextType = AppContext, ParentType extends ResolversParentTypes['StudyAlertGroup'] = ResolversParentTypes['StudyAlertGroup']> = {
+  channelUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  muted?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
+export type StudyAlertPreferencesResolvers<ContextType = AppContext, ParentType extends ResolversParentTypes['StudyAlertPreferences'] = ResolversParentTypes['StudyAlertPreferences']> = {
+  groups?: Resolver<Array<ResolversTypes['StudyAlertGroup']>, ParentType, ContextType>;
+  mutedGroups?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  prompted?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  receive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  share?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+};
+
 export type StudyGroupResolvers<ContextType = AppContext, ParentType extends ResolversParentTypes['StudyGroup'] = ResolversParentTypes['StudyGroup']> = {
   channel_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   cover_url?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -4163,6 +4220,8 @@ export type Resolvers<ContextType = AppContext> = {
   SignIn?: SignInResolvers<ContextType>;
   Social?: SocialResolvers<ContextType>;
   Source?: SourceResolvers<ContextType>;
+  StudyAlertGroup?: StudyAlertGroupResolvers<ContextType>;
+  StudyAlertPreferences?: StudyAlertPreferencesResolvers<ContextType>;
   StudyGroup?: StudyGroupResolvers<ContextType>;
   StudyGroupHistory?: StudyGroupHistoryResolvers<ContextType>;
   StudyLog?: StudyLogResolvers<ContextType>;

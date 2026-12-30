@@ -69,11 +69,18 @@ const MESSAGE_FIELDS = `
   link_type
   link_target
   parent_message_id
-  thread_info { reply_count most_replied_users { user_id nickname profile_url is_bot } }
+  thread_info { reply_count reply_ids most_replied_users { user_id nickname profile_url is_bot } }
   reactions { reaction_key user_ids }
   created_at
   updated_at
 `;
+
+function historyRows(result, field) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('History unavailable');
+  if (!Object.hasOwn(result, field)) return [];
+  if (!Array.isArray(result[field])) throw new Error('History unavailable');
+  return result[field];
+}
 
 export default class MessengerController {
   constructor(serverUrl, userId, token, appController) {
@@ -82,6 +89,10 @@ export default class MessengerController {
     this.appController = appController;
     this.channels = new Map();
     this.publicSubscriptions = new Set();
+    this.membershipVersion = 0;
+    this.readVersion = 0;
+    this.latestReads = new Map();
+    this.channelVersions = new Map();
     // Synchronous stub so `sb.currentUser` is never null during the boot race:
     // connect() populates the real profile via a GraphQL roundtrip, but
     // getStudyGroups()->setStudyGroups() can resolve first, and
@@ -104,6 +115,7 @@ export default class MessengerController {
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       reconnectionAttempts: 10,
+      tryAllTransports: true,
       transports: ['websocket', 'polling']
     });
 
@@ -133,12 +145,33 @@ export default class MessengerController {
     // Connection events
     this.socket.on('connect', () => {
       console.log('Messenger: Connected via Socket.io');
+      if (this.hasConnected) this.reportStudy('reconnect');
+      if (this.missedAck) {
+        this.missedAck = false;
+        this.reportStudy('ack_missing');
+      }
+      this.roomsReady = false;
+      this.recheckingGroups = this.hasConnected || !!appController?.states?.studyGroup?.groupList?.length;
+      if (this.recheckingGroups) this.suspendPrivateGroups();
+      this.hasConnected = true;
       this.publicSubscriptions.forEach((channelUrl) => {
         this.socket.emit('subscribe_public_channel', { channelUrl });
       });
     });
     
+    this.socket.on('rooms_ready', () => {
+      if (!this.socket.connected || this.roomsReady || this.disposed) return;
+      this.roomsReady = true;
+      this.membershipVersion++;
+      if (this.recheckingGroups || appController?.states?.studyGroup?.groupList?.length) {
+        this.reconcileStudyGroups(this.socket.id);
+      }
+      window.dispatchEvent(new CustomEvent('messengerReconnected'));
+    });
+
     this.socket.on('disconnect', (reason) => {
+      clearTimeout(this.membershipRetry);
+      window.dispatchEvent(new CustomEvent('messengerDisconnected'));
       console.log('Messenger: Disconnected -', reason);
     });
     
@@ -191,6 +224,13 @@ export default class MessengerController {
 
     // Membership changed
     this.socket.on('membership_changed', async (data) => {
+      if (data.userId === this.userId && !data.role && data.muted === undefined &&
+          (!data.state || data.state === 'banned')) return;
+      if (data.userId === this.userId && data.state === 'approved') {
+        const group = await this.selectJoinedGroup(data.channelUrl);
+        if (group) window.dispatchEvent(new CustomEvent('studyGroupApproved', { detail: group.url }));
+        return;
+      }
       if (data.channelUrl) {
         const channel = this.channels.get(data.channelUrl);
         if (channel) {
@@ -213,9 +253,7 @@ export default class MessengerController {
       // the group from my list now — the server has already evicted my
       // sockets from the channel room, so no further live traffic arrives.
       if (user && user === this.userId) {
-        this.getStudyGroups()
-          .then((list) => appController.functions.setStudyGroups(list))
-          .catch(() => {});
+        this.revokeStudyGroup(channelUrl);
         return;
       }
       const channel = this.channels.get(channelUrl);
@@ -225,7 +263,16 @@ export default class MessengerController {
     });
 
     // Unread count changed
-    this.socket.on('unread_count_changed', () => {
+    this.socket.on('unread_count_changed', ({ channelUrl, unreadCount } = {}) => {
+      if (Number.isInteger(unreadCount)) {
+        this.latestReads.set(channelUrl, { version: ++this.readVersion, unreadCount });
+        const channel = this.channels.get(channelUrl);
+        if (channel && channel.customType !== 'DM') {
+          const group = { ...channel, unreadMessageCount: unreadCount };
+          this.channels.set(channelUrl, group);
+          appController.functions.updateListedStudyGroup({ group });
+        }
+      }
       // Debounced refresh (~500ms trailing) — a burst of inbound messages
       // coalesces into a single fetch instead of one per message. The
       // unreadMessageCountChanged CustomEvent is dispatched INSIDE the debounce
@@ -442,8 +489,16 @@ export default class MessengerController {
   }
 
   disconnect() {
+    this.disposed = true;
+    clearTimeout(this.parentSelection?.timer);
+    clearTimeout(this.membershipRetry);
     clearTimeout(this._unreadRefreshTimer);
     this.socket.disconnect();
+    // Drop every handler too: a torn-down controller's closures (appController, channel cache) must
+    // not stay reachable from a socket object something else still holds (window.__messengerSocket,
+    // devtools, an in-flight ack). The socket is never reused after this.
+    this.socket.off?.();
+    if (window.__messengerSocket === this.socket) window.__messengerSocket = null;
     this._currentUser = null;
   }
 
@@ -474,15 +529,93 @@ export default class MessengerController {
   // PUBLIC API - Channels/Groups
   // ─────────────────────────────────────────────────────────────────
 
+  suspendPrivateGroups() {
+    const { states, functions } = this.appController || {};
+    const { activeGroup, groupList = [] } = states?.studyGroup || {};
+    const previous = new Map(groupList.map(group => [group.url, group]));
+    if (activeGroup?.url) previous.set(activeGroup.url, activeGroup);
+    const pending = [...previous.values()]
+      .filter(group => group.customType === 'private' || group.customType === 'solo')
+      .map(group => group.url);
+    functions?.setPendingStudyGroups?.(pending);
+    return previous;
+  }
+
+  async reconcileStudyGroups(socketId, delay = 1000) {
+    const { functions } = this.appController;
+    const previous = this.suspendPrivateGroups();
+    const currentConnection = () => this.socket.connected && this.socket.id === socketId;
+    let list;
+    try {
+      list = await this.getStudyGroups(true);
+    } catch {
+      if (!currentConnection()) return;
+      this.membershipRetry = setTimeout(() => {
+        if (currentConnection()) this.reconcileStudyGroups(socketId, Math.min(30000, delay * 2));
+      }, delay);
+      return;
+    }
+    if (!currentConnection()) return;
+    const current = new Set(list.map(group => group.url));
+    for (const url of previous.keys()) {
+      if (!current.has(url)) this.revokeStudyGroup(url);
+    }
+    functions.setStudyGroups(list);
+    functions.setPendingStudyGroups([]);
+  }
+
+  scheduleParentMessage(message) {
+    clearTimeout(this.parentSelection?.timer);
+    this.parentSelection = {
+      url: message.channelUrl,
+      timer: setTimeout(() => {
+        this.parentSelection = null;
+        this.appController.functions.setParentMessage(message);
+      }, 2000),
+    };
+  }
+
+  revokeStudyGroup(url) {
+    if (this.parentSelection?.url === url) {
+      clearTimeout(this.parentSelection.timer);
+      this.parentSelection = null;
+    }
+    this.membershipVersion++;
+    this.latestReads.delete(url);
+    this.channelVersions.delete(url);
+    this.channels.delete(url);
+    this.publicSubscriptions.delete(url);
+    if (localStorage.getItem('activeGroup') === url) localStorage.removeItem('activeGroup');
+    if (this._currentUser?.metaData?.activeGroup === url) this.updateUserState({ activeGroup: '' });
+    this.appController.functions.revokeStudyGroup(url);
+  }
+
   // Study groups are everything except DMs — the backend filters by
   // custom_type so DM channels never reach the .groupListItem UI.
-  async getStudyGroups() {
-    return this.getMyChannels(["open", "private", "public", "solo"]);
+  async getStudyGroups(throwOnError = false) {
+    return this.getMyChannels(["open", "private", "public", "solo"], throwOnError);
+  }
+
+  async selectJoinedGroup(url, signal) {
+    if (this.disposed || signal?.aborted) return null;
+    const list = await this.getStudyGroups();
+    if (this.disposed || signal?.aborted) return null;
+    const group = list.find(channel => channel.url === url);
+    if (!group) return null;
+    const actions = this.appController.functions;
+    actions.setStudyGroups(list);
+    actions.setActiveStudyGroup(group);
+    actions.setStudyMode(true);
+    actions.openGroupList(false);
+    actions.openDrawer(true);
+    return group;
   }
 
   // customTypes: optional custom_type include-list, filtered server-side.
   // Omit/empty for all joined channels (the sb-compat pager's default).
-  async getMyChannels(customTypes = []) {
+  async getMyChannels(customTypes = [], throwOnError = false) {
+    const version = this.membershipVersion;
+    const readVersion = ++this.readVersion;
     try {
       const typesArg = Array.isArray(customTypes) && customTypes.length
         ? `, customTypes: ${JSON.stringify(customTypes)}`
@@ -499,6 +632,7 @@ export default class MessengerController {
           unread_message_count
           last_message {
             message_id
+            channel_url
             message
             message_type
             custom_type
@@ -527,16 +661,13 @@ export default class MessengerController {
           }
         }
       }`;
-      const result = await this.gqlRequest(query);
-
-      const channels = (result?.messengerMyChannels || []).map(ch => this._normalizeChannel(ch));
-      
-      // Cache channels
-      channels.forEach(ch => this.channels.set(ch.url, ch));
-      
-      return channels;
+      const result = await this.gqlRequest(query, throwOnError ? AbortSignal.timeout(5000) : undefined);
+      if (throwOnError && !result) throw new Error('Missing membership response');
+      if (version !== this.membershipVersion) return this.getMyChannels(customTypes, throwOnError);
+      return (result?.messengerMyChannels || []).map(ch => this._cacheChannel(ch, readVersion));
     } catch (error) {
       console.error('Messenger: getMyChannels error', error);
+      if (throwOnError) throw error;
       return [];
     }
   }
@@ -643,6 +774,17 @@ export default class MessengerController {
     }
   }
 
+  async loadStudyPage(channelUrl, before) {
+    const cursor = before == null ? '' : `, before: ${JSON.stringify(String(before))}`;
+    const result = await this.gqlRequest(`query {
+      messengerMessages(channelUrl: ${JSON.stringify(channelUrl)}, limit: 30${cursor}) {
+        ${MESSAGE_FIELDS}
+      }
+    }`);
+    const rows = historyRows(result, 'messengerMessages');
+    return rows.map(message => this._normalizeMessage(message));
+  }
+
   async loadPreviousMessages({ group, id, prevResultSize }) {
     if (!id) return [];
     
@@ -666,7 +808,7 @@ export default class MessengerController {
     }
   }
 
-  async loadThreadedMessages(parentMessage) {
+  async loadThreadedMessages(parentMessage, { rejectErrors = false } = {}) {
     const parentId = parentMessage.messageId || parentMessage.message_id;
     
     try {
@@ -695,13 +837,15 @@ export default class MessengerController {
       }`;
       const result = await this.gqlRequest(query);
       
+      const rows = rejectErrors ? historyRows(result, 'messengerThreadMessages') : result?.messengerThreadMessages || [];
       // Return format expected by UI: { parentMessage, threadedMessages }
       return {
         parentMessage: parentMessage,
-        threadedMessages: (result?.messengerThreadMessages || [])
+        threadedMessages: rows
           .map(msg => this._normalizeMessage(msg))
       };
     } catch (error) {
+      if (rejectErrors) throw error;
       console.error('Messenger: loadThreadedMessages error', error);
       return { parentMessage, threadedMessages: [] };
     }
@@ -711,33 +855,37 @@ export default class MessengerController {
   // PUBLIC API - Send/Update Messages
   // ─────────────────────────────────────────────────────────────────
 
-  sendUserMessage(channel, messageText, data = {}, customType = '') {
-    return new Promise((resolve, reject) => {
-      const channelUrl = channel.channel_url || channel.url;
-      
-      // Parse links from data
-      let link = undefined;
-      if (data.links) {
-        const key = Object.keys(data.links)[0];
-        link = {
-          type: key,
-          target: data.links[key]
-        };
-      }
-      
-      this.socket.emit('send_message', {
-        channelUrl,
-        message: messageText,
-        link,
-        highlights: data.highlights,
-        customType
-      }, (response) => {
-        if (response.success) {
-          resolve(this._normalizeMessage(response.message));
-        } else {
-          reject(new Error(response.error || 'Failed to send message'));
-        }
+  reportStudy(signal) {
+    // Best effort only. Never queue a message, an ID or a diagnostic payload.
+    if (this.socket?.connected) this.socket.volatile?.emit('study_signal', signal);
+    else if (signal === 'ack_missing') this.missedAck = true;
+  }
+
+  async _sendMessage(payload) {
+    if (!this.socket?.connected) throw new Error('Offline. Reconnect to send.');
+    let response;
+    try {
+      response = await this.socket.timeout(10000).emitWithAck('send_message', {
+        ...payload,
+        clientMessageId: payload.clientMessageId ?? uuid4(),
       });
+    } catch (error) {
+      this.reportStudy('ack_missing');
+      throw error;
+    }
+    if (!response?.success) throw new Error(response?.error || 'Failed to send message');
+    this.reportStudy('ack_ok');
+    return this._normalizeMessage(response.message);
+  }
+
+  sendUserMessage(channel, messageText, data = {}, customType = '') {
+    const key = Object.keys(data.links || {})[0];
+    return this._sendMessage({
+      channelUrl: channel.channel_url || channel.url,
+      message: messageText,
+      link: key ? { type: key, target: data.links[key] } : undefined,
+      highlights: data.highlights,
+      customType
     });
   }
 
@@ -782,7 +930,7 @@ export default class MessengerController {
         this.fireStudyGroupAction({
           username: this.userId,
           key: key || 'updateUserState',
-          val: { activeGroup }
+          val: { activeGroup: activeGroup === (channel.channel_url || channel.url) ? activeGroup : '' }
         }, channel);
       });
     }
@@ -814,9 +962,11 @@ export default class MessengerController {
       slug, pagetitle, heading, latest, finished
     } = summaryData;
     
+    const study = this.appController?.states?.studyGroup;
+    const channel = study?.studyModeOn ? study.activeGroup?.url : undefined;
     const updatedMetadata = {
       summary: JSON.stringify({ completed, started, first, duration, count, finished }),
-      bookmark: JSON.stringify({ latest, slug, pagetitle, heading })
+      bookmark: JSON.stringify({ channel, latest, slug, pagetitle, heading })
     };
 
     // Update via GraphQL
@@ -829,12 +979,12 @@ export default class MessengerController {
 
     // Fire to channels
     if (Array.isArray(channels)) {
-      channels.forEach(channel => {
+      channels.forEach(group => {
         this.fireStudyGroupAction({
           username: this.userId,
           key: 'updateUserSummary',
-          val: updatedMetadata
-        }, channel);
+          val: channel && channel === (group.channel_url || group.url) ? updatedMetadata : { summary: updatedMetadata.summary }
+        }, group);
       });
     }
 
@@ -881,8 +1031,7 @@ export default class MessengerController {
   // messages + pending group invites). Auth is via the Bearer token, so no
   // userId arg is needed (the resolver uses the acting user).
   async loadNotifications(all = false) {
-    try {
-      const query = `query {
+    const query = `query {
         notifications${all ? "(all: true)" : ""} {
           id
           type
@@ -897,12 +1046,9 @@ export default class MessengerController {
           actors { user_id nickname profile_url is_bot }
         }
       }`;
-      const result = await this.gqlRequest(query);
-      return result?.notifications || [];
-    } catch (error) {
-      console.error('Messenger: loadNotifications error', error);
-      return [];
-    }
+    const result = await this.gqlRequest(query);
+    if (!result) throw new Error("Missing notification feed response");
+    return result.notifications ?? [];
   }
 
   // Items the per-type caps are hiding (drives the bell's "+N more").
@@ -1141,9 +1287,20 @@ export default class MessengerController {
   // PUBLIC API - Channel Settings
   // ─────────────────────────────────────────────────────────────────
 
-  async refetchChannel(channelUrl) {
-    this.channels.delete(channelUrl);
-    return this.sb.groupChannel.getChannel(channelUrl); // re-fetches and re-caches
+  _cacheChannel(ch, version, discardSuperseded = false) {
+    const url = ch.channel_url;
+    if (this.channelVersions.get(url) > version) {
+      if (discardSuperseded) return;
+      if (this.channels.has(url)) return this.channels.get(url);
+    }
+    const channel = this._normalizeChannel(ch, version);
+    this.channelVersions.set(url, version);
+    this.channels.set(url, channel);
+    return channel;
+  }
+
+  async refetchChannel(channelUrl, options = {}) {
+    return this.sb.groupChannel.getChannel(channelUrl, undefined, options);
   }
 
   // membersCanInvite (optional boolean): when provided, merges the
@@ -1214,9 +1371,10 @@ export default class MessengerController {
   // UTILITY METHODS
   // ─────────────────────────────────────────────────────────────────
 
-  async gqlRequest(query) {
+  async gqlRequest(query, signal) {
     try {
       const response = await fetch('/graphql', {
+        signal,
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -1225,6 +1383,7 @@ export default class MessengerController {
         body: JSON.stringify({ query })
       });
       
+      if (response.ok === false) throw new Error('GraphQL request failed');
       const { data, errors } = await response.json();
       
       if (errors && errors.length > 0) {
@@ -1242,8 +1401,9 @@ export default class MessengerController {
   /**
    * Normalize channel format to match Sendbird SDK structure
    */
-  _normalizeChannel(ch) {
+  _normalizeChannel(ch, readVersion = this.readVersion) {
     const self = this;
+    const read = this.latestReads?.get(ch.channel_url);
     // Compute member-derived fields (members, myRole, myMemberState, joinedMemberCount)
     // using the pure shapeChannelFields helper so the shapes stay in sync with tests.
     const channelShapedFields = shapeChannelFields(ch, this.userId);
@@ -1263,7 +1423,7 @@ export default class MessengerController {
       // members, myRole, myMemberState, joinedMemberCount from shapeChannelFields
       ...channelShapedFields,
       memberCount: ch.member_count || 0,
-      unreadMessageCount: ch.unread_message_count || 0,
+      unreadMessageCount: read?.version > readVersion ? read.unreadCount : ch.unread_message_count || 0,
       lastMessage: ch.last_message ? this._normalizeMessage(ch.last_message) : null,
       // Compatibility methods
       getMetaData: async (keys) => ch.metadata || {},
@@ -1337,32 +1497,21 @@ export default class MessengerController {
           outData = JSON.stringify(data);
         }
 
-        // Send via socket
-        const promise = new Promise((resolve, reject) => {
-          self.socket.emit('send_message', {
-            channelUrl: ch.channel_url,
-            message: params.message,
-            link: data.links ? {
-              type: Object.keys(data.links)[0],
-              target: Object.values(data.links)[0]
-            } : undefined,
-            highlights: data.highlights,
-            data: outData,
-            customType: params.customType,
-            parentMessageId: params.parentMessageId
-          }, (response) => {
-            if (response?.success) {
-              const normalizedMsg = self._normalizeMessage(response.message);
-              if (successCallback) successCallback(normalizedMsg);
-              resolve(normalizedMsg);
-            } else {
-              const error = new Error(response?.error || 'Failed to send message');
-              if (failCallback) failCallback(error);
-              reject(error);
-            }
-          });
+        const promise = self._sendMessage({
+          channelUrl: ch.channel_url,
+          clientMessageId: params.clientMessageId,
+          message: params.message,
+          link: data.links ? {
+            type: Object.keys(data.links)[0],
+            target: Object.values(data.links)[0]
+          } : undefined,
+          highlights: data.highlights,
+          data: outData,
+          customType: params.customType,
+          parentMessageId: params.parentMessageId
         });
-        
+        promise.then(message => successCallback?.(message), error => failCallback?.(error));
+
         // Return builder pattern
         return {
           onSucceeded: (cb) => {
@@ -1379,8 +1528,14 @@ export default class MessengerController {
       },
       
       // ─── MARK AS READ ───
-      markAsRead: () => {
-        self.socket.emit('mark_read', { channelUrl: ch.channel_url });
+      markAsRead: throughMessageId => {
+        const payload = { channelUrl: ch.channel_url };
+        if (throughMessageId === undefined) {
+          self.socket.emit('mark_read', payload);
+          return;
+        }
+        if (!self.socket.connected) return Promise.resolve({ success: false });
+        return self.socket.timeout(10000).emitWithAck('mark_read', { ...payload, throughMessageId });
       },
       
       acceptInvitation: (callback) =>
@@ -1388,7 +1543,7 @@ export default class MessengerController {
       // SendBird-compat: re-fetch this channel from the API and return the
       // fresh channel object (admin actions and socket membership events
       // call this to pick up membership changes).
-      refresh: () => this.refetchChannel(ch.channel_url),
+      refresh: options => this.refetchChannel(ch.channel_url, options),
       // SendBird-compat: current user leaves the channel.
       leave: async (callback) => {
         try {
@@ -1667,10 +1822,10 @@ export default class MessengerController {
             throw error;
           }
         },
-        getChannel: async (channelUrl, callback) => {
+        getChannel: async (channelUrl, callback, refresh) => {
           try {
             // Check cache first
-            if (this.channels.has(channelUrl)) {
+            if (!refresh && this.channels.has(channelUrl)) {
               const channel = this.channels.get(channelUrl);
               if (callback) callback(channel, null);
               return channel;
@@ -1680,6 +1835,7 @@ export default class MessengerController {
             const query = `query {
               messengerChannel(channelUrl: "${channelUrl}") {
                 channel_url
+                unread_message_count
                 name
                 cover_url
                 custom_type
@@ -1700,14 +1856,15 @@ export default class MessengerController {
                 }
               }
             }`;
+            const version = this.membershipVersion;
+            const readVersion = ++this.readVersion;
+            if (this.channels.has(channelUrl)) this.channelVersions.set(channelUrl, readVersion);
             const result = await this.gqlRequest(query);
-            if (result?.messengerChannel) {
-              const channel = this._normalizeChannel(result.messengerChannel);
-              this.channels.set(channelUrl, channel);
-              if (callback) callback(channel, null);
-              return channel;
-            }
-            throw new Error('Channel not found');
+            if (version !== this.membershipVersion) return this.sb.groupChannel.getChannel(channelUrl, callback, refresh);
+            if (!result?.messengerChannel) throw new Error('Channel not found');
+            const channel = this._cacheChannel(result.messengerChannel, readVersion, refresh?.discardSuperseded);
+            if (callback) callback(channel, null);
+            return channel;
           } catch (error) {
             if (callback) callback(null, error);
             throw error;
@@ -1723,27 +1880,8 @@ export default class MessengerController {
       message: {
         getMessage: async (params) => {
           const query = `query {
-            messengerMessage(messageId: "${params.messageId}") {
-              message_id
-              channel_url
-              user_id
-              user {
-                user_id
-                nickname
-                profile_url
-                metadata
-                is_bot
-                is_online
-              }
-              message_type
-              message
-              custom_type
-              data
-              parent_message_id
-              thread_info { reply_count }
-              reactions { reaction_key user_ids }
-              created_at
-              updated_at
+            messengerMessage(messageId: ${JSON.stringify(String(params.messageId))}) {
+              ${MESSAGE_FIELDS}
             }
           }`;
           const result = await this.gqlRequest(query);

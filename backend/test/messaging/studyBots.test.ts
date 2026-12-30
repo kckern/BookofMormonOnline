@@ -10,6 +10,8 @@
  */
 
 import 'dotenv/config';
+import { verified } from '../../scripts/study-chat/target.js';
+import { md5 } from '../../src/auth/identity.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Kysely, MysqlDialect, sql, type MysqlDialectConfig } from 'kysely';
 import { createPool } from 'mysql2';
@@ -54,8 +56,22 @@ describe('listStudyBots (live DB)', () => {
   let db: Kysely<DB>;
   let ready = false; // DB reachable AND migration applied
 
+  const samples = [
+    ['StudyBuddy', 'en'], ['SchriftStudierBot', 'de'], ['Help Desk', null], ['Linguist Agent', null],
+  ].map(([name, lang]) => ({ id: md5(process.env.STUDY_RUN_ID + ':' + name), name, lang }));
+  let seeded = false;
+
   beforeAll(async () => {
     db = buildDb();
+    if (process.env.STUDY_RUN_ID) await verified(async connection => {
+      await connection.beginTransaction();
+      for (const { id, name, lang } of samples) {
+        await connection.execute('INSERT INTO messenger_users (user_id,nickname,is_bot) VALUES (?,?,1)', [id, name]);
+        await connection.execute("INSERT INTO bom_bot (bot_id,display_name,bot_class,enabled,lang) VALUES (?,?,'study',1,?)", [id, name, lang]);
+      }
+      await connection.commit();
+      seeded = true;
+    });
     try {
       const probe = await sql<{ n: number }>`
         SELECT COUNT(*) AS n FROM information_schema.COLUMNS
@@ -69,6 +85,11 @@ describe('listStudyBots (live DB)', () => {
   });
 
   afterAll(async () => {
+    if (seeded) await verified(async connection => {
+      const ids = samples.map(sample => sample.id);
+      await connection.query('DELETE FROM bom_bot WHERE bot_id IN (?)', [ids]);
+      await connection.query('DELETE FROM messenger_users WHERE user_id IN (?)', [ids]);
+    });
     await db?.destroy();
   });
 

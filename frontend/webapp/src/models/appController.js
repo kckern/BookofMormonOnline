@@ -7,11 +7,6 @@ import { history } from "./routeHistory.js";
 import { setPopDocTitle } from "src/views/_Common/popDocTitle.js";
 import { foldIncomingNotification } from "./notificationFold";
 
-// Feature flag for using new Messenger system
-// OFF = messaging disabled (no data migrated yet)
-// ON = use new MessengerController
-const USE_MESSENGER = isMessengerEnabled();
-
 const checkQuota =  () => {
   // Check if 'timestamp' exists in localStorage
   if (!localStorage.getItem('timestamp')) {
@@ -47,6 +42,22 @@ const checkQuota =  () => {
     // Return true (quota has not been exceeded)
     return true;
   }
+}
+
+export function refreshNotifications(app, all = false) {
+  const bell = app.states.notification;
+  if (!bell || !app.messenger?.loadNotifications) return;
+  const version = bell.version = (bell.version || 0) + 1;
+  bell.expanded = all;
+  bell.loading = true;
+  const overflow = !all && bell.isNotificationOpen ? app.messenger.loadNotificationOverflow?.() : 0;
+  const finish = snapshot => {
+    if (bell.version === version) app.functions.setNotifications({ ...snapshot, version });
+  };
+  Promise.all([app.messenger.loadNotifications(all), overflow]).then(
+    ([items, count]) => finish({ items, overflow: count }),
+    () => finish({ failed: true }),
+  );
 }
 
 export const appInit = () => {
@@ -204,6 +215,12 @@ export function popUpOwnsPath(popUp, pathname) {
   try { path = decodeURIComponent(path); } catch { /* keep raw */ }
   path = path.replace(/\/+$/, "");
   return path === `/${popUp.type}/${popUp.activeId}`;
+}
+
+export function isActiveStudyMessage(study, message) {
+  const url = message?.channelUrl;
+  return !!url && study.activeGroup?.url === url &&
+    study.groupList.some(group => group.url === url && group.myMemberState === "joined");
 }
 
 export const appFunctions = {
@@ -425,6 +442,40 @@ export const appFunctions = {
     return appController;
   },
 
+  setPendingStudyGroups: (appController, { val }) => {
+    appController.states.studyGroup.pendingGroupUrls = val;
+    return appController;
+  },
+
+  revokeStudyGroup: (appController, { val: url }) => {
+    const bell = appController.states.notification;
+    if (bell) {
+      const kept = bell.items.filter(n => n.channel_url !== url && !(n.type === "study" && n.count > 1));
+      appFunctions.setNotifications(appController, { val: kept });
+      refreshNotifications(appController);
+    }
+    const study = appController.states.studyGroup;
+    study.groupList = study.groupList.filter(group => group.url !== url);
+    for (const [id, message] of Object.entries(study.liveMessageQueue || {})) {
+      if (message.channelUrl === url) delete study.liveMessageQueue[id];
+    }
+    if (appController.states.popUp.type === "group/" + url) {
+      appFunctions.closePopUp(appController, { val: { keepSlug: true } });
+      appController.popUpData = null;
+    }
+    if (study.activeGroup?.url !== url) return appController;
+    appController.states.editor = { isEditorOpen: false, value: "" };
+    study.activeGroup = -1;
+    study.activeGroupOperators = [];
+    study.action = {};
+    study.typers = {};
+    study.isDrawerOpen = false;
+    study.isMobileChat = false;
+    appController.states.parentMessage.message = false;
+    if (study.groupList.length) appFunctions.setActiveStudyGroup(appController, { val: study.groupList[0] });
+    return appController;
+  },
+
   setStudyGroups: (appController, input) => {
     let list = input.val || [];
 
@@ -436,7 +487,7 @@ export const appFunctions = {
 
     if (
       !appController.messenger.sb.currentUser?.metaData?.activeGroup ||
-      !appController.states.studyGroup.activeGroup
+      !appController.states.studyGroup.activeGroup?.url
     ) {
       let url =
         appController.states.studyGroup.activeGroup?.url ||
@@ -482,6 +533,10 @@ export const appFunctions = {
     if (!newGroup) return appController;
     if (oldGroup && oldGroup.url === newGroup.url && oldGroup.members.length === newGroup.members.length) return appController;
 
+    if (oldGroup?.url !== newGroup.url) {
+      appController.states.parentMessage.message = false;
+      appController.states.editor = { isEditorOpen: false, value: "" };
+    }
     appController.states.studyGroup.activeGroup = newGroup;
     appController.states.studyGroup.action = {};
     localStorage.setItem("activeGroup", newGroup?.url);
@@ -646,15 +701,7 @@ export const appFunctions = {
     const open = input.val;
     appController.states.notification.isNotificationOpen = open;
     // Fetch the feed on open (no polling — refreshed on open + on socket push).
-    if (open && appController.messenger?.loadNotifications) {
-      appController.states.notification.loading = true;
-      appController.messenger.loadNotifications().then((items) => {
-        appController.functions.setNotifications(items);
-      });
-      appController.messenger.loadNotificationOverflow?.().then((n) => {
-        appController.functions.setNotificationOverflow(n);
-      });
-    }
+    if (open) refreshNotifications(appController);
     return appController;
   },
   setNotificationOverflow: (appController, input) => {
@@ -663,18 +710,18 @@ export const appFunctions = {
   },
   // "+N more": replace the capped list with the uncapped one (folding still applies).
   showAllNotifications: (appController) => {
-    appController.states.notification.loading = true;
-    appController.messenger?.loadNotifications?.(true).then((items) => {
-      appController.functions.setNotifications(items);
-      appController.functions.setNotificationOverflow(0);
-    });
+    refreshNotifications(appController, true);
     return appController;
   },
   setNotifications: (appController, input) => {
-    const items = Array.isArray(input.val) ? input.val : [];
-    appController.states.notification.items = items;
-    appController.states.notification.unreadCount = items.filter((n) => !n.is_read).length;
-    appController.states.notification.loading = false;
+    const bell = appController.states.notification;
+    const snapshot = input.val;
+    if (snapshot?.version != null && snapshot.version !== bell.version) return appController;
+    bell.loading = false;
+    if (snapshot?.failed) return appController;
+    bell.items = Array.isArray(snapshot) ? snapshot : snapshot?.items || [];
+    bell.unreadCount = bell.items.filter(n => !n.is_read).length;
+    bell.overflow = Number(snapshot?.overflow) || 0;
     return appController;
   },
   setNotificationUnreadCount: (appController, input) => {
@@ -688,10 +735,12 @@ export const appFunctions = {
     const items = appController.states.notification.items || [];
     if (items.some((n) => n.id === notif.id)) return appController; // dedupe
     // Same-target low-value events update their item in place (no new bell item).
-    const folded = foldIncomingNotification(items, notif);
-    appController.states.notification.items = folded.items;
-    appController.states.notification.unreadCount =
-      (appController.states.notification.unreadCount || 0) + folded.unreadDelta;
+    const bell = appController.states.notification;
+    const folded = foldIncomingNotification(items, notif, bell.expanded);
+    bell.items = folded.items;
+    bell.unreadCount = (bell.unreadCount || 0) + folded.unreadDelta;
+    if (folded.overflowDelta) bell.overflow = (bell.overflow || 0) + folded.overflowDelta;
+    if (bell.loading) refreshNotifications(appController, bell.expanded);
     return appController;
   },
   // Mark a single notification read in place (badge -1).
@@ -720,6 +769,9 @@ export const appFunctions = {
   },
   setParentMessage: (appController, input) => {
     if (!appController.states) return appController;
+    const study = appController.states.studyGroup;
+    if (input.val && (study.pendingGroupUrls?.includes(input.val.channelUrl) ||
+        !isActiveStudyMessage(study, input.val))) return appController;
     appController.states.parentMessage.message = input.val;
     return appController;
   },
@@ -743,6 +795,7 @@ export const appFunctions = {
     return appController;
   },
   processSignOut: (appController, input) => {
+    appController.states.editor = { isEditorOpen: false, value: "" };
     appController.states.user.user = null;
     appController.states.user.social = null;
     appController.states.user.email = null;
@@ -755,7 +808,7 @@ export const appFunctions = {
     appController.states.user.progress.completed = 0;
     appController.states.user.progress.started = 0;
     appController.states.studyGroup = {
-      studyModeOn: USE_MESSENGER,
+      studyModeOn: isMessengerEnabled(),
       isDrawerOpen: false,
       isGroupListOpen: false,
       isMobileChat: false,

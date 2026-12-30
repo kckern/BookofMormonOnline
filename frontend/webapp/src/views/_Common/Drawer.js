@@ -138,10 +138,14 @@ function DrawerContent({ setLocalOpen }) {
         return <Victory context="drawer" />;
     if (type === "pFilter")
         return <PFilter context="drawer" />;
-    if (/group\/[0-9a-f]{32}$/.test(type) && id ==="leaderboard")
-        return <LeaderBoard context="drawer" />;
-    if (/group\/[0-9a-f]{32}$/.test(type))
-        return <MobileChatThread context="drawer" />;
+    const study = appController.states.studyGroup;
+    const url = study.activeGroup?.url;
+    if (url && type === "group/" + url && !study.pendingGroupUrls?.includes(url) &&
+        study.groupList.some(group => group.url === url && group.myMemberState === "joined")) {
+        if (id === "leaderboard") return <LeaderBoard context="drawer" />;
+        if (appController.popUpData?.channelUrl === url)
+            return <MobileChatThread key={url + "/" + id} />;
+    }
 
     return null;
 }
@@ -154,6 +158,7 @@ function MobileChatThread() {
     const [parentMessage, setThreadMessage] = useState(appController.popUpData);
     const group = appController.states.studyGroup.activeGroup;
 
+    if (!parentMessage) return null;
     return <div className="DrawerStudyGroupThread">
         <StudyGroupThread
             setThreadMessage={setThreadMessage}
@@ -282,13 +287,15 @@ function GroupDrawer() {
     const [group, setGroupData] = useState(null);
 
     useEffect(() => {
-        setTimeout(() => {
+        // Cleared on unmount: a drawer closed inside the delay must not fire its fetch.
+        const t = setTimeout(() => {
             BoMOnlineAPI(
                 { group: slug }
             ).then((response) => {
                 setGroupData(response.group?.[slug]);
             });
         }, 500);
+        return () => clearTimeout(t);
     }, []);
 
     if (!group) return <Spinner />;

@@ -26,7 +26,7 @@ import { nanoid } from 'nanoid';
 import { Kysely, MysqlDialect, type MysqlDialectConfig } from 'kysely';
 import { createPool } from 'mysql2';
 import type { DB } from '../../codegen/db.js';
-import { markAsRead, markChannelAsRead, getUnreadCount } from '../../src/messaging/readstate.js';
+import { markAsRead, markChannelAsRead, getUnreadCount, getUnreadCounts } from '../../src/messaging/readstate.js';
 
 // ─── Write-capable DB instance ────────────────────────────────────────────────
 
@@ -144,13 +144,14 @@ async function joinChannel(channelUrl: string, userId: string): Promise<void> {
 async function postMessage(
   channelUrl: string,
   userId: string,
-  opts: { parentMessageId?: string; isDeleted?: boolean } = {},
+  opts: { parentMessageId?: string; isDeleted?: boolean; id?: string; createdAt?: Date } = {},
 ): Promise<string> {
-  const messageId = `test_msg_${nanoid(8)}`;
+  const messageId = opts.id ?? nanoid(11);
   await db
     .insertInto('messenger_messages')
     .values({
       message_id: messageId,
+      ...(opts.createdAt ? { created_at: opts.createdAt } : {}),
       channel_url: channelUrl,
       user_id: userId,
       message: 'test message',
@@ -349,6 +350,47 @@ describe('getUnreadCount', () => {
 // ─── markAsRead ───────────────────────────────────────────────────────────────
 
 describe('markAsRead', () => {
+  itWrite('keeps an unviewed tied root unread and ignores late reads in history order', async () => {
+    const group = await seedChannel();
+    const user = await seedUser();
+    const other = await seedUser();
+    await joinChannel(group, user);
+    const createdAt = new Date(Date.now() - 10000);
+    const suffix = nanoid(8);
+    const first = await postMessage(group, other, { id: '9' + suffix, createdAt });
+    const second = await postMessage(group, other, { id: '10' + suffix, createdAt });
+    await postMessage(group, user, { createdAt });
+    await postMessage(group, other, { parentMessageId: first });
+    await postMessage(group, other, { isDeleted: true });
+    expect(await markAsRead(db, group, user, first)).toBe(true);
+    expect(await getUnreadCount(db, group, user)).toBe(1);
+    expect((await getUnreadCounts(db, user, [group])).get(group)).toBe(1);
+    await markAsRead(db, group, user, second);
+    await postMessage(group, other);
+    await markAsRead(db, group, user, first);
+    expect(await getUnreadCount(db, group, user)).toBe(1);
+    await markChannelAsRead(db, group, user);
+    await markAsRead(db, group, user, first);
+    expect(await getUnreadCount(db, group, user)).toBe(0);
+  });
+
+  itWrite('rejects foreign, missing, deleted and reply IDs and unjoined readers', async () => {
+    const group = await seedChannel();
+    const user = await seedUser();
+    await joinChannel(group, user);
+    const root = await postMessage(group, user);
+    for (const id of [
+      nanoid(11), await postMessage(await seedChannel(), user),
+      await postMessage(group, user, { parentMessageId: root }),
+      await postMessage(group, user, { isDeleted: true }),
+    ]) expect(await markAsRead(db, group, user, id)).toBe(false);
+    await db.updateTable('messenger_members').set({ state: 'invited' }).where('channel_url', '=', group).execute();
+    expect(await markAsRead(db, group, user, root)).toBe(false);
+    const member = await db.selectFrom('messenger_members').select('last_read_at')
+      .where('channel_url', '=', group).executeTakeFirstOrThrow();
+    expect(member.last_read_at).toBeNull();
+  });
+
   itWrite('returns true and stamps last_read_at for a known member', async () => {
     const channelUrl = await seedChannel();
     const userId = await seedUser('Reader');
