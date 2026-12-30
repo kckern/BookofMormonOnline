@@ -1,5 +1,6 @@
+import { useStudySend, SendError } from "./useStudySend";
 import { randomHex } from "src/models/randomHex";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useLayoutEffect, useState, useRef, useMemo } from "react";
 import Textarea from "react-expanding-textarea";
 import { Button } from "reactstrap";
 import ReactTooltip from "react-tooltip";
@@ -41,7 +42,6 @@ export default function Comments({
     if ((!highlights || highlights.length) === 0 && setAddComments)
       setAddComments(false);
   }, [highlights]);
-  const [threadInputVal, setThreadInputVal] = useState(null);
   const [addComments, setAddComments] = useState(false);
   const [threadHash] = useState(
     randomHex(16),
@@ -55,6 +55,22 @@ export default function Comments({
       setAddComments(true);
   }, [document.getElementById(threadHash)?.value.length]);
 
+  const channel = appController.states.studyGroup?.activeGroup;
+  const firstComment = pageController && channel?.url && linkData
+    ? loadFirstMessage(pageController, linkData) : null;
+  const pageSlug = pageController?.pageData?.slug;
+  const passage = JSON.stringify([pageSlug, linkData]);
+  const [postingRoot, setPostingRoot] = useState(false);
+  const [highlightRoot, setHighlightRoot] = useState(null);
+  useLayoutEffect(() => {
+    setPostingRoot(false);
+    setHighlightRoot(null);
+  }, [channel?.url, appController.states.user.user, appController.states.user.social?.user_id, passage]);
+  const parentMessageId = postingRoot ? undefined : firstComment?.messageId;
+  const { send, pending, error, scope, inputScope, failedHighlight } = useStudySend(channel, parentMessageId, passage);
+  useLayoutEffect(() => {
+    if (postingRoot && !pending && !error) setPostingRoot(false);
+  }, [postingRoot, pending, error]);
   if (!appController?.states?.studyGroup?.studyModeOn) return null;
 
   // Out-of-tree <Comments/> (person/place/object popups render it with no
@@ -63,34 +79,17 @@ export default function Comments({
   // comments against, so render nothing rather than deref a null controller.
   if (!pageController) return null;
 
-  let firstComment = loadFirstMessage(pageController, linkData);
-
   if (linkData?.text && !isOpen && !firstComment) return null;
 
-  let pageSlug = pageController.pageData.slug;
-
   if (!messenger.sb?.currentUser) return null;
-  if (!appController?.states?.studyGroup?.activeGroup) return null;
+  if (!channel?.url || !linkData) return null;
 
-  const sendMessage = async (textbox, parentMessageId) => {
-    let text = textbox.value;
-    // Cap message length (abuse/robustness — DB column is TEXT but we never want
-    // to accept walls of text). Truncate rather than silently drop so the user
-    // keeps their content; the composer also enforces maxLength on the textarea.
-    if (typeof text === "string" && text.length > MAX_MESSAGE_LENGTH) {
-      text = text.slice(0, MAX_MESSAGE_LENGTH);
-      textbox.value = text;
-    }
-    textbox.classList.add("sending");
-    textbox.disabled = true;
-    let channel = appController?.states?.studyGroup?.activeGroup;
-    ///appController.functions.newMessage({message:text, channelUrl:channel.url})
-    let data = {};
-    if (linkData) data.links = linkData;
+  const buildParams = (textbox) => {
+    let text = textbox?.value || "";
+    const data = { links: linkData };
     if (highlights) data.highlights = highlights;
     if (text === "" && highlights && highlights.length > 0) {
       text = "•";
-      textbox.innerText = label("saving");
       data.description = label(
         "x_added_y_highlight" + (highlights.length > 1 ? "s" : ""),
         [messenger.sb.currentUser.nickname, highlights.length],
@@ -98,73 +97,48 @@ export default function Comments({
     }
     if (text === "" && linkData.img) {
       text = "•";
-      textbox.innerText = "⭐ " + label("highlighting");
       data.description = label("x_highlighted_image", [
         messenger.sb.currentUser.nickname,
       ]);
     }
     if (text === "" && linkData.fax) {
       text = "•";
-      textbox.innerText = "⭐ " + label("highlighting");
       data.description = label("x_highlighted_facsimile", [
         messenger.sb.currentUser.nickname,
       ]);
     }
-    const params = {};
+    return {
+      data: JSON.stringify(data),
+      message: text,
+      ...(parentMessageId ? { parentMessageId } : { customType: pageSlug }),
+    };
+  };
 
-    const mentionUsers = getUsersFromTextInput(
-      appController,
-      inputRef.current?.value,
-    );
-    if (mentionUsers.length > 0) {
-      params.mentionType = "users"; // Either 'users' or 'channel'
-      params.mentionedUserIds = mentionUsers;
-    }
-    params.data = JSON.stringify(data);
-    params.message = text;
-    if (parentMessageId) params.parentMessageId = parentMessageId;
-    else params.customType = pageSlug;
-
-    try {
-      channel.sendUserMessage(params).onSucceeded(async (message) => {
-        analytics.goal(GOALS.COMMENT);
-        textbox.value = "";
-        textbox.classList.remove("sending");
-        textbox.disabled = false;
-        textbox.focus();
-
-        if (text === "" && linkData.img) {
-          textbox.remove();
-        }
-
-        if (removeHighlight) removeHighlight(-1, isQuote);
-
-        if (parentMessageId) {
-          let event = new CustomEvent(
-            "addMessageToThread" + message.parentMessageId,
-          );
-          event.message = message;
-          window.dispatchEvent(event);
-        } else {
-          let event = new CustomEvent("addMessage");
-          event.message = message;
-          window.dispatchEvent(event);
-          pageController.functions.addToPageComments(message);
-          if (appController.states.popUp.activeId === "" + linkData.com)
-            appController.functions.markPopUpComments(true);
-        }
-      });
-    } catch (error) {
-      console.error({ error });
-      return false;
-    }
+  const sendMessage = async (textbox, savedHighlight = null) => {
+    const params = savedHighlight || buildParams(textbox);
+    if (!parentMessageId && params.message.trim()) setPostingRoot(true);
+    const message = await send(params, textbox ? "comment" : "highlight");
+    if (!message) return;
+    if (!textbox && !parentMessageId) setHighlightRoot(message.messageId);
     channel.endTyping();
+    analytics.goal(GOALS.COMMENT);
+    if (textbox && textbox.value === params.message) {
+      textbox.value = "";
+      textbox.focus();
+    }
+    if (removeHighlight) removeHighlight(-1, isQuote);
+    const event = new CustomEvent(parentMessageId ? "addMessageToThread" + message.parentMessageId : "addMessage");
+    event.message = message;
+    window.dispatchEvent(event);
+    if (!parentMessageId) {
+      pageController.functions.addToPageComments(message);
+      if (appController.states.popUp.activeId === "" + linkData.com)
+        appController.functions.markPopUpComments(true);
+    }
   };
 
   const replyToMessage = (e) => {
-    let textarea = e.target.parentNode.parentNode?.parentNode?.querySelector(
-      "textarea",
-    );
+    const textarea = inputRef.current;
     let author =
       e.target?.parentNode?.parentNode?.attributes?.author?.value || "";
     if (!textarea) return false;
@@ -172,8 +146,6 @@ export default function Comments({
     textarea.value = `${author}: `;
   };
 
-  let parentMessageId = firstComment ? firstComment.messageId : null;
-  let channel = appController?.states?.studyGroup?.activeGroup;
   let bottomItem = (
     <>
       <InputHighlights
@@ -182,13 +154,13 @@ export default function Comments({
         isQuote={isQuote}
       />
       <CommentInput
-        sendMessage={sendMessage}
+        sendMessage={textbox => sendMessage(textbox)}
         threadHash={threadHash}
-        parentMessage={firstComment}
+        parentMessage={postingRoot ? null : firstComment}
         channel={channel}
         locationHash={locationHash}
-        threadInputVal={threadInputVal}
-        setThreadInputVal={setThreadInputVal}
+        key={!parentMessageId || parentMessageId === highlightRoot ? inputScope : scope}
+        pending={pending}
         inputRef={inputRef}
       />
     </>
@@ -204,10 +176,9 @@ export default function Comments({
         />
         <div className="highlightButtons">
           <Button
+            disabled={pending}
             className={"send"}
-            onClick={(e) => {
-              sendMessage(e.target, parentMessageId);
-            }}
+            onClick={() => sendMessage(null)}
           >
             {highlights.length > 1
               ? label("save_highlight_plural")
@@ -239,7 +210,7 @@ export default function Comments({
       ) || null;
     if (myHighlights.length === 0)
       highlightButton = (
-        <Button onClick={(e) => sendMessage(e.target, parentMessageId)}>
+        <Button disabled={pending} onClick={() => sendMessage(null)}>
           ⭐ {label("highlight_image")}
         </Button>
       );
@@ -255,7 +226,7 @@ export default function Comments({
       ) || null;
     if (myHighlights.length === 0)
       highlightButton = (
-        <Button onClick={(e) => sendMessage(e.target, parentMessageId)}>
+        <Button disabled={pending} onClick={() => sendMessage(null)}>
           ⭐ {label("highlight_facsimile")}
         </Button>
       );
@@ -269,6 +240,9 @@ export default function Comments({
   return (
     <PageControllerProvider pageController={pageController}>
       <div className="study">
+        <SendError error={error} retry={() => failedHighlight
+          ? sendMessage(null, failedHighlight)
+          : sendMessage(inputRef.current)} />
         {highlightButton}
         <MessageList
           parentMessage={firstComment}
@@ -286,7 +260,6 @@ export default function Comments({
           channel={channel}
           locationHash={locationHash}
           bottomItem={bottomItem}
-          inputRef={inputRef}
         />
       </div>
     </PageControllerProvider>
@@ -300,8 +273,8 @@ export function MyComment({
   channel,
   locationHash,
   bottomItem,
-  inputRef,
 }) {
+  const typingRef = useRef(null);
   const appController = useAppController();
   let realtime = null;
   let typingLocations = channel.typingLocations || {};
@@ -324,9 +297,9 @@ export function MyComment({
             />
           </div>
           <Textarea
-            ref={inputRef}
-            disabled={"true"}
-            placeHolder={label("x_is_writing", [member.nickname])}
+            ref={typingRef}
+            disabled
+            placeholder={label("x_is_writing", [member.nickname])}
             className="form-control textarea"
           />
         </div>
@@ -358,8 +331,7 @@ export function CommentInput({
   parentMessage,
   channel,
   locationHash,
-  setThreadInputVal,
-  threadInputVal,
+  pending,
   inputRef,
 }) {
   const appController = useAppController();
@@ -384,37 +356,13 @@ export function CommentInput({
   };
 
   const setTypingLocation = (action) => {
+    if (!pageController || !locationHash) return;
     messenger.updateTypingLocation({
       channel,
       action,
-      username: pageController.appController.states.user.user,
+      username: appController.states.user.user,
     });
   };
-
-  if (
-    threadInputVal &&
-    document.getElementById(threadHash) &&
-    !document.getElementById(threadHash)?.value
-  ) {
-    document.getElementById(threadHash).value = threadInputVal;
-  }
-
-  useEffect(() => {
-    const tx = document.querySelector(".commentInput");
-    for (let i = 0; i < tx.length; i++) {
-      tx[i].setAttribute(
-        "style",
-        "height:" + tx[i].scrollHeight + "px;overflow-y:hidden;",
-      );
-      tx[i].addEventListener("input", OnInput, false);
-    }
-
-    function OnInput() {
-      this.style.height = "auto";
-      this.style.height = this.scrollHeight + "px";
-    }
-  }, []);
-
 
   const items = [
     'study_question_about',
@@ -447,6 +395,7 @@ export function CommentInput({
               key={i}
               className="cannedResponse"
               onClick={() => {
+                if (pending) return;
                 const textarea = inputRef.current;
                 textarea.value = label(item);
                 textarea.focus();
@@ -465,6 +414,7 @@ export function CommentInput({
   return (
     <>
       <Textarea
+        disabled={pending}
         id={threadHash}
         ref={inputRef}
         maxLength={MAX_MESSAGE_LENGTH}
@@ -473,7 +423,6 @@ export function CommentInput({
         placeholder={label("say_something")}
         onChange={(e) => {
           setTypingLocation({ fn: "add", locationHash });
-          setThreadInputVal(e.target.value);
         }}
         onBlur={() => setTypingLocation({ fn: "remove", locationHash })}
         onKeyDown={(e) => {
@@ -487,7 +436,6 @@ export function CommentInput({
           if (!showTagList && e.key === "Enter" && !e.shiftKey) {
             sendMessage(e.target, parentMessageId);
             e.preventDefault();
-            setThreadInputVal("");
           }
         }}
         onClick={(e) => {
@@ -945,8 +893,7 @@ export function EditComment({
 
       if (text === "" && highlights.length > 0) {
         text = "•";
-        textbox.innerText = label("saving");
-        data.description =
+          data.description =
           messenger.sb.currentUser.nickname +
           " added " +
           highlights.length +
@@ -955,8 +902,7 @@ export function EditComment({
       }
       if (text === "" && linkData.img) {
         text = "•";
-        textbox.innerText = label("highlighting");
-        data.description =
+          data.description =
           messenger.sb.currentUser.nickname +
           " highlighted this image.";
       }

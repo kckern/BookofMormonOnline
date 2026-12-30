@@ -7,7 +7,8 @@
 import type { Resolvers } from '../../../codegen/graphql.js';
 import type { AppContext } from '../context.js';
 import { md5 } from '../../auth/identity.js';
-import { getUser, getUsers, updateUserNickname, updateUserProfileUrl, updateUserMetadata } from '../../messaging/users.js';
+import { countChat } from '../../realtime/studyChatStats.js';
+import { isProfileUpdate, getUsers, updateUserNickname, updateUserProfileUrl, updateUserMetadata } from '../../messaging/users.js';
 import { getChannel, getMyChannels, getMyDMs, createChannel, updateChannelMetadataKey } from '../../messaging/channels.js';
 import {
   getChannelMembers,
@@ -32,10 +33,11 @@ import {
   markAllNotificationsRead,
   pushNotificationToUser,
 } from '../../messaging/notifications.js';
+import { channelRoom, withAdmission } from '../../realtime/rooms.js';
 import { getBus } from '../../realtime/RealtimeBus.js';
 import { isDuplicateKeyError } from '../../data/errors.js';
 import type { MessageDTO } from '../../messaging/dto.js';
-import { getChannelAccess, projectChannelForViewer, publicChannelRoom } from '../../messaging/policy.js';
+import { canShareActivity, getChannelAccess, projectChannelForViewer } from '../../messaging/policy.js';
 
 // ─── Auth helper ──────────────────────────────────────────────────────────────
 
@@ -163,7 +165,7 @@ export const messengerResolvers: Resolvers = {
       const userId = args.userId ?? actingUserId;
       if (!userId) return null;
       if (!(await visibleMessengerUserIds(ctx, actingUserId, [userId])).has(userId)) return null;
-      return getUser(ctx.db, userId);
+      return (await getUsers(ctx.db, [userId], actingUserId))[0] ?? null;
     },
 
     /**
@@ -177,7 +179,7 @@ export const messengerResolvers: Resolvers = {
       const userIds = (args.userIds ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0);
       if (!userIds.length) return [];
       const visible = await visibleMessengerUserIds(ctx, actingUserId, userIds);
-      return getUsers(ctx.db, userIds.filter((id) => visible.has(id)));
+      return getUsers(ctx.db, userIds.filter((id) => visible.has(id)), actingUserId);
     },
 
     /**
@@ -242,6 +244,7 @@ export const messengerResolvers: Resolvers = {
       const actingUserId = await resolveActingUserId(ctx);
       const access = await getChannelAccess(ctx.db, args.channelUrl, actingUserId);
       if (!access.canRead) return [];
+      if (access.customType !== 'DM') countChat('history_page');
       const customTypes = (args.customTypes ?? []).filter(
         (t): t is string => typeof t === 'string' && t.length > 0,
       );
@@ -285,6 +288,7 @@ export const messengerResolvers: Resolvers = {
       if (!parent) return [];
       const actingUserId = await resolveActingUserId(ctx);
       if (!(await getChannelAccess(ctx.db, parent.channel_url, actingUserId)).canRead) return [];
+      countChat('thread_read');
       return getThread(ctx.db, args.parentMessageId);
     },
 
@@ -449,7 +453,9 @@ export const messengerResolvers: Resolvers = {
           ? customType
           : 'private') as 'private' | 'public' | 'open' | 'solo' | 'DM';
 
-        const channel = await createChannel(ctx.db, {
+        if (resolvedType === 'solo' && allUserIds.length !== 1) return null;
+
+        const creating = createChannel(ctx.db, {
           name,
           customType: resolvedType,
           description: description ?? undefined,
@@ -465,11 +471,15 @@ export const messengerResolvers: Resolvers = {
         // Room sync: every member's live sockets must hear this channel NOW —
         // without this a freshly created DM is silent for the recipient (and
         // the creator's own new group is deaf) until they reconnect.
-        for (const id of allUserIds) getBus().joinRoom(id, channel.channel_url);
+        await Promise.all(allUserIds.map(id => withAdmission(id, async excluded => {
+          const channel = await creating;
+          if (!excluded.has(channel.channel_url)) getBus().joinRoom(id, channel.channel_url);
+        })));
 
-        return channel;
-      } catch (err) {
-        console.error('messengerCreateChannel error:', err);
+        if (resolvedType !== 'DM') countChat('group_created');
+        return creating;
+      } catch {
+        countChat('group_error');
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return null as any;
       }
@@ -539,7 +549,7 @@ export const messengerResolvers: Resolvers = {
         if (profileUrl != null) {
           await updateUserProfileUrl(ctx.db, targetUserId, profileUrl);
         }
-        return await getUser(ctx.db, targetUserId);
+        return (await getUsers(ctx.db, [targetUserId], targetUserId))[0] ?? null;
       } catch (err) {
         console.error('messengerUpdateUser error:', err);
         return null;
@@ -568,6 +578,8 @@ export const messengerResolvers: Resolvers = {
       }
 
       try {
+        if (!isProfileUpdate(parsed)) return false;
+        if (!(await canShareActivity(ctx.db, targetUserId, parsed.activeGroup))) return false;
         return await updateUserMetadata(ctx.db, targetUserId, parsed);
       } catch (err) {
         console.error('messengerUpdateUserMetadata error:', err);
@@ -610,7 +622,7 @@ export const messengerResolvers: Resolvers = {
 
         const updated = Number(result.numUpdatedRows) > 0;
         if (updated) {
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId, role });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId, role });
         }
         return updated;
       } catch (err) {
@@ -636,7 +648,7 @@ export const messengerResolvers: Resolvers = {
       try {
         const ok = await setMemberMuted(ctx.db, channelUrl, userId, !!muted);
         if (ok) {
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId, muted: !!muted });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId, muted: !!muted });
         }
         return ok;
       } catch (err) {
@@ -677,10 +689,9 @@ export const messengerResolvers: Resolvers = {
           // Emit both: membership_changed (channel refresh) + user_left (symmetry with
           // user_joined; the client listens for both). Emit BEFORE leaveRoom so the
           // removed user's own sockets still receive the event (their live kick).
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId });
-          getBus().emit('user_left', channelUrl, { channelUrl, user: userId });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId });
+          getBus().emit('user_left', channelRoom(channelUrl), { channelUrl, user: userId });
           getBus().leaveRoom(userId, channelUrl);
-          getBus().leaveRoom(userId, publicChannelRoom(channelUrl));
         }
         return removed;
       } catch (err) {
@@ -709,13 +720,12 @@ export const messengerResolvers: Resolvers = {
       try {
         const banned = await banUserFromChannel(ctx.db, channelUrl, userId);
         if (banned) {
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId, state: 'banned' });
-          getBus().emit('user_left', channelUrl, { channelUrl, user: userId });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId, state: 'banned' });
+          getBus().emit('user_left', channelRoom(channelUrl), { channelUrl, user: userId });
           // Emits first (so the banned user's sockets get their live kick),
           // then evict them from the room — a banned user must not keep
           // receiving the channel's live traffic for the rest of their session.
           getBus().leaveRoom(userId, channelUrl);
-          getBus().leaveRoom(userId, publicChannelRoom(channelUrl));
         }
         return banned;
       } catch (err) {
@@ -740,7 +750,7 @@ export const messengerResolvers: Resolvers = {
       try {
         const unbanned = await unbanUserFromChannel(ctx.db, channelUrl, userId);
         if (unbanned) {
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId });
         }
         return unbanned;
       } catch (err) {
@@ -769,6 +779,7 @@ export const messengerResolvers: Resolvers = {
       if (!actingUserId) return false;
       if (!(await canUserInvite(ctx.db, channelUrl, actingUserId))) return false;
       const inviteAccess = await getChannelAccess(ctx.db, channelUrl, actingUserId);
+      if (!inviteAccess.enabled || inviteAccess.customType === 'solo') return false;
       if (inviteAccess.explicit && inviteAccess.membershipPolicy === 'fixed' && !inviteAccess.operator) return false;
 
       let anySuccess = false;
@@ -785,7 +796,7 @@ export const messengerResolvers: Resolvers = {
             })
             .execute();
           anySuccess = true;
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId, state: 'invited' });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId, state: 'invited' });
           void pushNotificationToUser(ctx.db, {
             userId, type: 'invite', actorId: actingUserId,
             dedupeKey: `invite:${channelUrl}`,
@@ -797,6 +808,15 @@ export const messengerResolvers: Resolvers = {
           if (!isDuplicateKeyError(err)) {
             console.error('messengerInviteMembers insert error:', err);
             return false;
+          }
+          if (inviteAccess.customType === 'private') {
+            const pending = await ctx.db.selectFrom('messenger_members')
+              .select('user_id')
+              .where('channel_url', '=', channelUrl)
+              .where('user_id', '=', userId)
+              .where('state', '=', 'invited')
+              .executeTakeFirst();
+            if (pending) anySuccess = true;
           }
         }
       }
@@ -821,17 +841,20 @@ export const messengerResolvers: Resolvers = {
       if (!channelUrl || !targetUserId) return false;
 
       try {
+        const access = await getChannelAccess(ctx.db, channelUrl, targetUserId);
+        if (!access.enabled || access.customType === 'solo') return false;
         const accepted = await acceptChannelInvitation(ctx.db, channelUrl, targetUserId);
         if (accepted) {
+          countChat('invite_accepted');
           // Room sync BEFORE the emits so the accepter's own sockets are in the
           // room and receive their first membership events live.
           getBus().joinRoom(targetUserId, channelUrl);
-          getBus().emit('user_joined', channelUrl, { channelUrl, userId: targetUserId });
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId: targetUserId, state: 'joined' });
+          getBus().emit('user_joined', channelRoom(channelUrl), { channelUrl, userId: targetUserId });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId: targetUserId, state: 'joined' });
         }
         return accepted;
-      } catch (err) {
-        console.error('messengerAcceptInvitation error:', err);
+      } catch {
+        countChat('group_error');
         return false;
       }
     },
@@ -857,7 +880,7 @@ export const messengerResolvers: Resolvers = {
       try {
         const removed = await deleteMembershipRowInState(ctx.db, channelUrl, targetUserId, 'invited');
         if (removed) {
-          getBus().emit('membership_changed', channelUrl, { channelUrl, userId: targetUserId });
+          getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, userId: targetUserId });
         }
         return removed;
       } catch (err) {

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { useState, useEffect, useRef } from "react";
+import { Link, useParams } from "react-router-dom"
 import ReactTooltip from "react-tooltip"
 import {
   StudyGroupUserCircle,
@@ -33,6 +33,7 @@ import moment from "moment"
 import { Button } from "reactstrap"
 import { useAppController } from "src/contexts/AppControllerContext"
 import { useMessenger } from "src/contexts/MessengerContext"
+import { isActiveStudyMessage } from "src/models/appController"
 
 export function StudyHall() {
   const appController = useAppController()
@@ -55,7 +56,8 @@ export function StudyHall() {
   }, [])
   if (!studyGroup || studyGroup === -1) return null
   return (
-    <div className={"StudyHall" + (opening ? " opening" : "")}>
+    <div className={"StudyHall" + (opening ? " opening" : "")}
+      style={appController.states.studyGroup.pendingGroupUrls?.includes(studyGroup.url) ? { display: "none" } : undefined}>
       <div className={"StudyHallContents "}>
         <StudyGroupHeader
           studyGroup={studyGroup}
@@ -178,13 +180,14 @@ function StudyGroupSideBar({
         {appController.states.studyGroup.activeGroup.myRole === "operator" ? (
           <li
             className={isActive("admin")}
-            onClick={() => setPanel({ key: "admin" })}
             data-tip={label("tooltip_admin")}
             data-for={tooltip_id}
           >
-            <img className="icon" src={admin} alt="" />
-            {requests ? <span className="requestCount">{requests}</span> : null}
-            <div className="label">{label("admin")}</div>
+            <button type="button" className="groupAdminButton" onClick={() => setPanel({ key: "admin" })}>
+              <img className="icon" src={admin} alt="" />
+              {requests ? <span className="requestCount">{requests}</span> : null}
+              <span className="label">{label("admin")}</span>
+            </button>
           </li>
         ) : null}
         <li
@@ -259,40 +262,64 @@ export function StudyGroupMainPanel({ activePanel, setPanel }) {
 }
 
 export function StudyGroupChatPanel({ channel, setPanel }) {
+  return <ChannelPanel key={channel.url} channel={channel} setPanel={setPanel} />
+}
+
+function ChannelPanel({ channel, setPanel }) {
   const appController = useAppController()
   const messenger = useMessenger()
   const params = useParams()
   const [chatLinkedContent, setChatLinkedContent] = useState({})
   const [loader, setLoader] = useState(false)
-  const [parentMessage, setThreadMessage] = useState(false)
-  const navigate = useNavigate()
+  const [thread, setThread] = useState(false)
+  const [retryParent, setRetryParent] = useState(false)
+  const selection = useRef(0)
+  const setThreadMessage = message => {
+    selection.current++
+    setRetryParent(false)
+    setThread(message)
+    if (!message && params.channelId === channel.url && params.messageId) {
+      appController.functions.setSlug("group/" + channel.url, { replace: true })
+    }
+  }
+  const study = appController.states.studyGroup
+  const parentMessage = thread?.channelUrl === channel.url &&
+    (channel.customType === "DM" || isActiveStudyMessage(study, thread)) ? thread : false
+
+  const selected = appController.states.parentMessage.message
+  const openLastThread = async () => {
+    const messageId = channel.lastMessage?.parentMessageId
+    if (!messageId || params.messageId || isMobile()) return
+    const request = ++selection.current
+    setRetryParent(false)
+    try {
+      const message = await messenger.sb.message.getMessage({ messageId })
+      if (request === selection.current && message?.channelUrl === channel.url &&
+          String(message.messageId) === String(messageId) && !message.parentMessageId) {
+        setThread(message)
+      }
+    } catch {
+      if (request === selection.current) setRetryParent(true)
+    }
+  }
 
   useEffect(() => {
-    if (channel.lastMessage?.parentMessageId && !params.messageId) {
-      messenger
-        .loadPreviousMessages({
-          group: channel,
-          id: channel.lastMessage?.parentMessageId,
-          prevResultSize: 1,
-        })
-        .then((messages) => {
-          setThreadMessage(messages.shift())
-        })
-    }
     analytics.goal(GOALS.STUDY)
+    openLastThread()
+    return () => { selection.current++ }
   }, [])
 
   useEffect(() => {
-    if (!appController.states.parentMessage.message) {
-      return
+    if (isActiveStudyMessage(study, selected) && selected.channelUrl === channel.url) {
+      setThreadMessage(selected)
+    } else if (params.channelId === channel.url) {
+      if (params.messageId) {
+        selection.current++
+        setRetryParent(false)
+      }
+      setThread(false)
     }
-    appController.states.parentMessage.message &&
-      setThreadMessage(appController.states.parentMessage.message)
-    return () => {
-      appController.functions.setParentMessage(false)
-      navigate("/home")
-    }
-  }, [appController.states.parentMessage.message])
+  }, [selected, params.channelId, params.messageId])
 
   return (
     <div
@@ -301,8 +328,9 @@ export function StudyGroupChatPanel({ channel, setPanel }) {
       }`}
     >
       <div className={parentMessage ? "nexttothread" : "withoutthread"}>
+        {retryParent && <button onClick={openLastThread}>Retry opening thread</button>}
         {loader && (
-          <div className="PrevMessageLoader">
+          <div className="PrevMessageLoader" style={isMobile() ? { position: "fixed", top: "8rem" } : undefined}>
             <img src={loadingicon} alt="" /> {label("loading_previous_messages")}
           </div>
         )}
@@ -333,6 +361,7 @@ export function StudyGroupChatPanel({ channel, setPanel }) {
       </div>
       {parentMessage && !isMobile() ? (
         <StudyGroupThread
+          key={parentMessage.messageId}
           setThreadMessage={setThreadMessage}
           linkedContent={{ chatLinkedContent, setChatLinkedContent }}
           parentMessage={parentMessage}

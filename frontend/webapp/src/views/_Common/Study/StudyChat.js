@@ -1,6 +1,7 @@
+import { useStudySend, SendError } from "./useStudySend";
 import { randomHex } from "src/models/randomHex";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { applyReplyChanges, mergeStudyPage, newestFirst } from "src/models/studyHistory";
 import {
   ImageInFeed,
   SectionInFeed,
@@ -77,68 +78,27 @@ export function StudyGroupChatInput({ channel }) {
   const [editorBounds, setEditorBounds] = useState(null);
   const inputRef = useRef(null);
 
-  const sendMessage = () => {
-    let textbox = document.querySelector(".StudyGroupChatInput textarea");
-    let text = textbox.value;
-    textbox.classList.add("sending");
-    textbox.disabled = true;
-
-    const params = {};
-    params.message = text;
-    params.customType = "comment";
-
-    const mentionUsers = appController.states.editor.value
-      ? getUsersFromTextInput(appController, appController.states.editor.value)
-      : getUsersFromTextInput(appController, inputRef.current?.value);
-
-    if (appController.states.editor.value) {
-      params.message = appController.states.editor.value;
-      params.customType = "formatted_comment";
-    }
-
-    if (mentionUsers.length > 0) {
-      params.mentionType = "users"; // Either 'users' or 'channel'
-      params.mentionedUserIds = mentionUsers;
-    }
-
-    // Reject empty / whitespace-only and cap length (abuse/robustness).
-    if (!params.message || !params.message.trim()) {
-      textbox.classList.remove("sending");
-      textbox.disabled = false;
-      return false;
-    }
-    if (params.message.length > MAX_MESSAGE_LENGTH) {
-      params.message = params.message.slice(0, MAX_MESSAGE_LENGTH);
-    }
-
-
-    try {
-      channel.sendUserMessage(params).onSucceeded((message) => {
-        analytics.goal(GOALS.COMMENT);
-        textbox.value = "";
-        textbox.classList.remove("sending");
-        auto_grow(textbox);
-        textbox.disabled = false;
-        textbox.focus();
-
-        const studyGroupChatEvent = document.querySelector(".StudyGroupChat");
-        if (studyGroupChatEvent) studyGroupChatEvent.scrollTop = "100%";
-
-        let event = new CustomEvent("addMessage");
-        event.message = message;
-        window.dispatchEvent(event);
-        if (appController.states.editor.value) {
-          return appController.functions.openEditor({
-            isOpen: false,
-            value: "",
-          });
-        }
-      });
-    } catch (error) {
-      console.error("Error", { error });
-      return false;
-    }
+  const { send, pending, error, scope } = useStudySend(channel);
+  const sendMessage = async () => {
+    const textbox = inputRef.current;
+    const formatted = appController.states.editor.value;
+    const text = formatted || textbox.value;
+    const message = await send({
+      message: text,
+      customType: formatted ? "formatted_comment" : "comment",
+    });
+    if (!message) return;
     channel.endTyping();
+    analytics.goal(GOALS.COMMENT);
+    textbox.value = "";
+    auto_grow(textbox);
+    const chat = textbox.closest(".StudyGroupChatPanel")?.querySelector(".StudyGroupChat");
+    if (chat) chat.scrollTop = 0;
+    const event = new CustomEvent("addMessage");
+    event.message = message;
+    window.dispatchEvent(event);
+    if (formatted) appController.functions.openEditor({ isOpen: false, value: "" });
+    textbox.focus();
   };
 
   const [isOpen, setOpen] = useState(false);
@@ -160,18 +120,19 @@ export function StudyGroupChatInput({ channel }) {
     if (element.scrollHeight < 40) return false;
     element.style.height = `8px`;
     element.style.height = `calc(${element.scrollHeight}px + 8px)`;
-    document.querySelector(
-      ".StudyGroupChat",
-    ).style.height = `calc(100% - ${element.scrollHeight}px - 2.7rem)`;
-    document.querySelector(
-      ".StudyGroupChatInput",
-    ).style.height = `calc(${element.scrollHeight}px + 2.7rem)`;
+    const input = element.closest(".StudyGroupChatInput");
+    const chat = input?.closest(".StudyGroupChatPanel")?.querySelector(".StudyGroupChat");
+    if (!chat) return;
+    chat.style.height = `calc(100% - ${element.scrollHeight}px - 2.7rem)`;
+    input.style.height = `calc(${element.scrollHeight}px + 2.7rem)`;
   };
   return (
     <div className={"StudyGroupChatInput"}>
+      <SendError error={error} retry={sendMessage} />
       <div className="topRow">
         <textarea
-          disabled={appController.states.editor.isEditorOpen ? true : false}
+          key={scope}
+          disabled={pending || appController.states.editor.isEditorOpen}
           autoFocus={!isMobile()}
           type="text"
           id="inputGroupChat"
@@ -212,6 +173,7 @@ export function StudyGroupChatInput({ channel }) {
         >
           <ButtonGroup className="send-btn-group">
             <Button
+              disabled={pending}
               onClick={sendMessage}
               aria-label={
                 label("action_send") === "action_send"
@@ -221,7 +183,7 @@ export function StudyGroupChatInput({ channel }) {
             >
               <img src={sendicon} alt="" />
             </Button>
-            <DropdownToggle caret className="carret" />
+            <DropdownToggle disabled={pending} caret className="carret" />
           </ButtonGroup>
           <DropdownMenu right>
             <DropdownItem
@@ -253,6 +215,7 @@ export function StudyGroupChatInput({ channel }) {
         }`}
       >
         <ReactQuill
+          readOnly={pending}
           placeholder=""
           value={appController.states.editor.value || ""}
           onKeyPress={(e) => {
@@ -293,13 +256,11 @@ export function StudyGroupChatInput({ channel }) {
         )}
         <div className="advancedButtons">
           <Button
+            disabled={pending}
             className="advancedExit"
             onClick={() => {
               let text = document.querySelector(".ql-editor").innerText.trim();
-              setTimeout(
-                () => (document.querySelector("#inputGroupChat").value = text),
-                100,
-              );
+              inputRef.current.value = text;
               return appController.functions.openEditor({
                 isOpen: false,
                 value: "",
@@ -308,7 +269,7 @@ export function StudyGroupChatInput({ channel }) {
           >
             <div>{label("Cancel")} ×</div>
           </Button>
-          <Button className="advancedSend" onClick={sendMessage}>
+          <Button disabled={pending} className="advancedSend" onClick={sendMessage}>
             <div>{label("send")}</div> <img src={sendicon} alt="" />
           </Button>
         </div>
@@ -378,160 +339,340 @@ export function prepareQuery(messages) {
   return query;
 }
 
+function useStudyHistory(channel, parentMessageId = null, onParent) {
+  const channelUrl = channel.url;
+  const messenger = useMessenger();
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(null);
+  const [more, setMore] = useState(false);
+  const older = useRef(null);
+
+  useLayoutEffect(() => {
+    let generation = 0;
+    let rows = [];
+    let cursor;
+    let replyChanges = new Map();
+    const observedRoots = new Set();
+    let busy = false;
+    let changes = new Map();
+    const id = row => String(row.messageId);
+    const merge = (current, incoming) => mergeStudyPage(channelUrl, parentMessageId, current, incoming);
+    const replyAdded = ({ message }) => {
+      if (message?.channelUrl !== channelUrl || !message.parentMessageId) return;
+      if (busy) replyChanges.set(id(message), message);
+      const change = new Map([[id(message), message]]);
+      const next = rows.map(root => applyReplyChanges(root, change));
+      if (next.some((row, index) => row !== rows[index])) show(next);
+    };
+    const show = next => {
+      if (!parentMessageId) {
+        const active = new Set(next.map(id));
+        for (const root of observedRoots) {
+          if (active.has(root)) continue;
+          window.removeEventListener("addMessageToThread" + root, replyAdded);
+          observedRoots.delete(root);
+        }
+        for (const root of active) {
+          if (observedRoots.has(root)) continue;
+          observedRoots.add(root);
+          window.addEventListener("addMessageToThread" + root, replyAdded);
+        }
+      }
+      rows = next;
+      setMessages(rows);
+    };
+    const matchesParent = row => parentMessageId && row?.channelUrl === channelUrl &&
+      id(row) === String(parentMessageId);
+    const updateParent = ({ message }) => {
+      if (!matchesParent(message)) return;
+      if (busy) changes.set(id(message), message);
+      onParent(message);
+    };
+    const receive = ({ message, type }) => {
+      if (message?.channelUrl !== channelUrl ||
+          String(message.parentMessageId || "") !== String(parentMessageId || "")) return;
+      if (type.startsWith("update")) {
+        const current = rows.find(row => id(row) === id(message));
+        if (!current) {
+          if (busy) changes.set(id(message), message);
+          return;
+        }
+        if (!parentMessageId) message = { ...message, threadInfo: current.threadInfo };
+      }
+      if (busy) changes.set(id(message), message);
+      show(merge(rows, [message]));
+    };
+    const remove = ({ detail, message }) => {
+      const deleted = message || detail;
+      if (deleted?.channelUrl !== channelUrl) return;
+      if (matchesParent(deleted)) {
+        generation++;
+        onParent(false);
+        return;
+      }
+      if (busy) changes.set(id(deleted), null);
+      if (busy) replyChanges.set(id(deleted), null);
+      const change = new Map([[id(deleted), null]]);
+      show(rows.filter(row => id(row) !== id(deleted)).map(row => applyReplyChanges(row, change)));
+    };
+    const disconnect = () => {
+      generation++;
+      busy = false;
+    };
+
+    async function load(mode, beforeMerge) {
+      if (busy) return;
+      busy = true;
+      const request = ++generation;
+      changes = new Map();
+      replyChanges = new Map();
+      setLoading(true);
+      setRetry(null);
+      let fetchingParent = parentMessageId && mode === "recover";
+      try {
+        let incoming = [];
+        const replace = !!parentMessageId || mode === "recover";
+        if (parentMessageId) {
+          if (fetchingParent) {
+            const parent = await messenger.sb.message.getMessage({ messageId: parentMessageId });
+            if (request !== generation) return;
+            if (!changes.has(String(parentMessageId))) {
+              if (!matchesParent(parent) || parent.parentMessageId) {
+                onParent(false);
+                return;
+              }
+              onParent(parent);
+            }
+            fetchingParent = false;
+          }
+          const result = await messenger.loadThreadedMessages({ messageId: parentMessageId }, { rejectErrors: true });
+          if (request !== generation) return;
+          incoming = result.threadedMessages;
+        } else {
+          const boundary = mode === "recover" ? rows.at(-1) : null;
+          let before = mode === "older" ? cursor : undefined;
+          while (true) {
+            const page = await messenger.loadStudyPage(channelUrl, before);
+            if (request !== generation) return;
+            incoming.push(...page);
+            const last = page.at(-1);
+            if (!boundary || page.length < 30 || newestFirst(last, boundary) >= 0) {
+              cursor = last ? id(last) : undefined;
+              setMore(page.length === 30);
+              break;
+            }
+            if (before === id(last)) throw new Error("History cursor did not advance");
+            before = id(last);
+          }
+        }
+        const fetched = incoming.map(row => {
+          if (!changes.has(id(row))) return row;
+          const changed = changes.get(id(row));
+          return parentMessageId || !changed ? changed : { ...changed, threadInfo: row.threadInfo };
+        }).filter(Boolean);
+        const live = rows.filter(row => changes.has(id(row)));
+        beforeMerge?.();
+        const next = merge(replace ? live : rows, fetched);
+        show(replyChanges.size ? next.map(row => applyReplyChanges(row, replyChanges)) : next);
+        if (mode === "recover") messenger.reportStudy?.("recovered");
+      } catch {
+        if (request === generation) {
+          messenger.reportStudy?.("history_error");
+          setRetry({ run: () => load(mode, beforeMerge), label: fetchingParent ? "Retry loading thread" : "Retry loading replies" });
+        }
+      } finally {
+        if (request === generation) {
+          busy = false;
+          setLoading(false);
+        }
+      }
+    }
+
+    const events = {
+      messengerDisconnected: disconnect,
+      messengerReconnected: () => { disconnect(); load("recover"); },
+      messengerMessageDeleted: remove,
+      ...(parentMessageId ? {
+        updateMessage: updateParent,
+        deleteChatMessage: remove,
+        ["addMessageToThread" + parentMessageId]: receive,
+        ["updateMessageInThread" + parentMessageId]: receive,
+        addMessageToThread: receive,
+        updateMessageToThread: receive,
+        deleteThreadChatMessage: remove,
+      } : {
+        fireMessage: replyAdded,
+        deleteThreadChatMessage: remove,
+        addMessage: receive,
+        updateMessage: receive,
+        deleteChatMessage: remove,
+      }),
+    };
+    for (const [name, handler] of Object.entries(events)) window.addEventListener(name, handler);
+    older.current = beforeMerge => load("older", beforeMerge);
+    const verifyOnMount = parentMessageId && isMobile() && ["private", "solo"].includes(channel.customType);
+    load(verifyOnMount ? "recover" : "initial");
+    return () => {
+      generation++;
+      older.current = null;
+      for (const root of observedRoots) window.removeEventListener("addMessageToThread" + root, replyAdded);
+      for (const [name, handler] of Object.entries(events)) window.removeEventListener(name, handler);
+    };
+  }, [messenger, channelUrl, parentMessageId]);
+
+  return { messages, loading, retry, more, older };
+}
+
 export function StudyGroupChat({
   setThreadMessage,
   linkedContent,
   setPrevLoader,
-  parentMessage,
   channel,
   setPanel,
 }) {
-  const appController = useAppController();
-  const messenger = useMessenger();
-  const [loading, setLoading] = useState(true);
-  const [lastMessageId, setLastMessageId] = useState(0);
-  const [firstMessageId, setFirstMessageId] = useState(0);
-  const [messages, setMessages] = useState([]);
-  const [lastElement, setLastElement] = useState(null);
-  const [myLastRead, setMyLastRead] = useState(channel.myLastRead);
-  const navigate = useNavigate();
-  // Guard against setState after unmount: rapid panel switching (Discussion →
-  // DM → Progress → Admin) unmounts this component while the async message
-  // loaders below are still in flight. Each post-await setState checks this ref.
-  const isMounted = useRef(true);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (lastElement === null) return;
-    const callback = (entries, observer) => {
-      entries.forEach(async (entry) => {
-        if (entry.isIntersecting) {
-          setPrevLoader(true);
-          messenger
-            .loadPreviousMessages({
-              group: channel,
-              id: messages[messages.length - 1].messageId,
-            })
-            .then((data) => {
-              if (!isMounted.current) return;
-              const messageList = data.slice(1, data.length - 1);
-              setMessages((prev) => [...prev, ...messageList]);
-              setLastElement(document.querySelector(".last"));
-              setPrevLoader(false);
-              messenger
-                .loadUnreadDMs()
-                .then((unreadCounts) =>
-                  appController.functions.setUnreadDMs(unreadCounts),
-                );
-            });
-          observer.unobserve(lastElement);
+  const { messages, loading, retry, more, older } = useStudyHistory(channel);
+  const [myLastRead] = useState(channel.myLastRead);
+  const chat = useRef(null);
+  const oldest = useRef(null);
+  const oldestId = messages.at(-1)?.messageId;
+  const newestId = messages[0]?.messageId;
+  const { studyGroup: study, popUp } = useAppController().states;
+  const isDM = channel.customType === "DM";
+  const open = isDM || (study.studyModeOn && study.activeGroup?.url === channel.url &&
+    !study.pendingGroupUrls?.includes(channel.url) &&
+    (isMobile() ? study.isMobileChat && !popUp?.open : study.isDrawerOpen));
+  const settledRead = useRef(null);
+  const initialScroll = useRef(true);
+  const position = useRef(null);
+
+  useLayoutEffect(() => {
+    const newest = chat.current.querySelector("[messageid]");
+    if (!open || !newestId || !newest) return;
+    if (settledRead.current?.url === channel.url && settledRead.current.id === newestId) return;
+    let observer;
+    let pending;
+    let retryTimer;
+    let retried = false;
+    const markVisible = async () => {
+      if (pending || document.visibilityState !== "visible" || !newest.isConnected) return;
+      const attempt = {};
+      pending = attempt;
+      let result;
+      try {
+        if (isDM) {
+          channel.markAsRead();
+          result = { success: true };
+        } else {
+          result = await channel.markAsRead(String(newestId));
         }
+      } catch {
+        result = { success: false };
+      }
+      if (pending !== attempt) return;
+      pending = null;
+      if (result?.success || result?.error === "invalid or stale read cursor") {
+        settledRead.current = { url: channel.url, id: newestId };
+        stopObserving();
+      } else if (!retried) {
+        retried = true;
+        retryTimer = setTimeout(observe, 1000);
+      }
+    };
+    function stopObserving() {
+      clearTimeout(retryTimer);
+      observer?.disconnect();
+      observer = null;
+    }
+    function observe() {
+      stopObserving();
+      if (settledRead.current?.url === channel.url && settledRead.current.id === newestId) return;
+      const current = new IntersectionObserver(entries => {
+        if (current === observer && entries.at(-1).isIntersecting) markVisible();
       });
+      observer = current;
+      observer.observe(newest);
+    }
+    const disconnect = () => {
+      pending = null;
+      stopObserving();
     };
-
-    let observer = new IntersectionObserver(callback, {
-      threshold: 0,
-    });
-    observer.observe(lastElement);
-    channel.markAsRead();
+    const onConnect = () => {
+      pending = null;
+      retried = false;
+      observe();
+    };
+    observe();
+    document.addEventListener("visibilitychange", observe);
+    window.addEventListener("messengerDisconnected", disconnect);
+    window.addEventListener("messengerConnected", onConnect);
+    window.addEventListener("messengerReconnected", onConnect);
     return () => {
-      observer.disconnect();
-      navigate(appController.states.studyGroup.slug);
+      disconnect();
+      document.removeEventListener("visibilitychange", observe);
+      window.removeEventListener("messengerDisconnected", disconnect);
+      window.removeEventListener("messengerConnected", onConnect);
+      window.removeEventListener("messengerReconnected", onConnect);
     };
-  }, [lastElement]);
-
-  useEffect(() => setMyLastRead(channel.myLastRead), [channel.url]);
+  }, [open, channel.url, isDM, newestId]);
 
   useEffect(() => {
-    setLoading(false);
-    setPrevLoader(false);
-    // Add Listeners
-    window.addEventListener("addMessage", appendMessage, false);
-    window.addEventListener("updateMessage", updateMessage, false);
-    window.addEventListener("deleteChatMessage", deleteChatMessage, false);
-    // Load Previous Messages
-    messenger.loadGroupMessages(channel).then((loadedMessages) => {
-      if (!isMounted.current) return;
-      setMessages(loadedMessages);
-      setLastElement(document.querySelector(".last"));
-    });
-    return () => {
-      // Remove Listeners
-      window.removeEventListener("addMessage", appendMessage, false);
-      window.removeEventListener("updateMessage", updateMessage, false);
-      window.removeEventListener("deleteChatMessage", deleteChatMessage, false);
-    };
-  }, [parentMessage]);
+    setPrevLoader(loading && !!oldestId);
+    if (!oldest.current || loading || retry || !more) return;
+    const observer = new IntersectionObserver(entries => {
+      if (!oldest.current || !entries.some(entry => entry.isIntersecting)) return;
+      older.current?.(() => {
+        const row = oldest.current;
+        if (row) position.current = { row, top: row.getBoundingClientRect().top };
+      });
+    }, { root: isMobile() ? null : chat.current });
+    observer.observe(oldest.current);
+    return () => observer.disconnect();
+  }, [oldestId, more, loading, retry]);
 
-  const appendMessage = (e) => {
-    setMessages((messages) => {
-      // dedup by messageId: optimistic append + socket echo can collide
-      if (messages.find((m) => m.messageId === e.message.messageId))
-        return messages;
-      return [e.message, ...messages];
-    });
-  };
-
-  const deleteChatMessage = (e) => {
-    setMessages((messages) => {
-      messages.splice(e.index, 1);
-      return [...messages];
-    });
-  };
-
-  const updateMessage = (e) => {
-    setMessages((messages) => {
-      messages[e.index] = e.message;
-      return [...messages];
-    });
-  };
-
-  //Load Chat Linked Content
-  if (
-    !loading &&
-    messages.length > 0 &&
-    (!linkedContent.chatLinkedContent ||
-      messages[0]?.messageId > lastMessageId ||
-      messages[messages.length - 1].messageId < firstMessageId)
-  ) {
-    let query = prepareQuery(messages);
-    setLastMessageId(messages[0].messageId);
-    setFirstMessageId(messages[messages.length - 1].messageId);
-    BoMOnlineAPI(query).then((r) => {
-      if (!isMounted.current) return;
-      setLoading(false);
-      let newContent = { ...linkedContent.chatLinkedContent };
-      for (let kind in r) {
-        if (!newContent[kind]) newContent[kind] = {};
-        for (let key in r[kind]) newContent[kind][key] = r[kind][key];
+  useLayoutEffect(() => {
+    const saved = position.current;
+    if (saved && !loading) {
+      position.current = null;
+      if (saved.row.isConnected) {
+        const offset = () => saved.row.getBoundingClientRect().top - saved.top;
+        chat.current.scrollTop += offset();
+        const remaining = offset();
+        if (remaining) window.scrollBy({ top: remaining, behavior: "instant" });
       }
-      linkedContent.setChatLinkedContent(newContent);
+    }
+    if (!oldestId || !initialScroll.current) return;
+    initialScroll.current = false;
+    if (isMobile()) chat.current.scrollIntoView({ block: "end", behavior: "instant" });
+  }, [oldestId, loading]);
+
+  useEffect(() => {
+    if (!messages.length) return;
+    const query = prepareQuery(messages);
+    if (!Object.keys(query).length) return;
+    let current = true;
+    BoMOnlineAPI(query).then(result => {
+      if (!current) return;
+      linkedContent.setChatLinkedContent(previous => {
+        const next = { ...previous };
+        for (const kind in result) next[kind] = { ...previous[kind], ...result[kind] };
+        return next;
+      });
     });
-  }
+    return () => { current = false; };
+  }, [oldestId, newestId]);
 
   useEffect(() => {
     if (channel.myMemberState === "invited") channel.acceptInvitation();
   }, []);
 
-  useEffect(()=>{
-    const studyGroupChatElement = document.getElementsByClassName('StudyGroupChat');
-    if(studyGroupChatElement[0] && !loading && messages.length > 0){
-      setTimeout(()=>{
-        window.scrollTo(0, studyGroupChatElement[0].scrollHeight);
-      },1000)
-    }
-  },[loading,messages])
-
   let isSameSender = false;
   let max_i = messages.length - 1;
   return (
-    <div className={"StudyGroupChat"} key={channel.url}>
+    <div className="StudyGroupChat" ref={chat}>
       <TypingIndicators channel={channel} />
-      {loading ? (
+      {retry && <button onClick={retry.run}>Retry loading history</button>}
+      {loading && !messages.length ? (
         <Loader />
       ) : messages.length === 0 ? (
         <div className="emptyHall">
@@ -564,14 +705,14 @@ export function StudyGroupChat({
             classes.push("unreadMsg");
           return (
             <div
-              messageid={messages.length - 1 === i ? message.messageId : null}
+              ref={i === max_i ? oldest : null}
+              messageid={message.messageId}
               className={classes.join(" ")}
               key={message.messageId}
             >
               <BaseMessage
                 isSameSender={isSameSender}
                 key={message.messageId}
-                index={i}
                 inThread={false}
                 id={message.messageId}
                 setThreadMessage={setThreadMessage}
@@ -639,74 +780,33 @@ export function StudyGroupThread({
 }) {
   const appController = useAppController();
   const inputRef = useRef(null);
-  useEffect(() => {
-    window.addEventListener("updateMessage", updateParentMessage, false);
-    return () => {
-      window.removeEventListener("updateMessage", updateParentMessage, false);
-    };
-  }, []);
-  const updateParentMessage = (e) => {
-    setThreadMessage(e.message);
+  const changeParent = message => {
+    if (!message && isMobile()) appController.functions.closePopUp();
+    else setThreadMessage(message);
   };
-  const sendMessage = (textbox) => {
-    if (!textbox) return null;
-    let text = textbox.value;
-    textbox.classList.add("sending");
-    textbox.disabled = true;
-
-    const params = {};
-
-    ///appController.functions.newMessage({message:text, channelUrl:channel.url})
-
-    const mentionUsers = getUsersFromTextInput(
-      appController,
-      inputRef.current?.value,
-    );
-    if (mentionUsers.length > 0) {
-      params.mentionType = "users"; // Either 'users' or 'channel'
-      params.mentionedUserIds = mentionUsers;
-    }
-
-    params.message = text;
-    params.parentMessageId = parentMessage.messageId;
-    //params.mentionType = 'users';                       // Either 'users' or 'channel'
-    //params.mentionedUserIds = ['Jeff', 'Julia'];        // Or mentionedUsers = Array<User>;
-    //params.metaArrays = [   // A pair of key-value
-    //    new sendBirds.me.MessageMetaArray('itemType', ['tablet']),
-    //    new sendBirds.me.MessageMetaArray('quality', ['best', 'good'])
-    //];
-
-    try {
-      channel.sendUserMessage(params).onSucceeded((message) => {
-        analytics.goal(GOALS.COMMENT);
-        textbox.value = "";
-        textbox.classList.remove("sending");
-        textbox.disabled = false;
-        textbox.focus();
-
-        const threadEvent = document.querySelector(".thread");
-        if (threadEvent) threadEvent.scrollTop = "100%";
-
-        let event = new CustomEvent(
-          "updateReplyCount" + message.parentMessageId,
-        );
-        event.message = message;
-        event.increaseCount = true;
-        window.dispatchEvent(event);
-
-        event = new CustomEvent("addMessageToThread");
-        event.message = message;
-        window.dispatchEvent(event);
-      });
-    } catch (error) {
-      console.error({ error });
-      return false;
-    }
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, [channel.url, parentMessage.messageId]);
+  const { send, pending, error, scope } = useStudySend(channel, parentMessage.messageId);
+  const sendMessage = async (textbox) => {
+    const message = await send({
+      message: textbox.value,
+      parentMessageId: parentMessage.messageId,
+    });
+    if (!message) return;
     channel.endTyping();
+    analytics.goal(GOALS.COMMENT);
+    textbox.value = "";
+    textbox.focus();
+    const thread = textbox.closest(".thread");
+    if (thread) thread.scrollTop = thread.scrollHeight;
+    const event = new CustomEvent("addMessageToThread" + message.parentMessageId);
+    event.message = message;
+    window.dispatchEvent(event);
   };
 
   const closeThreadMessage = () => {
-    setThreadMessage(false);
+    changeParent(false);
     const event = new CustomEvent("removeThreadCountListener");
     window.dispatchEvent(event);
   };
@@ -721,8 +821,6 @@ export function StudyGroupThread({
     randomHex(16),
   );
 
-  const [threadInputVal, setThreadInputVal] = useState(null);
-
   return (
     <div className={"thread"}>
       <h3 className={"threadHeader"}>
@@ -730,18 +828,19 @@ export function StudyGroupThread({
       </h3>
       <ThreadMessages
         parentMessage={parentMessage}
-        setThreadMessage={setThreadMessage}
+        setThreadMessage={changeParent}
         chatLinkedContent={linkedContent.chatLinkedContent}
         channel={channel}
         setPanel={setPanel}
       />
       <div className="threadCommentInput">
+        <SendError error={error} retry={() => sendMessage(inputRef.current)} />
         <CommentInput
+          key={scope}
+          pending={pending}
           sendMessage={sendMessage}
           parentMessage={parentMessage}
           threadHash={threadHash}
-          threadInputVal={threadInputVal}
-          setThreadInputVal={setThreadInputVal}
           channel={channel}
           inputRef={inputRef}
         />
@@ -762,11 +861,6 @@ function ThreadMessages({
   channel,
   setPanel,
 }) {
-  useEffect(() => {
-    document.querySelector(".thread textarea").value = "";
-    document.querySelector(".thread textarea").focus();
-  }, [parentMessage.messageId]);
-
   const [highlights, setHighlights] = useState(
     testJSON(parentMessage.data)
       ? JSON.parse(parentMessage.data).highlights
@@ -783,6 +877,7 @@ function ThreadMessages({
   let messages = (
     <ThreadedMessages
       parentMessage={parentMessage}
+      onParent={setThreadMessage}
       setHighlights={setHighlights}
       chatLinkedContent={chatLinkedContent}
       setMessageCount={setMessageCount}
@@ -811,110 +906,22 @@ function ThreadMessages({
 
 function ThreadedMessages({
   parentMessage,
+  onParent,
   chatLinkedContent,
   setHighlights,
   setMessageCount,
   channel,
   setPanel,
 }) {
-  const appController = useAppController();
-  const messenger = useMessenger();
-  const [needsToLoad, setNeedsToLoad] = useState(true);
-  const [messages, setMessages] = useState([]);
-  // Guard async setState against unmount (panel/thread switching).
-  const isMounted = useRef(true);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
+  const { messages, retry } = useStudyHistory(channel, parentMessage.messageId, onParent);
+  useEffect(() => setMessageCount(messages.length), [messages.length]);
 
-  useEffect(() => {
-    window.addEventListener("deleteThreadChatMessage", deleteMessage, false);
-    window.addEventListener("addMessageToThread", addMessage, false);
-    window.addEventListener("updateMessageToThread", updateMessage, false);
-    return () => {
-      window.removeEventListener(
-        "deleteThreadChatMessage",
-        deleteMessage,
-        false,
-      );
-      window.removeEventListener("addMessageToThread", addMessage, false);
-      window.removeEventListener("updateMessageToThread", updateMessage, false);
-    };
-  }, []);
-
-  useEffect(() => {
-    document.querySelector(".thread textarea").scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-      inline: "center",
-    });
-    document.querySelector(".thread textarea").value = "";
-    document.querySelector(".thread textarea").focus();
-    setMessageCount(messages.length);
-  }, [messages.length]);
-
-  useEffect(() => {
-    setNeedsToLoad(true);
-  }, [parentMessage.messageId]);
-
-  const addMessage = ({ message }) => {
-    if (parentMessage.messageId === message.parentMessageId)
-      setMessages((messages) => {
-        // dedup by messageId: optimistic append + socket echo can collide
-        if (messages.find((m) => m.messageId === message.messageId))
-          return messages;
-        return [...messages, message];
-      });
-  };
-
-  const updateMessage = (e) => {
-    setMessages((messages) => {
-      messages[e.index] = e.message;
-      return [...messages];
-    });
-  };
-
-  const deleteMessage = useCallback((e) => {
-    setMessages((messages) => {
-      messages.splice(e.index, 1);
-      return [...messages];
-    });
-  }, []);
-
-  // ** COMMENT BY ME
-  // //Append New Messages
-
-  const loadThreadedMessages = useCallback(
-    (needsToLoad) => {
-      messenger.loadThreadedMessages(parentMessage).then((r) => {
-        if (!isMounted.current) return;
-        setMessages([...r.threadedMessages]);
-      });
-    },
-    [needsToLoad],
-  );
-
-  //Load Previous Messages
-  if (needsToLoad) {
-    setNeedsToLoad(false);
-    setMessages([]);
-    loadThreadedMessages(needsToLoad);
-  }
-
-  //TODO: placeholde for loading
-  return messages.map((message, i) => {
-    let isSameSender = false;
-    if (messages[i - 1])
-      isSameSender =
-        messages[i - 1]?.sender?.userId === message?.sender?.userId;
-    return (
+  return <>
+    {retry && <button onClick={retry.run}>{retry.label}</button>}
+    {messages.slice().reverse().map((message, i, ordered) => (
       <BaseMessage
         key={message.messageId}
-        index={i}
-        isSameSender={isSameSender}
+        isSameSender={i > 0 && ordered[i - 1].sender?.userId === message.sender?.userId}
         inThread={true}
         isParent={false}
         message={message}
@@ -923,13 +930,12 @@ function ThreadedMessages({
         channel={channel}
         setPanel={setPanel}
       />
-    );
-  });
+    ))}
+  </>;
 }
 
 function BaseMessage({
   message,
-  index,
   chatLinkedContent,
   isSameSender,
   setThreadMessage,
@@ -945,96 +951,15 @@ function BaseMessage({
   const appController = useAppController();
   const [isEdit, setIsEdit] = useState(false);
   const inputRef = useRef(null);
+  const editGeneration = useRef(0);
+  const deleteListener = useRef(null);
+  useLayoutEffect(() => () => {
+    editGeneration.current++;
+    window.removeEventListener("deleteMessage", deleteListener.current);
+  }, [channel.url, message.messageId]);
   const [tooltip_id] = useState(randomHex(20));
-  const [replies, setReplies] = useState(() => {
-    if (message.threadInfo && message.threadInfo.replyCount) {
-      let replyCount = message.threadInfo.replyCount;
-      let faces = message.threadInfo.mostRepliedUsers.map((u, i) => (
-        <img key={i} src={u.plainProfileUrl} alt={u.nickname || u.name || ""} onError={breakCache} />
-      ));
-      let names = message.threadInfo.mostRepliedUsers.map((u) => u.nickname);
-      return { replyCount, faces, names, messageId: message.messageId };
-    }
-    return null;
-  });
-  useEffect(() => {
-    if (!inThread && message.messageId) {
-      window.addEventListener(
-        "updateReplyCount" + message.messageId,
-        updateReplyCount,
-        false,
-      );
-      window.addEventListener(
-        "addMessageToThread" + message.messageId,
-        addMessageToThread,
-        false,
-      );
-      return () => {
-        window.removeEventListener(
-          "updateReplyCount" + message.messageId,
-          updateReplyCount,
-          false,
-        );
-        window.removeEventListener(
-          "addMessageToThread" + message.messageId,
-          addMessageToThread,
-          false,
-        );
-      };
-    }
-  }, [message.messageId]);
-  let timestamp = timeAgoString(message.createdAt / 1000);
-
-  const addMessageToThread = (e) => {
-    setReplies((prevState) => {
-      let replyCount =
-        prevState && prevState.replyCount ? prevState.replyCount + 1 : 1;
-      let names = prevState && prevState.names ? prevState.names : [];
-      let faces = prevState && prevState.faces ? prevState.faces : [];
-      if (names.indexOf(e.message?.sender?.nickname) < 0) {
-        names.push(e.message?.sender?.nickname);
-        faces.push(<img src={e.message?.sender?.plainProfileUrl} alt={e.message?.sender?.nickname || ""} />);
-      }
-      return { ...prevState, replyCount, faces, names };
-    });
-    let event = new CustomEvent("addMessageToThread");
-    event.message = e.message;
-    window.dispatchEvent(event);
-  };
-
-  const updateReplyCount = ({ message, increaseCount, resetReplyCount }) => {
-    setReplies((prevState) => {
-      if (resetReplyCount) {
-        if (message.threadInfo && message.threadInfo.replyCount) {
-          let replyCount = message.threadInfo.replyCount;
-          let faces = message.threadInfo.mostRepliedUsers.map((u) => (
-            <img src={u.plainProfileUrl} alt={u.nickname || u.name || ""} />
-          ));
-          let names = message.threadInfo.mostRepliedUsers.map(
-            (u) => u.nickname,
-          );
-          return { replyCount, faces, names, messageId: message.messageId };
-        }
-        return null;
-      } else if (!increaseCount) {
-        // decrease reply count
-        let replyCount = prevState.replyCount - 1;
-        if (replyCount <= 0) return null; // empty count is there is no reply
-        return { ...prevState, replyCount };
-      }
-      let replyCount =
-        prevState && prevState.replyCount ? prevState.replyCount + 1 : 1;
-      let names = prevState && prevState.names ? prevState.names : [];
-      let faces = prevState && prevState.faces ? prevState.faces : [];
-      if (names.indexOf(message?.sender?.nickname) < 0) {
-        names.push(message?.sender?.nickname);
-        faces.push(
-          <img src={message?.sender?.plainProfileUrl} alt={message?.sender?.nickname || ""} onError={breakCache} />,
-        );
-      }
-      return { ...prevState, replyCount, faces, names };
-    });
-  };
+  const timestamp = timeAgoString(message.createdAt / 1000);
+  const replies = message.threadInfo?.replyCount ? message.threadInfo : null;
 
   if (message.channelUrl !== channel.url) return null;
 
@@ -1062,7 +987,6 @@ function BaseMessage({
       "group/" + message.channelUrl + "/" + message.messageId,
     );
     if (typeof setThreadMessage !== "function") return false;
-    updateReplyCount({ message, resetReplyCount: true });
     setThreadMessage(message);
   };
 
@@ -1075,8 +999,10 @@ function BaseMessage({
   let replyVal = "💬 " + label("action_reply") + " ►";
   if (replies) {
     replyVal = (
-      <span data-tip={replies.names.join(", ")} data-for={tooltip_id}>
-        {replies.faces}
+      <span data-tip={replies.mostRepliedUsers.map(user => user.nickname).join(", ")} data-for={tooltip_id}>
+        {replies.mostRepliedUsers.map((user, index) => (
+          <img key={user.userId || index} src={user.plainProfileUrl} alt={user.nickname || user.name || ""} onError={breakCache} />
+        ))}
         {replies.replyCount === 1
           ? label("reply_count_singular")
           : label("reply_count_plural", [replies.replyCount])}{" "}
@@ -1086,7 +1012,7 @@ function BaseMessage({
     );
   }
 
-  if (message.data || inThread || replies) replyBubble = null;
+  if ((message.data && message.data !== "{}") || inThread || replies) replyBubble = null;
 
   let likes = (
     <>
@@ -1097,28 +1023,20 @@ function BaseMessage({
 
   let repliesLink =
     inThread || replyBubble ? null : (
-      <div className="messageResponses" onClick={handleReply}>
+      <div className="messageResponses" data-reply-count={replies?.replyCount} onClick={handleReply}>
         {replyVal}
       </div>
     );
 
   const handleCancelEdit = () => {
+    editGeneration.current++;
     setIsEdit(false);
-    window.removeEventListener("closeEdit", handleCancelEdit, false);
-    window.removeEventListener(
-      "handleUpdateMessage",
-      handleUpdateMessage,
-      false,
-    );
   };
-  const handleEdit = (e) => {
-    setIsEdit(true);
-    window.addEventListener("closeEdit", handleCancelEdit, false);
-    window.addEventListener("handleUpdateMessage", handleUpdateMessage, false);
-  };
+  const handleEdit = () => setIsEdit(true);
   const handleDelete = () => {
     let event = new CustomEvent("showDeleteAlert");
     window.dispatchEvent(event);
+    deleteListener.current = deleteMessage;
     window.addEventListener("deleteMessage", deleteMessage, false);
   };
   const deleteMessage = async (e) => {
@@ -1129,87 +1047,44 @@ function BaseMessage({
       e.hideDeleteMessageAlert();
       let event = null;
       if (inThread) {
-        event = new CustomEvent("updateReplyCount" + message.parentMessageId);
-        event.message = message;
-        event.increaseCount = false;
-        window.dispatchEvent(event);
-
         event = !isParent
           ? new CustomEvent("deleteThreadChatMessage")
           : new CustomEvent("deleteChatMessage");
-        event.index = index;
+        event.message = message;
         window.dispatchEvent(event);
-        isParent &&
-          event.type === "deleteChatMessage" &&
-          setThreadMessage(false);
         return;
       }
       event = new CustomEvent("deleteChatMessage");
-      event.index = index;
+      event.message = message;
       window.dispatchEvent(event);
     } catch (error) {
       console.error({ error });
       return false;
     }
   };
-  const handleUpdateMessage = async (e) => {
-    let textbox = document.querySelector(".edit .StudyGroupChatInput input");
-
-    if (textbox === null) return null;
-
-    let text = textbox.value;
-    if (text.includes) textbox.classList.add("sending");
-    textbox.disabled = true;
-
-    const params = {};
-    params.message = text;
-    params.customType = "comment";
-
-    const mentionUsers = e.message
-      ? getUsersFromTextInput(appController, e.message)
-      : getUsersFromTextInput(appController, inputRef.current?.value);
-
-    if (mentionUsers.length > 0) {
-      params.mentionType = "users"; // Either 'users' or 'channel'
+  const handleUpdateMessage = async formatted => {
+    const textbox = inputRef.current;
+    const text = formatted ?? textbox?.value;
+    if (text == null || textbox?.disabled) return;
+    const generation = ++editGeneration.current;
+    const params = { message: text, customType: formatted == null ? "comment" : "formatted_comment" };
+    const mentionUsers = getUsersFromTextInput(appController, text);
+    if (mentionUsers.length) {
+      params.mentionType = "users";
       params.mentionedUserIds = mentionUsers;
     }
-
-    if (e.message) {
-      params.message = e.message;
-      params.customType = "formatted_comment";
-    }
-
+    if (textbox) textbox.disabled = true;
     try {
-      const updateMessage = await channel.updateUserMessage(
-        message.messageId,
-        params,
-      );
-      window.removeEventListener(
-        "handleUpdateMessage",
-        handleUpdateMessage,
-        false,
-      );
-
-      textbox.value = "";
-      textbox.classList.remove("sending");
-      textbox.disabled = false;
-      textbox.focus();
-
-      // UPDATE MESSAGE
-      let event = new CustomEvent(
-        inThread && !isParent ? "updateMessageToThread" : "updateMessage",
-      );
-
-      event.message = updateMessage;
-      event.index = index;
-
+      const updated = await channel.updateUserMessage(message.messageId, params);
+      if (generation !== editGeneration.current) return;
+      const event = new CustomEvent(inThread && !isParent ? "updateMessageToThread" : "updateMessage");
+      event.message = updated;
       window.dispatchEvent(event);
-      // CLOSE INPUT
-      event = new CustomEvent("closeEdit");
-      window.dispatchEvent(event);
+      setIsEdit(false);
     } catch (error) {
+      if (generation !== editGeneration.current) return;
+      if (textbox) textbox.disabled = false;
       console.error({ error });
-      return false;
     }
   };
   let messageActions = null;
@@ -1297,7 +1172,8 @@ function BaseMessage({
         {messageActions}
         <div className={`messageBody ${isEdit ? "edit" : ""}`}>
           <MessageTypes
-            index={index}
+            key={isEdit ? "editing" : JSON.stringify([message.message, !!message.mentionedUsers?.length])}
+            onUpdate={handleUpdateMessage}
             isEdit={isEdit}
             inThread={inThread}
             message={message}
@@ -1319,7 +1195,7 @@ function BaseMessage({
 
 function MessageTypes({
   message,
-  index,
+  onUpdate,
   chatLinkedContent,
   likes,
   highlights,
@@ -1332,6 +1208,7 @@ function MessageTypes({
   if (!testJSON(message.data) || message.parentMessageId)
     return (
       <Message
+        onUpdate={onUpdate}
         isEdit={isEdit}
         message={message}
         likes={likes}
@@ -1376,6 +1253,8 @@ function MessageTypes({
     case "text":
       return (
         <TextComment
+          onUpdate={onUpdate}
+          inputRef={inputRef}
           isEdit={isEdit}
           message={message}
           likes={likes}
@@ -1387,6 +1266,8 @@ function MessageTypes({
     case "section":
       return (
         <SectionComment
+          onUpdate={onUpdate}
+          inputRef={inputRef}
           isEdit={isEdit}
           message={message}
           likes={likes}
@@ -1398,6 +1279,7 @@ function MessageTypes({
     default:
       return (
         <Message
+          onUpdate={onUpdate}
           isEdit={isEdit}
           message={message}
           likes={likes}
@@ -1410,6 +1292,8 @@ function MessageTypes({
 }
 
 function TextComment({
+  onUpdate,
+  inputRef,
   isEdit,
   message,
   chatLinkedContent,
@@ -1418,12 +1302,6 @@ function TextComment({
   setPanel,
 }) {
   let data = JSON.parse(message.data);
-  useEffect(() => {
-    if (isEdit) {
-      let textbox = document.querySelector(".edit .StudyGroupChatInput input");
-      if (textbox === null) return null;
-    }
-  }, [isEdit]);
 
   let activeHighlights =
     highlights && highlights.length > 0 ? highlights : data.highlights;
@@ -1440,10 +1318,7 @@ function TextComment({
     <span className={"desc"}>⭐ {data.description}</span>
   );
 
-  const updateMessage = () => {
-    let event = new CustomEvent("handleUpdateMessage");
-    window.dispatchEvent(event);
-  };
+  const updateMessage = () => onUpdate();
 
   return !isEdit ? (
     <div>
@@ -1459,6 +1334,8 @@ function TextComment({
       <div className="topRow">
         <input
           type="text"
+          ref={inputRef}
+          defaultValue={message.message}
           placeholder="Update your comment"
           autoFocus={!isMobile()}
           onKeyUp={(e) => {
@@ -1508,6 +1385,8 @@ function CommentaryComment({
 }
 
 function SectionComment({
+  onUpdate,
+  inputRef,
   message,
   chatLinkedContent,
   likes,
@@ -1515,13 +1394,6 @@ function SectionComment({
   isEdit,
   setPanel,
 }) {
-  useEffect(() => {
-    if (isEdit) {
-      let textbox = document.querySelector(".edit .StudyGroupChatInput input");
-      if (textbox === null) return null;
-      textbox.value = message.message;
-    }
-  }, [isEdit]);
 
   let data = JSON.parse(message.data);
   let activeHighlights =
@@ -1533,10 +1405,7 @@ function SectionComment({
         ]
       : false;
 
-  const updateMessage = () => {
-    let event = new CustomEvent("handleUpdateMessage");
-    window.dispatchEvent(event);
-  };
+  const updateMessage = () => onUpdate();
 
   let messageText = formatText(message, setPanel);
 
@@ -1557,6 +1426,8 @@ function SectionComment({
       <div className="topRow">
         <input
           type="text"
+          ref={inputRef}
+          defaultValue={message.message}
           placeholder="Update your comment"
           autoFocus={!isMobile()}
           onKeyUp={(e) => {
@@ -1638,8 +1509,8 @@ function FaxComment({
 }
 
 function Message({
+  onUpdate,
   message,
-  index,
   inThread,
   likes,
   setHighlights,
@@ -1651,14 +1522,8 @@ function Message({
   const [showTagList, setShowTagList] = useState(false);
   const [editorBounds, setEditorBounds] = useState(null);
   useEffect(() => {
-    if (isEdit) {
-      if (message.customType === "formatted_comment")
-        return setEditorData(message.message);
-      let textbox = document.querySelector(".edit .StudyGroupChatInput input");
-      if (textbox === null) return null;
-      textbox.value = message.message;
-    }
-  }, [isEdit, message.message]);
+    if (isEdit && message.customType === "formatted_comment") setEditorData(message.message);
+  }, [isEdit]);
 
   const handleMouseEnter = () => {
     if (data && data.highlights && data.highlights.length > 0) {
@@ -1675,11 +1540,7 @@ function Message({
     setHighlights && setHighlights([]);
   };
 
-  const updateMessage = () => {
-    let event = new CustomEvent("handleUpdateMessage");
-    event.message = editorData;
-    window.dispatchEvent(event);
-  };
+  const updateMessage = () => onUpdate(message.customType === "formatted_comment" ? editorData : undefined);
 
   let data = testJSON(message.data) ? JSON.parse(message.data) : {};
   let highlightTags = null;
@@ -1757,6 +1618,7 @@ function Message({
         <input
           type="text"
           className="updateInput"
+          defaultValue={message.message}
           placeholder="Update your comment"
           autoFocus={!isMobile()}
           ref={inputRef}

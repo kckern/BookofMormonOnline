@@ -36,6 +36,7 @@ export interface MessageDTO {
   parent_message_id: string | null;
   thread_info: {
     reply_count: number;
+    reply_ids: string[];
     most_replies: UserDTO[];
   } | null;
   reactions: { key: string; user_ids: string[] }[];

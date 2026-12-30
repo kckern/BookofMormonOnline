@@ -8,6 +8,7 @@ import {
 import { scoreProgressForUser } from '../../data/loaders/userauth.js';
 import { getStudyLog } from '../../data/loaders/studylog.js';
 import { forwardPageview } from '../../media/ping.js';
+import { produceStudyNotifications } from '../../notifications/study.js';
 
 /**
  * Generate a random 9-character alphanumeric hash for new shortlinks.
@@ -102,6 +103,14 @@ export const useractivityResolvers: Resolvers = {
       // Under sandbox, insertResult.executed is false — treat as if insert succeeded
       // (same convention as legacy sandboxMode: still return logged:true + progress)
       const logged = insertResult.executed || ctx.sandbox;
+
+      // Study-group "started studying" bell items (spec 2026-11-30 §5.1). Only for a
+      // resolved registered reader's block read; NOT awaited, never changes the
+      // response. A no-op unless STUDY_NOTIFICATIONS_ENABLED (default off).
+      if (key === 'block' && userRow && logged) {
+        void produceStudyNotifications(ctx.db, { username: userRow.user, blockSlug: val ?? '' })
+          .catch((err) => console.error('[study-notifications] log trigger failed:', err));
+      }
 
       // 5. Score recent block logs (updates credit values for prior items)
       await scoreRecentBlockLogs(ctx.db, queryBy, (builder) => runWrite(ctx, builder));

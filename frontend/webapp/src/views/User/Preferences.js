@@ -17,12 +17,12 @@ import preferences from "src/views/_Common/svg/preferences.svg"
 import sound from "src/views/_Common/svg/sound.svg"
 import facsimiles from "src/views/_Common/svg/fax.svg"
 import { useAppController } from "src/contexts/AppControllerContext";
+import StudyAlertPreferences from "./StudyAlertPreferences";
 
-// Feature flag - messaging disabled until Phase 5 data migration
-const USE_MESSENGER = isMessengerNavigationEnabled();
 
 
 export default function User() {
+  const USE_MESSENGER = isMessengerNavigationEnabled();
     const appController = useAppController();
 
     useEffect(() => { document.title = label("preferences") + " | " + label("home_title"); }, [])
@@ -220,6 +220,7 @@ export default function User() {
                 <hr />
                 </>}
                 {USE_MESSENGER && userToken && <EmailNotificationPreferences token={userToken} />}
+                {USE_MESSENGER && userToken && <StudyAlertPreferences token={userToken} />}
                 <h5 className="title">
                     <Label className="dark_mode"><img src={darkmode} />
                         {label("dark_mode")}

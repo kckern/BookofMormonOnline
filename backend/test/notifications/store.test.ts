@@ -9,7 +9,7 @@
  */
 
 import 'dotenv/config';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { nanoid } from 'nanoid';
 import { Kysely, MysqlDialect, type MysqlDialectConfig } from 'kysely';
 import { createPool } from 'mysql2';
@@ -17,6 +17,11 @@ import type { DB } from '../../codegen/db.js';
 import { persistNotification, rowToDTO } from '../../src/notifications/store.js';
 import { notify } from '../../src/notifications/notify.js';
 import { setIo } from '../../src/realtime/RealtimeBus.js';
+
+vi.mock('../../src/config/env.js', async importOriginal => {
+  const config = await importOriginal<typeof import('../../src/config/env.js')>();
+  return { ...config, env: { ...config.env, SANDBOX: false } };
+});
 
 function buildWriteDb(): Kysely<DB> {
   const host = process.env['MYSQL_HOST'] ?? '127.0.0.1';
@@ -161,9 +166,13 @@ describe('notify', () => {
   itWrite('emits notification_received exactly once for a fresh row, never for a duplicate', async () => {
     const me = await mkUser('Recipient');
     const events: Array<{ room: string; dto: any }> = [];
+    const channel = nanoid(11);
+    channelUrls.push(channel);
+    await db.insertInto('messenger_channels').values({ channel_url: channel, name: 'Private', custom_type: 'private' }).execute();
+    await db.insertInto('messenger_members').values({ channel_url: channel, user_id: me, state: 'joined' }).execute();
     const input = {
       userId: me, type: 'reply', actorId: me, dedupeKey: `reply:${nanoid(11)}`,
-      payload: { text: 't', channel_url: 'c', message_id: 'm', actor: null },
+      payload: { text: 't', channel_url: channel, message_id: 'm', actor: null },
     };
     // Stub the io singleton so RealtimeBus.emit routes here.
     setIo({

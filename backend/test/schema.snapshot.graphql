@@ -90,6 +90,7 @@ type Query {
   notifications(all: Boolean): [Notification]
   notificationUnreadCount: Int
   notificationOverflow: Int
+  studyAlertPreferences: StudyAlertPreferences
   _: Boolean
 }
 
@@ -154,6 +155,7 @@ type Mutation {
   messengerConfigureStudyGroup(channelUrl: String!, policy: JSON!, discussion: JSON): Boolean
   messengerSetThreadLocked(rootMessageId: String!, locked: Boolean!, reason: String): Boolean
   messengerReportMessage(messageId: String!, reason: String!, detail: String): Boolean
+  setStudyAlertPreferences(share: Boolean, receive: Boolean, channelUrl: String, muted: Boolean, prompted: Boolean): StudyAlertPreferences
   _: Boolean
 }
 
@@ -1389,6 +1391,7 @@ type MessengerMember {
 
 type MessengerThreadInfo {
   reply_count: Int
+  reply_ids: [String]
   most_replied_users: [MessengerUser]
 }
 
@@ -1453,6 +1456,24 @@ type Notification {
   count: Int
   actors: [MessengerUser]
   member_ids: [String]
+}
+
+type StudyAlertGroup {
+  channelUrl: String!
+  name: String!
+  muted: Boolean!
+}
+
+type StudyAlertPreferences {
+  share: Boolean!
+  receive: Boolean!
+  mutedGroups: [String!]!
+  prompted: Boolean!
+
+  """
+  The caller's joined groups that study alerts apply to (eligible types only).
+  """
+  groups: [StudyAlertGroup!]!
 }
 
 """

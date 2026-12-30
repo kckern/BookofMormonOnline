@@ -18,7 +18,7 @@ import {
 import PictureWithOverlay from "../../User/PictureWithOverlay";
 
 import "./StudyGroupAdmin.css";
-import { breakCache, label, testJSON } from "src/models/Utils";
+import { breakCache, label } from "src/models/Utils";
 
 import flag from "./svg/flag.svg";
 import info from "./svg/info.svg";
@@ -240,7 +240,7 @@ export default function StudyGroupAdmin() {
             </div>
           </div>
         </CardBody>
-        <RequestManagement />
+        <RequestManagement key={activeGroup.url} />
         <CardHeader>
           <h5 className={"title"}>
             <img src={members} alt="" /> {label("manage_group_members")}
@@ -268,6 +268,7 @@ export default function StudyGroupAdmin() {
                   <Card className={"userAdminBox"} key={member.userId}>
                     <CardHeader>
                       <ContextMenuTrigger
+                        {...ContextMenuTrigger.defaultProps}
                         id={`${member.userId}_contextmenu`}
                         holdToDisplay={0}
                       >
@@ -301,8 +302,8 @@ export default function StudyGroupAdmin() {
                       ) : null}
                     </CardFooter>
 
-                    <ContextMenu id={`${member.userId}_contextmenu`}>
-                      <ContextMenuItem
+                    <ContextMenu {...ContextMenu.defaultProps} id={`${member.userId}_contextmenu`}>
+                      <ContextMenuItem {...ContextMenuItem.defaultProps}
                         onClick={
                           isMuted
                             ? () => unMuteMember(null, { userId: member.userId })
@@ -312,18 +313,18 @@ export default function StudyGroupAdmin() {
                         <img src={mute}  className="menuimg"/>{" "}
                         {isMuted ? label("unmute") : label("mute")}
                       </ContextMenuItem>
-                      <ContextMenuItem
+                      <ContextMenuItem {...ContextMenuItem.defaultProps}
                         onClick={() => removeMember(null, { userId: member.userId })}
                       >
                         <img src={remove}  className="menuimg"/> {label("remove_from_group")}
                       </ContextMenuItem>
-                      <ContextMenuItem
+                      <ContextMenuItem {...ContextMenuItem.defaultProps}
                         onClick={() => banMember(null, { userId: member.userId })}
                       >
                         <img src={ban}  className="menuimg"/> {label("ban_from_group")}
                       </ContextMenuItem>
-                      <ContextMenuItem divider />
-                      <ContextMenuItem
+                      <ContextMenuItem {...ContextMenuItem.defaultProps} divider />
+                      <ContextMenuItem {...ContextMenuItem.defaultProps}
                         onClick={isAdmin ? () => removeAdmin(null, { userId: member.userId }) : () => makeAdmin(null, { userId: member.userId })}
                       >
                         <img src={admin}  className="menuimg"/>{" "}
@@ -405,34 +406,50 @@ function BannedMembers({ group, setGroup }) {
   );
 }
 
-function RequestManagement() {
+export function RequestManagement({ empty = null }) {
+  const messenger = useMessenger();
   const appController = useAppController();
   const token = appController.states.user.token;
   const group = appController.states.studyGroup.activeGroup;
-  const data = testJSON(group.data) ? JSON.parse(group.data) : { requests: [] };
-  const [requesters, setRequesters] = useState([]);
+  const [requesters, setRequesters] = useState(null);
 
   useEffect(() => {
-    BoMOnlineAPI(
-      { requestedUsers: { token, channel: group.url } },
-      { useCache: false },
-    ).then((res) => {
-      setRequesters(res.requestedUsers);
-    });
-  }, []);
-  if (!data.requests?.length) return null;
+    let revision = 0;
+    const refresh = async () => {
+      const current = ++revision;
+      const result = await BoMOnlineAPI(
+        { requestedUsers: { token, channel: group.url } },
+        { useCache: false },
+      ).catch(() => null);
+      if (current !== revision) return;
+      if (!result || result.error) return toast.warn(label("error"));
+      setRequesters((result.requestedUsers || []).filter(user => user?.user_id));
+    };
+    const onMembership = ({ channelUrl }) => {
+      if (channelUrl === group.url) refresh();
+    };
+    messenger.socket?.on("membership_changed", onMembership);
+    refresh();
+    return () => {
+      revision++;
+      messenger.socket?.off("membership_changed", onMembership);
+    };
+  }, [token, group.url, messenger.socket]);
+  if (!requesters) return null;
+  if (!requesters.length) return empty;
   return (
     <>
       <CardHeader>
         <h5 className={"title"}>
           <img src={newuser} />{" "}
-          {label("x_memebership_requests", [data.requests.length])}
+          {label("x_memebership_requests", [requesters.length])}
         </h5>
       </CardHeader>
       <CardBody className="membershipRequests">
         {requesters.map((userObj) => (
           <Requester
             key={userObj.user_id}
+            onDecision={() => setRequesters(list => list.filter(user => user.user_id !== userObj.user_id))}
             userObj={userObj}
           />
         ))}
@@ -441,25 +458,25 @@ function RequestManagement() {
   );
 }
 
-function Requester({ userObj }) {
+function Requester({ userObj, onDecision }) {
   const appController = useAppController();
-  const [exits, setExists] = useState(true);
   const [waiting, setWaiting] = useState(false);
 
-  if (!exits || !userObj) return null;
+  if (!userObj) return null;
   let { nickname, user_id, picture } = userObj;
 
-  const grantRequest = (grant) => {
+  const grantRequest = async (grant) => {
+    if (waiting) return;
     setWaiting(grant ? 1 : 2);
     let token = appController.states.user.token;
     let channel = appController.states.studyGroup.activeGroup.url;
-    BoMOnlineAPI(
+    const result = await BoMOnlineAPI(
       { processRequest: { token, channel, user_id, grant } },
       { useCache: false },
-    ).then((success) => {
-      if (!success) return toast.warn(label("error"));
-      setExists(false);
-    });
+    ).catch(() => null);
+    if (result?.processRequest?.[0]) return onDecision();
+    setWaiting(false);
+    toast.warn(label("error"));
   };
 
   return (
@@ -475,16 +492,16 @@ function Requester({ userObj }) {
         style={{
           display: "flex",
           width: "100%",
-          justifycontent: "center",
+          justifyContent: "center",
         }}
       >
         <img src={picture} onError={breakCache} />
       </CardBody>
       <CardFooter>
-        <Button color="success" onClick={() => grantRequest(true)}>
+        <Button disabled={!!waiting} color="success" onClick={() => grantRequest(true)}>
           {label(waiting === 1 ? "approving" : "approve")}
         </Button>
-        <Button color="danger" onClick={() => grantRequest(false)}>
+        <Button disabled={!!waiting} color="danger" onClick={() => grantRequest(false)}>
           {label(waiting === 2 ? "denying" : "deny")}
         </Button>
       </CardFooter>

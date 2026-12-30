@@ -69,6 +69,12 @@ export const envSchema = z.object({
   // Authentication provider. 'opaque' (default) delegates to the SessionStore
   // token table. 'jwt' and 'cognito' are reserved for future providers.
   AUTH_PROVIDER: z.enum(['opaque', 'jwt', 'cognito']).default('opaque'),
+  // Study-group "member started studying" bell items (docs/specs/2026-11-30-studying-notifications.md).
+  // Fail-closed: OFF unless explicitly 'true'. Keep it off in prod until the messenger rollout
+  // flag replaces the host gate (decision D3).
+  STUDY_NOTIFICATIONS_ENABLED: z.string().default('false').transform((v) => v === 'true'),
+  // Group types whose members are notified (decision D1). 'open' is never honoured, even if listed.
+  STUDY_NOTIFICATION_GROUP_TYPES: z.string().default('private'),
 }).superRefine((values, ctx) => {
   if (!values.SANDBOX && !values.S3_BUCKET) {
     ctx.addIssue({

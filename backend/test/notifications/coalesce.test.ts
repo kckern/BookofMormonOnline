@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NotificationDTO } from '../../src/messaging/notifications.js';
-import { coalesceNotifications, TIERS, type TierConfig } from '../../src/notifications/coalesce.js';
+import { coalesceNotifications, TIERS, UNCAPPED, utcDay, type TierConfig } from '../../src/notifications/coalesce.js';
 
 const actor = (id: string, nickname: string) => ({ user_id: id, nickname }) as NotificationDTO['actor'];
 
@@ -102,5 +102,64 @@ describe('coalesceNotifications', () => {
 
   it('handles an empty feed', () => {
     expect(coalesceNotifications([])).toEqual({ items: [], overflow: {} });
+  });
+});
+
+describe('study tier (docs/specs/2026-11-30-studying-notifications.md §5.3)', () => {
+  const DAY = Date.UTC(2026, 10, 30, 12); // 2026-11-30 12:00 UTC
+  const HOUR = 3_600_000;
+  const study = (id: string, who: string, at: number): NotificationDTO => n({
+    id, type: 'study', actor: actor(who, who), channel_url: 'p1', message_id: null,
+    text: `${who} started studying Alma 32`, created_at: at,
+  });
+
+  it('is registered as low priority, coalesced, cap 3', () => {
+    expect(TIERS.study).toMatchObject({ priority: 'low', coalesce: true, cap: 3, groupVerb: 'started studying today' });
+    expect(utcDay(DAY)).toBe('2026-11-30');
+  });
+
+  it('a single study item keeps its server text', () => {
+    const [g] = coalesceNotifications([study('s1', 'Ann', DAY)]).items;
+    expect(g.text).toBe('Ann started studying Alma 32');
+    expect(g.count).toBe(1);
+  });
+
+  it('folds study items from the same UTC day across actors', () => {
+    const { items } = coalesceNotifications([
+      study('s1', 'Ann', DAY - 2 * HOUR), study('s2', 'Bo', DAY), study('s3', 'Cy', DAY - HOUR),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0].text).toBe('Bo and 2 others started studying today');
+    expect(items[0].member_ids).toEqual(['s2', 's3', 's1']);
+    expect(items[0].id).toBe('s2');
+  });
+
+  it('does not fold across UTC days (even an hour apart over midnight)', () => {
+    const midnight = Date.UTC(2026, 11, 1);
+    const { items } = coalesceNotifications([study('a', 'Ann', midnight - HOUR / 2), study('b', 'Bo', midnight + HOUR / 2)]);
+    expect(items).toHaveLength(2);
+  });
+
+  it('caps study at 3 folded items; the rest is overflow, and UNCAPPED shows them all', () => {
+    const days = Array.from({ length: 5 }, (_, i) => study(`d${i}`, 'Ann', DAY - i * 24 * HOUR));
+    const capped = coalesceNotifications(days);
+    expect(capped.items).toHaveLength(3);
+    expect(capped.items.map((i) => i.id)).toEqual(['d0', 'd1', 'd2']);
+    expect(capped.overflow).toEqual({ study: 2 });
+    expect(coalesceNotifications(days, UNCAPPED).items).toHaveLength(5);
+  });
+
+  it('leaves reaction folding unchanged (still keyed on message_id, not day)', () => {
+    const r1 = n({ id: 'r1', message_id: 'm1', created_at: DAY });
+    const r2 = n({ id: 'r2', message_id: 'm1', created_at: DAY - 5 * 24 * HOUR, actor: actor('u2', 'Bo') });
+    const r3 = n({ id: 'r3', message_id: 'm2', created_at: DAY });
+    const { items } = coalesceNotifications([r1, r2, r3]);
+    expect(items).toHaveLength(2);
+    expect(items.find((i) => i.message_id === 'm1')!.count).toBe(2);
+  });
+
+  it('study and reaction items on the same day never fold together', () => {
+    const { items } = coalesceNotifications([study('s1', 'Ann', DAY), n({ id: 'r1', created_at: DAY })]);
+    expect(items).toHaveLength(2);
   });
 });

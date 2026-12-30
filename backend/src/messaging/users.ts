@@ -14,6 +14,8 @@
  */
 
 import { generateAvatarUrl, isDeadAvatarHost, resolveDerivedAvatars } from './avatarAssets.js';
+import { profileMetadata } from './profileMetadata.js';
+import { notificationAudience } from './policy.js';
 import { md5 } from '../auth/identity.js';
 import { profileImageUrl } from '../media/profileImage.js';
 import type { Kysely } from 'kysely';
@@ -104,7 +106,7 @@ export function toUserDTO(row: RawUser, online = false): UserDTO {
     user_id: row.user_id,
     nickname,
     profile_url,
-    metadata: parseMetadata(row.metadata),
+    metadata: profileMetadata(parseMetadata(row.metadata)),
     is_online: online,
     last_seen_at: row.last_seen_at ? new Date(row.last_seen_at).getTime() : null,
     is_bot: Boolean(row.is_bot),
@@ -160,6 +162,7 @@ export async function getUser(
 export async function getUsers(
   db: Kysely<DB>,
   userIds: string[],
+  viewerId?: string,
 ): Promise<UserDTO[]> {
   if (userIds.length === 0) return [];
 
@@ -187,6 +190,35 @@ export async function getUsers(
   scrubDeadAvatars(rows as RawUser[]);
   const dtos = rows.map(r => toUserDTO(r as RawUser, onlineSet.has(r.user_id)));
   await verifyDerivedAvatars(rows as RawUser[], dtos);
+  if (viewerId) {
+    const activity = new Map<string, { activeGroup: string; bookmark?: unknown }>();
+    for (const [i, row] of rows.entries()) {
+      const metadata = parseMetadata(row.metadata);
+      if (row.user_id === viewerId) {
+        dtos[i]!.metadata = metadata;
+      } else if (typeof metadata?.activeGroup === 'string' && metadata.activeGroup) {
+        const activeGroup = metadata.activeGroup;
+        const bookmark = parseMetadata(metadata.bookmark);
+        activity.set(row.user_id, { activeGroup, ...(bookmark?.channel === activeGroup && { bookmark: metadata.bookmark }) });
+      }
+    }
+    if (activity.size) {
+      const urls = [...new Set([...activity.values()].map(item => item.activeGroup))];
+      const audience = await notificationAudience(db, viewerId, urls);
+      const members = await db.selectFrom('messenger_members')
+        .select(['user_id', 'channel_url']).where('state', '=', 'joined')
+        .where('user_id', 'in', [...activity.keys()]).where('channel_url', 'in', urls).execute();
+      const byId = new Map(dtos.map(dto => [dto.user_id, dto]));
+      for (const member of members) {
+        const access = audience.get(member.channel_url);
+        const current = activity.get(member.user_id);
+        const dto = byId.get(member.user_id);
+        if (dto && access?.joined && access.canRead && current?.activeGroup === member.channel_url) {
+          dto.metadata = { ...dto.metadata, ...current };
+        }
+      }
+    }
+  }
   return dtos;
 }
 
@@ -256,7 +288,7 @@ export async function upsertUser(
     .executeTakeFirstOrThrow();
 
   scrubDeadAvatars([row as RawUser]);
-  return toUserDTO(row as RawUser);
+  return { ...toUserDTO(row as RawUser), metadata: parseMetadata(row.metadata) };
 }
 
 /** Update a user's display nickname. Returns true if a row was matched. */
@@ -319,31 +351,29 @@ export async function updateUserMetadata(
   userId: string,
   metadata: Record<string, unknown>,
 ): Promise<boolean> {
-  const existing = await db
-    .selectFrom('messenger_users')
-    .select('metadata')
-    .where('user_id', '=', userId)
-    .executeTakeFirst();
-  let base: Record<string, unknown> = {};
-  if (existing?.metadata) {
-    try {
-      base =
-        typeof existing.metadata === 'string'
-          ? JSON.parse(existing.metadata)
-          : (existing.metadata as Record<string, unknown>);
-    } catch {
-      base = {};
-    }
-  }
-  const merged = { ...base, ...metadata };
+  return modifyUserMetadata(db, userId, () => metadata);
+}
 
-  const result = await db
-    .updateTable('messenger_users')
-    .set({ metadata: JSON.stringify(merged) as string })
-    .where('user_id', '=', userId)
-    .executeTakeFirst();
+export function isProfileUpdate(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    !['studyAlerts', 'notificationsRead', 'notificationsReadAt', 'isAdmin', 'isBot'].some(key => Object.hasOwn(value, key));
+}
 
-  return Number(result.numUpdatedRows) > 0;
+export async function modifyUserMetadata(
+  db: Kysely<DB>,
+  userId: string,
+  change: (current: Record<string, unknown>) => Record<string, unknown>,
+): Promise<boolean> {
+  const write = async (connection: Kysely<DB>) => {
+    const row = await connection.selectFrom('messenger_users').select('metadata')
+      .where('user_id', '=', userId).forUpdate().executeTakeFirst();
+    if (!row) return false;
+    const current = parseMetadata(row.metadata) ?? {};
+    const metadata = JSON.stringify({ ...current, ...change(current) });
+    await connection.updateTable('messenger_users').set({ metadata }).where('user_id', '=', userId).executeTakeFirst();
+    return true;
+  };
+  return db.isTransaction ? write(db) : db.transaction().execute(write);
 }
 
 /** Retrieve only the metadata object for a user. Returns null if not found or unset. */

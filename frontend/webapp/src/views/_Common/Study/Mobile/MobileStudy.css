@@ -87,8 +87,33 @@
 }
 
 
+.mobilestudy .mobileRequests {
+    padding: 5rem 1rem 6rem;
+    overflow-wrap: anywhere;
+}
+
+.mobilestudy .mobileRequests .membershipRequests .card {
+    width: 100%;
+}
+
+.MobileChatHeader .requestToggle {
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: .4rem;
+    margin-right: .5rem;
+    min-height: 44px;
+    align-self: center;
+}
+
+.MobileChatHeaderTitle > div {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .MobileChatHeaderTitle
 {
+    min-width: 0;
     flex-grow: 1;
     display: flex;
     justify-content: center;

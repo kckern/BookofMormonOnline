@@ -1,5 +1,87 @@
 import { describe, expect, test } from "vitest";
 import { foldIncomingNotification } from "../notificationFold";
+import { appFunctions } from "../appController";
+import MessengerController from "../MessengerController";
+
+test("failed retries preserve live alerts until revocation or an authoritative empty feed", async () => {
+  const safe = { id: "safe", channel_url: "other", type: "mention", is_read: false };
+  const live = { id: "live", channel_url: "private", type: "reply", is_read: false };
+  const notification = { items: [safe], unreadCount: 1, overflow: 2 };
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const app = {
+    states: { notification, studyGroup: { groupList: [] }, popUp: {} },
+    messenger: {
+      loadNotifications: MessengerController.prototype.loadNotifications,
+      loadNotificationOverflow: vi.fn().mockResolvedValue(0),
+      gqlRequest: vi.fn().mockReturnValueOnce(pending)
+        .mockRejectedValueOnce(new Error("retry offline"))
+        .mockRejectedValueOnce(new Error("revocation refresh offline"))
+        .mockResolvedValueOnce({}),
+    },
+    functions: { setNotifications: val => appFunctions.setNotifications(app, { val }) },
+  };
+  appFunctions.openNotification(app, { val: true });
+  appFunctions.addNotification(app, { val: live });
+  await vi.waitFor(() => expect(notification.loading).toBe(false));
+  expect(notification).toMatchObject({ items: [live, safe], unreadCount: 2, overflow: 2 });
+
+  appFunctions.revokeStudyGroup(app, { val: "private" });
+  release({ notifications: [live, safe] });
+  await vi.waitFor(() => expect(notification.loading).toBe(false));
+  expect(notification).toMatchObject({ items: [safe], unreadCount: 1, overflow: 0 });
+
+  appFunctions.openNotification(app, { val: true });
+  await vi.waitFor(() => expect(notification).toMatchObject({ items: [], unreadCount: 0, loading: false }));
+});
+
+test.each(["feed", "overflow"])("a delayed %s cannot undo a socket addition", async delayed => {
+  const old = { id: "old", type: "mention", is_read: false };
+  const live = { id: "live", type: "reply", is_read: false };
+  const notification = { items: [old], unreadCount: 1, overflow: 0 };
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const app = {
+    states: { notification },
+    messenger: {
+      loadNotifications: vi.fn().mockResolvedValue([live, old]).mockReturnValueOnce(delayed === "feed" ? pending : Promise.resolve([old])),
+      loadNotificationOverflow: vi.fn().mockResolvedValue(2).mockReturnValueOnce(delayed === "overflow" ? pending : Promise.resolve(9)),
+    },
+    functions: {
+      setNotifications: val => appFunctions.setNotifications(app, { val }),
+      setNotificationOverflow: val => appFunctions.setNotificationOverflow(app, { val }),
+    },
+  };
+  appFunctions.openNotification(app, { val: true });
+  await Promise.resolve();
+  appFunctions.addNotification(app, { val: live });
+  expect(notification.unreadCount).toBe(2);
+  release(delayed === "feed" ? [old] : 9);
+  await vi.waitFor(() => expect(notification).toMatchObject({
+    items: [live, old], unreadCount: 2, overflow: 2, loading: false,
+  }));
+});
+
+test("removal clears private bell targets and ignores an earlier feed response", async () => {
+  const item = { id: "a", channel_url: "private", type: "study", is_read: false };
+  const safe = { id: "b", channel_url: "other", type: "mention", is_read: false };
+  const notification = { items: [item, safe], unreadCount: 2, overflow: 1 };
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const app = {
+    states: { notification, studyGroup: { groupList: [] }, popUp: {} },
+    messenger: { loadNotifications: vi.fn().mockReturnValueOnce(pending).mockResolvedValue([safe]) },
+    functions: { setNotifications: val => appFunctions.setNotifications(app, { val }) },
+  };
+  appFunctions.openNotification(app, { val: true });
+  appFunctions.revokeStudyGroup(app, { val: "private" });
+  expect(notification.items).toEqual([safe]);
+  expect(notification.unreadCount).toBe(1);
+  release([item, safe]);
+  await Promise.resolve();
+  expect(notification.items).toEqual([safe]);
+  expect(notification.overflow).toBe(0);
+});
 
 const actor = (id, nickname) => ({ user_id: id, nickname });
 const react = (id, who, over = {}) => ({
@@ -72,5 +154,69 @@ describe("foldIncomingNotification", () => {
     const copy = JSON.parse(JSON.stringify(items));
     foldIncomingNotification(items, react("b", "Bo"));
     expect(items).toEqual(copy);
+  });
+});
+
+describe("foldIncomingNotification: study items (spec 2026-11-30 §5.3)", () => {
+  const DAY = Date.UTC(2026, 10, 30, 12);
+  const study = (id, who, over = {}) => ({
+    id, type: "study", message_id: null, channel_url: "p1", created_at: DAY,
+    actor: actor(who, who), text: `${who} started studying Alma 32`, is_read: false, ...over,
+  });
+  const seeded = (n) => ({ ...n, count: 1, actors: [n.actor], member_ids: [n.id] });
+
+  test("the first study event of the day is its own item with the server's text (badge +1)", () => {
+    const r = foldIncomingNotification([], study("study:ann:2026-11-30", "Ann"));
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0].text).toBe("Ann started studying Alma 32");
+    expect(r.unreadDelta).toBe(1);
+  });
+
+  test("a second same-day study event updates the existing item in place, no badge change", () => {
+    const first = seeded(study("study:ann:2026-11-30", "Ann"));
+    const r = foldIncomingNotification([first], study("study:bo:2026-11-30", "Bo", { created_at: DAY + 60_000, channel_url: "p2" }));
+    expect(r.items).toHaveLength(1);
+    expect(r.merged).toBe(true);
+    expect(r.unreadDelta).toBe(0);
+    const [g] = r.items;
+    expect(g.text).toBe("Bo and 1 other started studying today");
+    expect(g.count).toBe(2);
+    expect(g.member_ids).toEqual(["study:bo:2026-11-30", "study:ann:2026-11-30"]);
+    expect(g.channel_url).toBe("p2");
+  });
+
+  test("a live fourth UTC day keeps the newest three until expansion", () => {
+    const items = [1, 2, 3].map(i => study(String(i), "Ann", { created_at: DAY - i * 86400000 }));
+    const notification = { items, unreadCount: 3, overflow: 0 };
+    appFunctions.addNotification({ states: { notification } }, { val: study("today", "Bo") });
+    expect(notification.items.map(item => item.id)).toEqual(["today", "1", "2"]);
+    expect(notification.unreadCount).toBe(3);
+    expect(notification.overflow).toBe(1);
+    expect(foldIncomingNotification(items, study("today", "Bo"), true).items).toHaveLength(4);
+  });
+
+  test("a study event on a different UTC day does not fold", () => {
+    const first = seeded(study("a", "Ann"));
+    const r = foldIncomingNotification([first], study("b", "Bo", { created_at: DAY + 24 * 3600_000 }));
+    expect(r.items).toHaveLength(2);
+    expect(r.unreadDelta).toBe(1);
+  });
+
+  test("the same study event delivered twice is a no-op", () => {
+    const first = seeded(study("study:ann:2026-11-30", "Ann"));
+    const r = foldIncomingNotification([first], study("study:ann:2026-11-30", "Ann"));
+    expect(r.items).toEqual([first]);
+    expect(r.unreadDelta).toBe(0);
+  });
+
+  test("study never folds into a same-day reaction", () => {
+    const r = foldIncomingNotification([react("r", "Cy", { created_at: DAY })], study("s", "Ann"));
+    expect(r.items).toHaveLength(2);
+  });
+
+  test("a study event without a timestamp is added on its own", () => {
+    const first = seeded(study("a", "Ann"));
+    const r = foldIncomingNotification([first], study("b", "Bo", { created_at: undefined }));
+    expect(r.items).toHaveLength(2);
   });
 });

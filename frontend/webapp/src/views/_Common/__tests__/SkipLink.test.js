@@ -22,7 +22,10 @@ vi.mock("../Sidebar", () => ({ __esModule: true, default: () => <aside><a href="
 vi.mock("../PopUp", () => ({ __esModule: true, default: () => null }));
 vi.mock("../BottomNav", () => ({ BottomMenu: () => null }));
 vi.mock("src/views/_Common/ScripturePopup", () => ({ __esModule: true, default: () => null }));
-vi.mock("src/contexts/MessengerContext", () => ({ MessengerProvider: ({ children }) => <>{children}</> }));
+vi.mock("src/contexts/MessengerContext", () => ({
+  MessengerProvider: ({ children }) => <>{children}</>,
+  useMessenger: () => null,
+}));
 vi.mock("../sideBarLinks", () => ({ __esModule: true, default: [] }));
 vi.mock("src/models/Routes", () => {
   const A = () => <h1>Page A</h1>;

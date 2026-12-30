@@ -75,10 +75,12 @@ export function shapeMessage(msg = {}, opts = {}) {
 // full SendBird ThreadInfo shape: ThreadedMessages maps mostRepliedUsers
 // unconditionally (replier faces).
 export function shapeThreadInfo(ti) {
+  const repliers = ti?.most_replied_users ?? ti?.most_replies;
   return {
+    ...(Array.isArray(ti?.reply_ids) && { replyIds: ti.reply_ids.map(String) }),
     replyCount: ti?.reply_count ?? ti?.replyCount ?? 0,
-    mostRepliedUsers: Array.isArray(ti?.most_replied_users)
-      ? ti.most_replied_users.map(shapeUser)
+    mostRepliedUsers: Array.isArray(repliers)
+      ? repliers.map(shapeUser)
       : [],
   };
 }

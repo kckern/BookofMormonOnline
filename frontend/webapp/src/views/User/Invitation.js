@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardBody, Button, Alert } from "reactstrap";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI";
 import "./Invitation.css";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
-import { isMobile, label, testJSON } from "src/models/Utils";
-import { useLocation } from "react-router-dom";
+import { label, testJSON } from "src/models/Utils";
 import SignIn from "./SignIn"
 import { SignUp } from "./SignUp.js"
 import solo from "src/views/_Common/Study/svg/solo.svg"
@@ -31,96 +30,98 @@ export default function Invitation() {
   const appController = useAppController();
   const messenger = useMessenger();
 
-  const match = { params: useLegacyParams(), url: useLocation().pathname };
+  const { hash } = useLegacyParams();
+  const { key } = useLocation();
   const navigate = useNavigate();
   const userToken = appController.states.user.token;
-  const hash = match.params.hash;
+  const user = appController.states.user.user;
   const [group, setGroup] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [contentState, setContentState] = useState("main");
   const [accepting, setAccepting] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [requested, setRequested] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const acceptance = useRef(null);
 
-  
+  useLayoutEffect(() => {
+    setAccepting(false);
+    setRequested(false);
+    setFailed(false);
+    return () => {
+      acceptance.current?.abort();
+      acceptance.current = null;
+    };
+  }, [key, hash, messenger, user, userToken]);
 
   useEffect(() => {
-    BoMOnlineAPI({ loadGroupsFromHash: hash },
-      { useCache: false }).then((groups) => {
-        if (groups.loadGroupsFromHash[hash] && groups.loadGroupsFromHash[hash]?.channel_url)
-          setGroup(groups.loadGroupsFromHash[hash])
-        else setNotFound(true)
-      });
-  }, [])
+    let cancelled = false;
+    setGroup(null);
+    setNotFound(false);
+    BoMOnlineAPI({ loadGroupsFromHash: hash }, { useCache: false }).then((groups) => {
+      if (cancelled) return;
+      const preview = groups?.loadGroupsFromHash?.[hash];
+      if (preview?.channel_url) setGroup(preview);
+      else setNotFound(true);
+    }).catch(() => {
+      if (!cancelled) setNotFound(true);
+    });
+    return () => { cancelled = true; };
+  }, [hash]);
 
   useEffect(() => {
-    if (messenger.sb?.currentUser) return null;
-    if (contentState === "signIn" || contentState === "signUp") handleAccept();
-  }, [messenger.sb?.currentUser]);
-
+    if (messenger?.userId && userToken && (contentState === "signIn" || contentState === "signUp")) {
+      setContentState("main");
+      handleAccept();
+    }
+  }, [messenger?.userId, userToken]);
 
   const handleAccept = async () => {
-
-    if (!appController.states.user.user) return setContentState("guestAccept");
+    if (!user) return setContentState("guestAccept");
+    if (!messenger?.userId || acceptance.current) return;
+    acceptance.current = new AbortController();
+    const { signal } = acceptance.current;
     setAccepting(true);
-    const { channel_url, group } = await joinGroupFromHash(hash, userToken); //.then((group) => {
-      if(!channel_url || !group) return;
-      messenger.getStudyGroups().then((list) =>{
-        appController.functions.setStudyGroups(list);
-        appController.functions.setStudyMode(true);
-        appController.functions.setActiveStudyGroup(group);
-        if(isMobile()) navigate(`/group/${group.url}/leaderboard`) 
-        else appController.functions.openDrawer(true);
-
-        //check if active study group is the new group, if not, set it every 5 seconds until it is, max 10 times
-        let tries = 0;
-        let interval = setInterval(()=>{
-          if(appController.states.studyGroup.activeGroup?.url===channel_url || tries>10) {
-            clearInterval(interval);
-            return;
-          }
-          appController.functions.setActiveStudyGroup(group);
-          tries++;
-        },5000);
-
-
-      } 
-     );
-  }
-
-
-  const joinGroupFromHash = async (hash, userToken) => {
-
+    setFailed(false);
     try {
-      const results = await BoMOnlineAPI({ joinGroup: { hash, userToken } });
-  
-      if (results?.joinGroup?.isSuccess) {
-        let channel_url = results.joinGroup.channel;
-  
-        const groupChannel = await new Promise((resolve, reject) =>
-          messenger.sb.GroupChannel.getChannel(channel_url, (groupChannel, error) =>
-            error ? reject(error) : resolve(groupChannel)
-          )
+      let url;
+      if (group.custom_type === "private") {
+        const result = await messenger.acceptInvitation(group);
+        if (result?.messengerAcceptInvitation) url = group.channel_url;
+      } else if (group.custom_type === "public") {
+        const existing = appController.states.studyGroup?.groupList?.some(
+          item => item.url === group.channel_url && item.myMemberState === "joined",
         );
-        
-        if (groupChannel) {
-          navigate("/home/user");
-          return {channel_url, group: groupChannel, results};
-        } else {
-          throw new Error("Group channel not found");
+        if (existing) url = group.channel_url;
+        else {
+          const result = await BoMOnlineAPI({ requestToJoinGroup: { url: group.channel_url, userToken } }, { useCache: false });
+          if (signal.aborted) return;
+          if (!result?.requestToJoinGroup?.isSuccess) setFailed(true);
+          else setRequested(true);
+          return;
         }
-      } else {
-        navigate("/home");
-        return {channel_url: null, group: null, results:{}}
+      } else if (group.custom_type === "open") {
+        const result = await BoMOnlineAPI({ joinGroup: { hash, userToken } }, { useCache: false });
+        if (result?.joinGroup?.isSuccess) url = result.joinGroup.channel;
       }
-    } catch (error) {
-      console.error({error});
-      // Handle error appropriately
-      navigate("/home");
-      return {channel_url: null, group: null, results:false}
+      if (signal.aborted) return;
+      const joined = url && /^[\w-]+$/.test(url) && await messenger.selectJoinedGroup(url, signal);
+      if (signal.aborted) return;
+      if (joined) {
+        navigate(`/group/${url}`, { replace: true });
+        return;
+      }
+      setFailed(true);
+    } catch {
+      if (!signal.aborted) setFailed(true);
+    } finally {
+      if (!signal.aborted) {
+        acceptance.current = null;
+        setAccepting(false);
+      }
     }
-  }
+  };
 
-  
   if (notFound) return <div id="page" className="invitation">
     <div className="noInvite">
       <img src={noaccess}/>
@@ -143,10 +144,16 @@ export default function Invitation() {
   let lowerContent = {
     main: <><CardBody className="profileCard">
       <div className="accept_decline">
-        <Button onClick={handleAccept} className="btn btn-success">{accepting ? label("accept_inviting") : label("accept_invite")}</Button>
+        <Button disabled={accepting || requested} onClick={handleAccept} className="btn btn-success">
+          {requested ? label("applied") : group.custom_type === "public"
+            ? label(accepting ? "applying" : "apply_for_membership")
+            : label(accepting ? "accept_inviting" : "accept_invite")}
+        </Button>
         <Link to={"/home"}><Button className="btn btn-danger">{label("decline_invite")}</Button></Link>
       </div>
 
+      {requested && <Alert color="success">{label("application_recieved")}</Alert>}
+      {failed && <Alert color="warning">{label("join_failed")}</Alert>}
       <div>{label("study_groups_are")}</div>
     </CardBody>
       <CardHeader>

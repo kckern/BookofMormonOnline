@@ -14,6 +14,17 @@ export interface TierConfig {
   cap: number;
   /** Phrase appended to the actor names of a folded item, e.g. "reacted to your message". */
   groupVerb?: string;
+  /**
+   * What makes two events of this type "the same target". Defaults to message_id.
+   * Return null to keep an item unfolded. Study items have no target message and
+   * fold per UTC day instead.
+   */
+  foldKey?: (n: NotificationDTO) => string | null;
+}
+
+/** UTC calendar day (YYYY-MM-DD) of an ms-epoch timestamp. */
+export function utcDay(ms: number | Date): string {
+  return new Date(typeof ms === 'number' ? ms : ms.getTime()).toISOString().slice(0, 10);
 }
 
 /**
@@ -26,6 +37,12 @@ export const TIERS: Record<string, TierConfig> = {
   mention: { priority: 'high', coalesce: false, cap: Infinity },
   reaction: { priority: 'low', coalesce: true, cap: 5, groupVerb: 'reacted to your message' },
   invite: { priority: 'low', coalesce: false, cap: 5 },
+  // "Ann started studying Alma 32" (docs/specs/2026-11-30-studying-notifications.md §5.3):
+  // one row per actor per day, folded across actors per UTC day.
+  study: {
+    priority: 'low', coalesce: true, cap: 3, groupVerb: 'started studying today',
+    foldKey: (n) => (Number.isFinite(n.created_at) ? utcDay(n.created_at) : null),
+  },
 };
 
 /** The same tiers with the per-type cap lifted (the "show all" view). Folding still applies. */
@@ -85,12 +102,14 @@ export function coalesceNotifications(
 ): CoalesceResult {
   const tierOf = (type: string): TierConfig => tiers[type] ?? HIGH;
 
-  // Fold. Group key is (type, message_id); an event with no target never folds.
+  // Fold. Group key is (type, foldKey) with foldKey defaulting to message_id; an
+  // event with no fold key (no target) never folds.
   const groups = new Map<string, NotificationDTO[]>();
   const order: string[] = [];
   input.forEach((item, i) => {
     const tier = tierOf(item.type);
-    const key = tier.coalesce && item.message_id ? `${item.type}\u0000${item.message_id}` : `solo\u0000${i}`;
+    const fk = tier.coalesce ? (tier.foldKey ? tier.foldKey(item) : item.message_id) : null;
+    const key = fk ? `${item.type}\u0000${fk}` : `solo\u0000${i}`;
     if (!groups.has(key)) { groups.set(key, []); order.push(key); }
     groups.get(key)!.push(item);
   });

@@ -39,8 +39,6 @@ import { history } from "src/models/routeHistory";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { useMessenger } from "src/contexts/MessengerContext";
 
-// Messenger feature flag
-const USE_MESSENGER = isMessengerNavigationEnabled();
 
 moment.locale(label("moment_locale"), {
   relativeTime: {
@@ -84,6 +82,10 @@ const a11yLabel = (key, fallback) => {
   return !v || v === key || v.trim() === "" ? fallback : v;
 };
 
+function visibleStudyGroups({ groupList, pendingGroupUrls }) {
+  return groupList.filter(group => group?.url && !pendingGroupUrls?.includes(group.url));
+}
+
 export function StudyGroupSelect() {
   const appController = useAppController();
   const messenger = useMessenger();
@@ -95,8 +97,12 @@ export function StudyGroupSelect() {
   };
 
   useEffect(() => {
-    if (!appController.states.studyGroup.activeGroup)
-      setTimeout(setGroups, 2000);
+    if (!appController.states.studyGroup.activeGroup) {
+      // One pending refresh at a time, none after unmount (each dep change used to add another).
+      const t = setTimeout(setGroups, 2000);
+      return () => clearTimeout(t);
+    }
+    return undefined;
   }, [
     appController.states.studyGroup.studyModeOn,
     appController.states.studyGroup.activeGroup,
@@ -190,17 +196,10 @@ export function StudyGroupSelect() {
       </>
     );
   }
-  let imgurl = appController.states.studyGroup.activeGroup.coverUrl;
-  if (!appController.states.studyGroup.studyModeOn) {
-    imgurl = dnd;
-  }
-
-  let count = 0;
-  for (let i in appController.states.studyGroup.groupList) {
-    let group = appController.states.studyGroup.groupList[i];
-    if (!group) continue;
-    count = count + group.unreadMessageCount;
-  }
+  const study = appController.states.studyGroup;
+  const active = study.pendingGroupUrls?.includes(study.activeGroup.url) ? null : study.activeGroup;
+  const imgurl = study.studyModeOn ? active?.coverUrl ?? group : dnd;
+  const count = visibleStudyGroups(study).reduce((sum, item) => sum + (item.unreadMessageCount || 0), 0);
 
   let counter =
     count > 0 && appController.states.studyGroup.studyModeOn ? (
@@ -217,10 +216,8 @@ export function StudyGroupSelect() {
         role="button"
         tabIndex={0}
         aria-label={
-          appController.states.studyGroup.activeGroup?.name
-            ? label("xs_study_groups", [
-                appController.states.studyGroup.activeGroup.name,
-              ])
+          active?.name
+            ? label("xs_study_groups", [active.name])
             : label("study_groups")
         }
         aria-haspopup="true"
@@ -244,6 +241,7 @@ export function StudyGroupSelect() {
 }
 
 export function StudyGroupList() {
+  const USE_MESSENGER = isMessengerNavigationEnabled();
   const appController = useAppController();
   const messenger = useMessenger();
   const [contentTag, setContentTag] = useState("list");
@@ -372,21 +370,15 @@ export function StudyGroupList() {
 }
 
 function StudyGroupListItems() {
-  const appController = useAppController();
-  useEffect(() => {}, [appController.states.studyGroup.groupList.length]);
-  if (appController.states.studyGroup.groupList.length === 0) {
+  const study = useAppController().states.studyGroup;
+  if (study.groupList.length === 0) {
     return <div className="noGroups">{label("create_or_join_groups")}</div>;
   }
   return (
     <ul>
-      {appController.states.studyGroup.groupList.map((group) =>
-        group?.url ? (
-          <StudyGroupListItem
-            key={group.url}
-            group={group}
-          />
-        ) : null,
-      )}
+      {visibleStudyGroups(study).map(group => (
+        <StudyGroupListItem key={group.url} group={group} />
+      ))}
     </ul>
   );
 }
@@ -394,6 +386,16 @@ function StudyGroupListItems() {
 function StudyGroupListItem({ group }) {
   const appController = useAppController();
   const messenger = useMessenger();
+  const [presence, setPresence] = useState({});
+  useEffect(() => {
+    setPresence({});
+    const onPresence = ({ detail }) => {
+      if (detail.channelUrl !== group.url) return;
+      setPresence(current => ({ ...current, [detail.userId]: detail.isOnline }));
+    };
+    window.addEventListener("memberPresenceChanged", onPresence);
+    return () => window.removeEventListener("memberPresenceChanged", onPresence);
+  }, [group]);
   const [switchSound] = useState(() => {
     let sound = new Audio(`${assetUrl}/interface/audio/switch`);
     sound.preload = "auto";
@@ -485,23 +487,18 @@ function StudyGroupListItem({ group }) {
   const handleGoToLastMsg = () => {
     appController.functions.setActiveStudyGroup(group);
     appController.functions.openGroupList(false);
-    let parentMessage = null;
     if (group.lastMessage.customType !== "comment") {
       let slug =
         group.lastMessage.customType +
         "/" +
         (JSON.parse(group.lastMessage.data || '{}')?.links?.text ?? '');
       history.push(`/${slug}`);
-      parentMessage = group.lastMessage;
     } else {
       const urlSlug = `/group/${group.url}/${group.lastMessage?.messageId}`;
       history.push(urlSlug);
-      parentMessage = group.lastMessage;
     }
     appController.functions.openDrawer(true);
-    setTimeout(() => {
-      appController.functions.setParentMessage(parentMessage);
-    }, 2000);
+    messenger.scheduleParentMessage(group.lastMessage);
   };
 
   let countItems = {
@@ -575,7 +572,7 @@ function StudyGroupListItem({ group }) {
   let circles = members?.sort(sortByLastStudied).map((m) => {
     if (m.userId === appController.states.user.user) return null;
     let color = "grey";
-    if (m.connectionStatus === "online") {
+    if (presence[m.userId] ?? (m.connectionStatus === "online")) {
       if (m.metaData?.activeGroup !== "") color = "yellow";
       if (m.metaData?.activeGroup === url) color = "green";
     }
@@ -728,13 +725,12 @@ export function GroupMemberCircles({ circles, greenCount }) {
   );
 }
 
-export function generateGroupHash(group, callback) {
+export function generateGroupHash(group) {
   if (!group) return null;
-  BoMOnlineAPI({ setShortLink: group.url }, { type: "mutation" }).then((r) => {
-    var data = { hash: r.setShortLink[group.url].hash };
-    group.createMetaData(data).then((response)=>{
-			callback(response);
-		})
+  return BoMOnlineAPI({ setShortLink: group.url }, { type: "mutation" }).then(async result => {
+    const hash = result?.setShortLink?.[group.url]?.hash;
+    if (!hash) throw new Error("Invitation link unavailable");
+    return group.createMetaData({ hash });
   });
 }
 
@@ -797,15 +793,15 @@ export function NewStudyGroup() {
     }
     setButtonLabel(label("creating_group"));
     messenger.createNewGroup(inputData, appController.states.user.social?.user_id)
-    .then(({groupChannel:group}) => {
-      generateGroupHash(group, () => {
-      	setButtonLabel(label("status_done"));
-        appController.functions.setActiveStudyGroup(group);
-        appController.functions.openGroupList(false);
-        appController.functions.openDrawer(true);
-        messenger.getStudyGroups()
-        .then((list) => appController.functions.setStudyGroups(list));
-      });
+    .then(async ({groupChannel:group}) => {
+      await generateGroupHash(group).catch(() => null);
+      const joined = await messenger.selectJoinedGroup(group.url);
+      setButtonLabel(label("status_done"));
+      if (!joined) return toast.warn(label("join_failed"));
+      if (isMobile()) appController.functions.setMobileChat(true);
+    }).catch(() => {
+      setButtonLabel(label("create_new_study_group"));
+      toast.warn(label("join_failed"));
     });
   };
 

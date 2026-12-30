@@ -1,12 +1,58 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { isMobile } from "src/models/Utils";
-import { isMessengerEnabled, SHOW_COMMUNITY_FEED } from "src/models/featureFlags";
+import { isMessengerEnabled } from "src/models/featureFlags";
 import HomeTabs, { activeTabFor } from "./HomeTabs";
 import Sampler from "./Sampler";
-import Community from "./Community";
-import User from "../User/User";
-import PublicBotProfile from "../User/PublicBotProfile";
+import Loader from "../_Common/Loader";
+// The profile view's sheets, in the order they sat in this chunk's CSS while
+// User was a static import. Some leak rules Discover uses (MobileUser.css
+// carries the CircularProgressbar base styles the reading-progress tile's
+// circles rely on), so they stay with Home; the User JS is lazy below.
+import "../User/Preferences.css";
+import "react-calendar-heatmap/dist/styles.css";
+import "../User/Profile.css";
+import "../User/MobileUser.css";
+import "react-circular-progressbar/dist/styles.css";
+
+// Community / User / the bot profile are their own chunks: "/" shows Discover
+// (the Sampler) to first-time visitors, and statically importing these made
+// that first visit download the community feed, the study chat editor (quill,
+// node-html-parser) and the profile charts (highcharts) up front. Plain lazy,
+// not lazyOptional: these render inside the route error boundary, which already
+// handles a chunk that fails to load. Community's global stylesheets are in the
+// entry CSS (globalStyleOrder.js) and User's are imported above, so moving the
+// JS changes no CSS anywhere (built stylesheets diffed byte-for-byte).
+const Community = lazy(() => import("./Community"));
+const User = lazy(() => import("../User/User"));
+const PublicBotProfile = lazy(() => import("../User/PublicBotProfile"));
+
+// While a chunk loads, its fallback is the view's own first-paint frame: the
+// same outer boxes the view renders before its data arrives (Community's two
+// panes; User's page wrapper; the bot profile's own <Loader />), so the swap to
+// the real view moves nothing and adds no loader the view would not show anyway.
+function CommunityFrame({ unlistedBeta }) {
+  return (
+    <div className={`home container${unlistedBeta ? " home-feed" : ""}`}>
+      <div className="leftPanelScroll noselect" />
+      <div className="rightPanelScroll" />
+    </div>
+  );
+}
+function UserFrame() {
+  return (
+    <div className="container">
+      <div id="page" className="user noselect">
+        <div className="user" />
+      </div>
+    </div>
+  );
+}
+const community = (beta) => (
+  <Suspense fallback={<CommunityFrame unlistedBeta={beta} />}>
+    <Community unlistedBeta={beta} />
+  </Suspense>
+);
 
 // Unified Home shell (spec: docs/specs/2026-07-17-unified-tabbed-home.md).
 // Owns the desktop tab bar + an inner Routes that renders the existing Sampler /
@@ -74,26 +120,32 @@ export default function Home() {
     // `--tabs` modifier (desktop only) lets the stylesheet own the fixed-header
     // clearance + tab-bar offset without affecting the mobile layout.
     <div className={shellClass}>
-      {!mobile && (!unlistedBeta || SHOW_COMMUNITY_FEED) && <HomeTabs />}
+      {!mobile && !unlistedBeta && <HomeTabs />}
       <Routes>
-        <Route path="profile/:userId" element={<PublicBotProfile />} />
-        <Route path="user/:value?" element={<User />} />
+        <Route
+          path="profile/:userId"
+          element={<Suspense fallback={<Loader />}><PublicBotProfile /></Suspense>}
+        />
+        <Route
+          path="user/:value?"
+          element={<Suspense fallback={mobile ? null : <UserFrame />}><User /></Suspense>}
+        />
 
         {/* v7 has no regex params, so the numeric :messageId is a plain segment
             now. Community looks the id up and falls back to the channel when it
             is not a real message, so the constraint was belt-and-braces. */}
-        <Route path="feed/:channelId/:messageId" element={<Community unlistedBeta />} />
-        <Route path="feed/:channelId" element={<Community unlistedBeta />} />
-        <Route path="feed" element={<Community unlistedBeta />} />
+        <Route path="feed/:channelId/:messageId" element={community(true)} />
+        <Route path="feed/:channelId" element={community(true)} />
+        <Route path="feed" element={community(true)} />
 
         {useMessenger ? (
-          <Route path="community/:channelId/:messageId" element={<Community />} />
+          <Route path="community/:channelId/:messageId" element={community(false)} />
         ) : null}
         {useMessenger ? (
-          <Route path="community/:channelId" element={<Community />} />
+          <Route path="community/:channelId" element={community(false)} />
         ) : null}
         {useMessenger ? (
-          <Route path="community" element={<Community />} />
+          <Route path="community" element={community(false)} />
         ) : (
           // Two routes, not one: v5's non-exact <Route path="community">
           // also swallowed /home/community/<channel>, but v7 matches that path

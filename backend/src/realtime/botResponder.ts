@@ -34,6 +34,7 @@ import type { DB } from '../../codegen/db.js';
 import type { MessageDTO } from '../messaging/dto.js';
 import { getMessages, postMessage } from '../messaging/messages.js';
 import { generateBotReply, type BotTurn } from '../bots/generate.js';
+import { channelRoom } from './rooms.js';
 import { getBus } from './RealtimeBus.js';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -69,6 +70,8 @@ async function getBotMembers(
     .innerJoin('messenger_users as u', 'u.user_id', 'm.user_id')
     .select('m.user_id')
     .where('m.channel_url', '=', channelUrl)
+    .where('m.state', '=', 'joined')
+    .where('m.is_muted', '=', 0)
     .where('u.is_bot', '=', 1)
     .execute();
 
@@ -129,14 +132,15 @@ export async function maybeBotReply(
         return;
       }
 
-      // 9. Post the bot's reply and broadcast it via the RealtimeBus.
+      if (!(await getBotMembers(db, channelUrl)).some(member => member.user_id === botId)) return;
+
       const botMsg = await postMessage(db, {
         channelUrl,
         userId: botId,
         message: reply,
       });
 
-      getBus().emit('message_received', channelUrl, botMsg);
+      getBus().emit('message_received', channelRoom(channelUrl), botMsg);
     } finally {
       // Always clear in-flight regardless of success/error path.
       inFlight.delete(channelUrl);

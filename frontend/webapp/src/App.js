@@ -17,7 +17,6 @@ import "./views/_Common/globalStyleOrder";
 // sheets lets bootstrap/paper-dashboard/darkmode override the nav styling.
 import MainLayout from "./views/_Common/Main";
 //import Cohere from "cohere-js";
-import { AppModal } from "./views/_Common/AppModal";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
 const base64EncodedString = atob("NDA1MDg5ODg1Nzg3LWk5ODJoaW85M2xhYmJjY29jMWRvamhsYzF1aW5ubXN2LmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29t");
@@ -44,8 +43,7 @@ export default function App() {
 
   return (
     <>
-      <ToastContainer autoClose={3000} style={containerStyle} limit={1} position={toast.POSITION.BOTTOM_LEFT} />
-      <AppModal />
+      <ToastContainer {...ToastContainer.defaultProps} autoClose={3000} style={containerStyle} limit={1} position={toast.POSITION.BOTTOM_LEFT} />
     <GoogleOAuthProvider clientId={REACT_APP_GOOGLE_CLIENT_ID}>
         <BrowserRouter>
           <MainLayout />

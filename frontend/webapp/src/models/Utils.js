@@ -556,7 +556,8 @@ export function truncate(text, startChars, endChars, maxLength) {
 
 export function refreshChannel(channel, appController) {
   if (channel.memberCount === 0) return;
-  return channel.refresh().then((fresh) => {
+  return channel.refresh({ discardSuperseded: true }).then((fresh) => {
+    if (!fresh) return;
     try {
       appController.functions.updateListedStudyGroup({ group: fresh });
     } catch (e) {

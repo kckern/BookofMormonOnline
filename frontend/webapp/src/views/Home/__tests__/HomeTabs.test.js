@@ -30,13 +30,13 @@ describe("HomeTabs", () => {
     expect(screen.getByText("user")).toBeInTheDocument();
   });
 
-  test("with the community feed flag on and messenger off, links Discussions to /home/feed", async () => {
+  test("keeps the beta unlisted with the community feed flag on and messenger off", async () => {
     vi.resetModules();
     vi.doMock("src/models/featureFlags", () => ({ isMessengerEnabled: () => false, SHOW_COMMUNITY_FEED: true }));
     const { default: Tabs } = await import("../HomeTabs");
     const { MemoryRouter } = await import("react-router-dom");
     render(<MemoryRouter initialEntries={["/home"]}><Tabs /></MemoryRouter>);
-    expect(screen.getByText("Discussions").closest("a")).toHaveAttribute("href", "/home/feed");
+    expect(screen.queryByText("Discussions")).not.toBeInTheDocument();
     vi.doUnmock("src/models/featureFlags");
   });
 

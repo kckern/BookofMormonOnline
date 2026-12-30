@@ -29,7 +29,7 @@ services:
   vector:
     image: timberio/vector:latest-alpine
     container_name: vector
-    restart: unless-stopped
+    restart: always
     depends_on: [victorialogs, docker-proxy]
     environment:
       DOCKER_HOST: tcp://docker-proxy:2375

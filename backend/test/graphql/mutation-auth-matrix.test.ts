@@ -114,9 +114,11 @@ const CONTROL_FIXTURES: Record<string, { columns?: Record<string, unknown>; empt
   joinGroup: { empty: NOT_A_MEMBER_YET },
   joinOpenGroup: { empty: NOT_A_MEMBER_YET },
   requestToJoinGroup: { columns: { custom_type: 'public' }, empty: NOT_A_MEMBER_YET },
+  processRequest: { columns: { custom_type: 'public' } },
   withdrawRequest: { columns: { custom_type: 'public' } },
   // operator gate reads the roster; addUserToChannel's own existence pre-check must miss
   addBot: { columns: { is_bot: 1, enabled: 1 }, empty: [/^select `state` from `messenger_members`/] },
+  removeBot: { columns: { is_bot: 1 } },
   messengerConfigureStudyGroup: { columns: { owner_user_id: ACTOR_ID } },
   // the derived bell feed parses stored JSON; an empty feed still stamps the read
   markNotificationRead: { empty: [/^select/] },

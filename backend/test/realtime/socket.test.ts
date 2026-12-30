@@ -14,6 +14,12 @@
  *
  * Writes ride the sandbox driver (SANDBOX=1) → no persistence; we assert the
  * handler responds + the broadcast wiring fires, not durable state.
+ *
+ * Token-free coverage: the lifecycle (handshake, group-switch joins, logout,
+ * reconnect, kick-before-evict, no handler leaks) runs in CI WITHOUT a token in
+ * lifecycle.test.ts, via test/helpers/realtimeServer.ts (real initRealtime with
+ * stubbed verifyToken / rooms / presence). This file is the DB-backed
+ * end-to-end complement and is expected to skip in CI.
  */
 
 import 'dotenv/config';
@@ -24,6 +30,7 @@ import type { Server as IoServer } from 'socket.io';
 import { sql } from 'kysely';
 import { initRealtime } from '../../src/realtime/server.js';
 import { getBus } from '../../src/realtime/RealtimeBus.js';
+import { channelRoom } from '../../src/realtime/rooms.js';
 import { getDb, closeDb } from '../../src/data/db.js';
 import { md5 } from '../../src/auth/identity.js';
 
@@ -182,14 +189,14 @@ describeSocket('socket /messenger — mid-session room sync (Bus.joinRoom/leaveR
 
     // Baseline: not in the room, so a room broadcast must NOT arrive.
     const before = waitFor(a, 'room_sync_probe', 500).then(() => 'received', () => 'timeout');
-    getBus().emit('room_sync_probe', room, { channelUrl: room, n: 1 });
+    getBus().emit('room_sync_probe', channelRoom(room), { channelUrl: room, n: 1 });
     expect(await before).toBe('timeout');
 
     getBus().joinRoom(uid, room);
     await delay(100);
 
     const after = waitFor<{ channelUrl: string }>(a, 'room_sync_probe');
-    getBus().emit('room_sync_probe', room, { channelUrl: room, n: 2 });
+    getBus().emit('room_sync_probe', channelRoom(room), { channelUrl: room, n: 2 });
     expect((await after).channelUrl).toBe(room);
   });
 
@@ -203,7 +210,7 @@ describeSocket('socket /messenger — mid-session room sync (Bus.joinRoom/leaveR
     await delay(100);
 
     const result = waitFor(a, 'room_sync_probe', 500).then(() => 'received', () => 'timeout');
-    getBus().emit('room_sync_probe', room, { channelUrl: room, n: 3 });
+    getBus().emit('room_sync_probe', channelRoom(room), { channelUrl: room, n: 3 });
     expect(await result).toBe('timeout');
   });
 });

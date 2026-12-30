@@ -22,9 +22,10 @@
  */
 
 import type { Server, Socket } from 'socket.io';
+import { validate as isUuid } from 'uuid';
 import { getDb } from '../../data/db.js';
+import { postMessageOnce } from '../../messaging/sendOnce.js';
 import {
-  postMessage,
   updateMessage,
   deleteMessage,
   getMessage,
@@ -39,11 +40,15 @@ import {
   isThreadLocked,
 } from '../../messaging/policy.js';
 import { consumeRealtimeRateLimit } from '../rateLimit.js';
+import { countChat } from '../studyChatStats.js';
+
+class SendDenied extends Error {}
 
 // ─── send_message ─────────────────────────────────────────────────────────────
 
 interface SendMessagePayload {
   channelUrl: string;
+  clientMessageId?: string;
   message: string;
   link?: { type: string; target: string; aux?: string };
   highlights?: string[];
@@ -86,8 +91,12 @@ export function register(socket: Socket, _io: Server): void {
   socket.on(
     'send_message',
     async (payload: SendMessagePayload, ack?: Ack) => {
+      const started = Date.now();
+      countChat('attempts');
+      let stored = false;
       try {
         if (!user) {
+          countChat('denied');
           ack?.({ success: false, error: 'not authenticated' });
           return;
         }
@@ -95,42 +104,51 @@ export function register(socket: Socket, _io: Server): void {
         const db = getDb();
 
         if (!payload?.channelUrl || !payload.message?.trim()) {
+          countChat('invalid');
           ack?.({ success: false, error: 'channel and message are required' });
           return;
         }
         if (!(await consumeRealtimeRateLimit(user.userId, 'message', 8, 60))) {
+          countChat('limited');
           ack?.({ success: false, error: 'rate limit exceeded' });
           return;
         }
 
-        const access = await getChannelAccess(db, payload.channelUrl, user.userId);
-        const membership = await getMembership(db, payload.channelUrl, user.userId);
-        if (!allowsRealtimeClientWrite(access, user.bomUserId === null)) {
-          ack?.({ success: false, error: 'non-member bots may reply only through managed orchestration' });
-          return;
-        }
-        if (payload.parentMessageId) {
-          const parent = await getMessage(db, payload.channelUrl, payload.parentMessageId);
-          if (!parent || parent.parent_message_id) {
-            ack?.({ success: false, error: 'invalid thread parent for this channel' });
-            return;
+        let explicitPolicy = false;
+        let directMessage = false;
+        const authorize = async (connection: typeof db) => {
+          const { channelUrl, parentMessageId } = payload;
+          const access = await getChannelAccess(connection, channelUrl, user.userId);
+          if (!allowsRealtimeClientWrite(access, user.bomUserId === null)) {
+            throw new SendDenied('non-member bots may reply only through managed orchestration');
           }
-          if (!access.canReply || await isThreadLocked(db, payload.channelUrl, payload.parentMessageId)) {
-            ack?.({ success: false, error: 'replies are not allowed' });
-            return;
+          if (parentMessageId) {
+            const parent = await getMessage(connection, channelUrl, parentMessageId);
+            if (!parent || parent.parent_message_id) {
+              throw new SendDenied('invalid thread parent for this channel');
+            }
+            if (!access.canReply || await isThreadLocked(connection, channelUrl, parentMessageId)) {
+              throw new SendDenied('replies are not allowed');
+            }
+          } else if (!access.canPostRoot) {
+            throw new SendDenied('root posts are restricted to group members');
           }
-        } else if (!access.canPostRoot) {
-          ack?.({ success: false, error: 'root posts are restricted to group members' });
+          if (access.joined && await isMemberMuted(connection, channelUrl, user.userId)) {
+            throw new SendDenied('You are muted in this channel');
+          }
+          explicitPolicy = access.explicit;
+          directMessage = access.customType === 'DM';
+          return parentMessageId && !access.joined ? { participantRole: 'audience' } : undefined;
+        };
+        const metadata = await authorize(db);
+
+        if (payload.clientMessageId !== undefined && !isUuid(payload.clientMessageId)) {
+          countChat('invalid');
+          ack?.({ success: false, error: 'clientMessageId must be a UUID' });
           return;
         }
 
-        // Muted members can't post.
-        if (membership?.state === 'joined' && await isMemberMuted(db, payload.channelUrl, user.userId)) {
-          ack?.({ success: false, error: 'You are muted in this channel' });
-          return;
-        }
-
-        const msg = await postMessage(db, {
+        const { message: msg, inserted } = await postMessageOnce(db, {
           channelUrl: payload.channelUrl,
           userId: user.userId,
           message: payload.message,
@@ -138,20 +156,28 @@ export function register(socket: Socket, _io: Server): void {
           link: payload.link,
           highlights: payload.highlights,
           data: payload.data,
-          metadata: payload.parentMessageId && !access.joined
-            ? { participantRole: 'audience' }
-            : undefined,
+          metadata,
           parentMessageId: payload.parentMessageId,
-        });
+        }, payload.clientMessageId, authorize);
+        if (!inserted) {
+          countChat('replay');
+          ack?.({ success: true, message: msg });
+          return;
+        }
+        stored = true;
+        if (user.bomUserId === null) countChat('bot_stored');
+        else if (directMessage) countChat('dm_stored');
+        else countChat(payload.parentMessageId ? 'stored_reply' : 'stored_root');
 
         // Broadcast to channel room (including sender — legacy behaviour).
         emitPublicChannelEvent('message_received', payload.channelUrl, msg);
+        countChat('broadcast');
 
         // Notify all channel members that unread counts may have changed.
         emitPublicChannelEvent('unread_count_changed', payload.channelUrl, { channelUrl: payload.channelUrl });
 
         // Fire-and-forget bot reply (no await — must not block the ack).
-        if (process.env['BOT_REALTIME_RESPONDER_ENABLED'] === 'true' && !access.explicit) {
+        if (process.env['BOT_REALTIME_RESPONDER_ENABLED'] === 'true' && !explicitPolicy) {
           void maybeBotReply(db, payload.channelUrl, msg);
         }
 
@@ -205,8 +231,12 @@ export function register(socket: Socket, _io: Server): void {
         ack?.({ success: true, message: msg });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        console.error('[handler:send_message]', message);
-        ack?.({ success: false, error: message });
+        const denied = err instanceof SendDenied || message === 'clientMessageId already used with a different payload'
+          || message === 'Original message unavailable';
+        countChat(stored ? 'after_store_error' : denied ? 'denied' : 'send_error');
+        ack?.({ success: false, error: denied ? message : 'Unable to confirm message. Please retry.' });
+      } finally {
+        if (Date.now() - started >= 5000) countChat('slow_send');
       }
     },
   );
@@ -224,6 +254,10 @@ export function register(socket: Socket, _io: Server): void {
         const db = getDb();
         const membership = await getMembership(db, payload.channelUrl, user.userId);
         const access = await getChannelAccess(db, payload.channelUrl, user.userId);
+        if (!access.canRead || membership?.is_muted) {
+          ack?.({ success: false, error: 'editing is not allowed' });
+          return;
+        }
         if (!allowsRealtimeClientWrite(access, user.bomUserId === null)) {
           ack?.({ success: false, error: 'non-member bots may edit only through managed orchestration' });
           return;
@@ -250,7 +284,7 @@ export function register(socket: Socket, _io: Server): void {
         ack?.({ success: true, message: updated });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        console.error('[handler:edit_message]', message);
+        countChat('edit_error');
         ack?.({ success: false, error: message });
       }
     },
@@ -267,8 +301,11 @@ export function register(socket: Socket, _io: Server): void {
         }
 
         const db = getDb();
-        const membership = await getMembership(db, payload.channelUrl, user.userId);
         const access = await getChannelAccess(db, payload.channelUrl, user.userId);
+        if (!access.canRead) {
+          ack?.({ success: false, error: 'channel not readable' });
+          return;
+        }
         if (!allowsRealtimeClientWrite(access, user.bomUserId === null)) {
           ack?.({ success: false, error: 'non-member bots may delete only through managed orchestration' });
           return;
@@ -277,7 +314,7 @@ export function register(socket: Socket, _io: Server): void {
         if (!existing) { ack?.({ success: false, error: 'message not found' }); return; }
         const ownsEditableReply = existing.user?.user_id === user.userId && !!existing.parent_message_id && access.canReply;
         const memberMayDelete = access.joined && existing.user?.user_id === user.userId;
-        if (!ownsEditableReply && !memberMayDelete && membership?.role !== 'operator') {
+        if (!ownsEditableReply && !memberMayDelete && !access.operator) {
           ack?.({ success: false, error: 'not the author or an operator' });
           return;
         }
@@ -297,7 +334,7 @@ export function register(socket: Socket, _io: Server): void {
         ack?.({ success: true });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        console.error('[handler:delete_message]', message);
+        countChat('delete_error');
         ack?.({ success: false, error: message });
       }
     },

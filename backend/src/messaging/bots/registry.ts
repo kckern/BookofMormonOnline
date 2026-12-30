@@ -64,15 +64,13 @@ export async function addBotToChannel(
  * Remove a bot from a channel.
  *
  * Returns true if the membership row was deleted, false otherwise.
- * Does NOT gate on is_bot — a caller that mistakenly passes a human user_id
- * will still have the membership removed (matches legacy; the gate is in the
- * GraphQL resolver via the operator check).
  */
 export async function removeBotFromChannel(
   db: Kysely<DB>,
   channelUrl: string,
   botId: string,
 ): Promise<boolean> {
+  if (!(await getBotUser(db, botId))) return false;
   return removeUserFromChannel(db, channelUrl, botId);
 }
 

@@ -9,6 +9,7 @@ import { buildContext, type AppContext } from './graphql/context.js';
 import { resolveLang } from './graphql/lang.js';
 import { stripEmptyDeep } from './compat/responseFilter.js';
 import { initRealtime } from './realtime/server.js';
+import { flushStudyChat } from './realtime/studyChatStats.js';
 import { startBotScheduler } from './bots/scheduler.js';
 import { startRetentionJob } from './messaging/retention.js';
 import { faxRoutes } from './media/fax/route.js';
@@ -153,6 +154,7 @@ app.route({ method: ['GET', 'POST', 'OPTIONS'], url: '/*', handler: graphqlHandl
 
 const shutdown = async () => {
   await app.close();
+  flushStudyChat();
   process.exit(0);
 };
 process.on('SIGINT', shutdown);

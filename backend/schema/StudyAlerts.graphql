@@ -1,0 +1,26 @@
+# Study-group "member started studying" notification preferences
+# (docs/specs/2026-11-30-studying-notifications.md §5.4-5.5). Stored in
+# messenger_users.metadata.studyAlerts; written only through setStudyAlertPreferences.
+
+type StudyAlertGroup {
+  channelUrl: String!
+  name: String!
+  muted: Boolean!
+}
+
+type StudyAlertPreferences {
+  share: Boolean!
+  receive: Boolean!
+  mutedGroups: [String!]!
+  prompted: Boolean!
+  "The caller's joined groups that study alerts apply to (eligible types only)."
+  groups: [StudyAlertGroup!]!
+}
+
+extend type Query {
+  studyAlertPreferences: StudyAlertPreferences
+}
+
+extend type Mutation {
+  setStudyAlertPreferences(share: Boolean, receive: Boolean, channelUrl: String, muted: Boolean, prompted: Boolean): StudyAlertPreferences
+}

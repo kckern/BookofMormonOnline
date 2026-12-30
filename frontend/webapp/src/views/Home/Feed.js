@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState, useEffect, useRef } from "react";
+import { uuid4 } from "src/models/MessengerController";
 import { Link, useLocation } from "react-router-dom";
 import { useLegacyParams } from "src/models/routeParams";
 
@@ -25,6 +26,7 @@ import { label } from "src/models/Utils";
 import { ParseMessage } from "src/models/messageRendering";
 import labelOr from "./tiles/_ds/labelOr";
 import BoMOnlineAPI from "src/models/BoMOnlineAPI.js";
+import autosizeTextareas from "src/views/_Common/autosizeTextareas";
 import { analytics, GOALS } from "../../models/analytics/index.js";
 import { prepareQuery } from "../_Common/Study/StudyChat.js";
 import like from "../_Common/Study/svg/like.svg";
@@ -43,6 +45,9 @@ import { GroupCallToAction, GroupLeaderBoard, communityHref, groupImgFallback } 
 import { md5 } from "../../models/Utils.js";
 import { useAppController } from "src/contexts/AppControllerContext";
 import { useMessenger } from "src/contexts/MessengerContext";
+import { useFeedAccess } from "./feedAccess";
+import { useStudySend, SendError } from "../_Common/Study/useStudySend";
+import { MAX_MESSAGE_LENGTH } from "src/models/Utils";
 import { scrollToFeedTarget } from "./feedTarget";
 
 export async function loadLinkedContent(items) {
@@ -67,7 +72,26 @@ export async function loadLinkedContent(items) {
   return hydrated;
 }
 
-export function HomeFeed({
+const ReplyDrafts = createContext(null);
+
+export function HomeFeed(props) {
+  const access = useFeedAccess(props.unlistedBeta);
+  const groups = useAppController().states.studyGroup?.groupList;
+  const drafts = useMemo(() => new Map(), [access.session, props.activeGroup, props.messageId, props.unlistedBeta]);
+  useLayoutEffect(() => {
+    for (const [key, draft] of drafts) {
+      if (draft.privateGroup && !groups?.some(group =>
+        group.url === draft.privateGroup && group.myMemberState === "joined"
+      )) drafts.delete(key);
+    }
+  }, [drafts, groups, access.key]);
+  return <ReplyDrafts.Provider value={drafts}>
+    <FeedContent key={JSON.stringify([access.key, props.activeGroup, props.messageId])} {...props} readable={access.readable} />
+  </ReplyDrafts.Provider>;
+}
+
+function FeedContent({
+  readable,
   activeGroup,
   messageId,
   setActiveGroup,
@@ -79,6 +103,8 @@ export function HomeFeed({
   const [homeGroups, setHomeGroups] = useState([]);
   const [loader, setLoader] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [linkedContent, setLinkedContent] = useState({});
   // Incremental reveal: build the DOM a page at a time instead of mounting all
   // ~200+ feed cards up-front. Each card still lazy-loads its own comments via
@@ -107,47 +133,47 @@ export function HomeFeed({
     // async effect body can't return a cleanup, so run the work in an inner
     // fn and short-circuit every setState once `cancelled` flips.
     let cancelled = false;
-
-    function OnInput() {
-      this.style.height = "auto";
-      this.style.height = this.scrollHeight + "px";
-    }
+    let detachAutosize = () => {};
 
     const load = async () => {
       let token = appController.states.user.token;
       setLoader(null);
       setLoaded(false);
+      setLoadFailed(false);
       let r = await BoMOnlineAPI(
         { homefeed: { token, channel: activeGroup, message: messageId, unlisted: unlistedBeta } },
         { useCache: false },
       );
       if (cancelled) return;
-      let items = r.homefeed[0]?.feed || [];
+      const page = r?.homefeed?.[0];
+      if (!page || typeof page !== "object" || Array.isArray(page)) throw new Error("Feed unavailable");
+      // The API's stripEmptyDeep omits empty arrays, including a new group's feed.
+      const groups = (page.groups ?? []).filter(readable);
+      const allowed = new Set(groups.map(group => group.url));
+      const items = (page.feed ?? []).filter(item => allowed.has(item.channel_url));
       let linkedContent = await loadLinkedContent(items);
       if (cancelled) return;
       setLinkedContent(linkedContent);
       setHomeItems(items);
-      setHomeGroups(r.homefeed[0]?.groups || []);
+      setHomeGroups(groups);
       setVisibleCount(FEED_PAGE_SIZE);
       setLoader(null);
       setLoaded(true);
 
-      const tx = document.getElementsByTagName("textarea");
-      for (let i = 0; i < tx.length; i++) {
-        tx[i].setAttribute(
-          "style",
-          "height:" + tx[i].scrollHeight + "px;overflow-y:hidden;",
-        );
-        tx[i].addEventListener("input", OnInput, false);
-      }
+      detachAutosize = autosizeTextareas(document.getElementsByTagName("textarea"));
     };
 
-    load();
+    load().catch(() => {
+      if (cancelled) return;
+      messenger?.reportStudy?.("feed_error");
+      setLoadFailed(true);
+    });
 
     return () => {
       cancelled = true;
+      detachAutosize();
     };
-  }, [activeGroup, messageId, unlistedBeta]);
+  }, [activeGroup, messageId, unlistedBeta, attempt]);
 
   // D4: a deep-linked message lands at the top of the feed panel, not below
   // the fold. Re-run briefly while banner/card images settle, but stop the
@@ -169,6 +195,12 @@ export function HomeFeed({
   }, [homeItems, messageId]);
 
   if (loader) return loader;
+  if (loadFailed) return (
+    <div className="homeFeedEmpty" role="alert">
+      {labelOr("feed_load_failed", "Couldn’t load discussions.")}{" "}
+      <button type="button" onClick={() => setAttempt(n => n + 1)}>{labelOr("retry", "Retry")}</button>
+    </div>
+  );
   let bannerGroup = activeGroup
     ? homeGroups?.filter((g) => g.url === activeGroup).shift()
     : null;
@@ -213,7 +245,7 @@ export function HomeFeed({
       {!loaded && <div className="homeFeedLoading"><img src={faceload} alt="" className="feedLoadMoreSpinner" /></div>}
       {loaded && !homeItems.length && (
         <div className="homeFeedEmpty" role="status">
-          {labelOr("feed_empty", "No discussions yet. The Reformers post every morning.")}
+          {labelOr("feed_no_posts", "No discussions to show yet.")}
         </div>
       )}
       {items}
@@ -367,10 +399,14 @@ function HomeFeedItem({
     let message = item.id;
     let channel = item.channel_url;
     let token = appController.states.user.token;
-    let comments = await BoMOnlineAPI({ homethread: { token, channel, message } }, { useCache: false })
-    if (!isMounted.current) return;
-    fetchComments(comments.homethread);
-    setFetching(false);
+    try {
+      const result = await BoMOnlineAPI({ homethread: { token, channel, message } }, { useCache: false });
+      if (isMounted.current) fetchComments(result?.homethread || []);
+    } catch {
+      return;
+    } finally {
+      if (isMounted.current) setFetching(false);
+    }
   }
   
 
@@ -417,7 +453,7 @@ function HomeFeedItem({
     const eventName = "addMessageToThread" + item.id;
     const onLiveReply = (e) => {
       const msg = e.message;
-      if (!msg || !isMounted.current) return;
+      if (msg?.channelUrl !== item.channel_url || !isMounted.current) return;
       const ctx = liveReplyCtx.current;
       // Thread never loaded but has history: pull the whole thread (the new
       // reply is already persisted server-side) so older replies aren't
@@ -929,6 +965,13 @@ function MyComment({
   ) : null;
   const myName = appController.states.user.social?.nickname || "";
 
+  const input = useRef(null);
+  const { send, pending, error, scope } = useStudySend(sbChannel, itemId);
+  const drafts = useContext(ReplyDrafts);
+  const saved = drafts.get(scope);
+  const [unconfirmed, setUnconfirmed] = useState(!!saved?.clientMessageId);
+  const privateGroup = ["private", "solo"].includes(group.privacy) ? sbChannel?.url : null;
+
   if (!sbChannel)
     return (
       <div className="commentThreadItem commentComposer">
@@ -953,47 +996,34 @@ function MyComment({
       </div>
     );
 
-  const sendMessage = (textbox, parentMessageId) => {
-    let text = textbox.value;
-    textbox.classList.add("sending");
-    textbox.disabled = true;
-    let channel = sbChannel;
-    const params = {};
-    params.message = text;
-    params.parentMessageId = parentMessageId;
-    try {
-      channel.sendUserMessage(params).onSucceeded((message) => {
-        analytics.goal(GOALS.COMMENT);
-        textbox.value = "";
-        textbox.classList.remove("sending");
-        textbox.disabled = false;
-        textbox.focus();
-
-        let summary = { completed: 0 };
-        try {
-          summary = JSON.stringify(message.sender.metaData.summary);
-        } catch (e) {}
-
-        setNewMessages([
-          {
-            timestamp: Math.round(message.createdAt),
-            msg: message.message,
-            id: message.messageId,
-            channel_url: channel.url,
-            user: {
-              picture: message.sender.plainProfileUrl,
-              nickname: message.sender.nickname,
-              user_id: message.sender.userId,
-              progress: summary?.completed || 0,
-            },
-          },
-        ]);
-      });
-    } catch (error) {
-      console.error({ error });
-      return false;
-    }
-    channel.endTyping();
+  const sendMessage = async () => {
+    const textbox = input.current;
+    if (!textbox.value.trim() || pending) return;
+    setUnconfirmed(false);
+    const prior = drafts.get(scope);
+    const clientMessageId = (prior?.text === textbox.value && prior.clientMessageId) || uuid4();
+    const attempt = { text: textbox.value, privateGroup, clientMessageId };
+    drafts.set(scope, attempt);
+    const message = await send({ message: attempt.text, parentMessageId: itemId, mentionedUserIds: [], clientMessageId });
+    if (!message || textbox !== input.current) return;
+    if (drafts.get(scope) === attempt) drafts.delete(scope);
+    textbox.value = "";
+    textbox.focus();
+    const sender = message.sender || {};
+    setNewMessages(previous => [...previous, {
+      timestamp: Math.round(message.createdAt),
+      msg: message.message,
+      id: message.messageId,
+      channel_url: sbChannel.url,
+      user: {
+        picture: sender.plainProfileUrl,
+        nickname: sender.nickname,
+        user_id: sender.userId,
+        progress: sender.metaData?.summary?.completed || 0,
+      },
+    }]);
+    sbChannel.endTyping();
+    analytics.goal(GOALS.COMMENT);
   };
 
   return (
@@ -1005,13 +1035,25 @@ function MyComment({
         </div>
       </div>
       <div className="textbox">
+        <SendError error={error || (unconfirmed && "Delivery unconfirmed")} retry={sendMessage} />
         <textarea
+          ref={input}
+          key={scope}
+          defaultValue={saved?.text || ""}
+          onChange={event => {
+            setUnconfirmed(false);
+            const text = event.target.value;
+            if (!text) drafts.delete(scope);
+            else if (text !== drafts.get(scope)?.text) drafts.set(scope, { text, privateGroup });
+          }}
+          disabled={pending}
+          maxLength={MAX_MESSAGE_LENGTH}
           id={"feedItem" + itemId}
-          className="form-control textarea"
+          className={"form-control textarea" + (pending ? " sending" : "")}
           placeholder={label("say_something")}
           onKeyPress={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
-              sendMessage(e.target, itemId);
+              sendMessage();
               e.preventDefault();
             }
           }}

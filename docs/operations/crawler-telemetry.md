@@ -11,11 +11,11 @@ Cloudflare -> ALB/ACM -> Nginx Proxy Manager -> Next/CRA/backend
                          |                          |
                          | JSON access event       | response classification
                          v                          v
-                       Vector ----------------> VictoriaLogs (7 days)
+                       Vector ----------------> VictoriaLogs (shared)
 ```
 
 NPM writes `/data/logs/bom-telemetry.log`. Host logrotate retains seven daily files;
-VictoriaLogs is independently configured with `-retentionPeriod=7d`. Events contain
+VictoriaLogs independently limits all streams to 30 days and 2 GiB combined. Events contain
 the path but not its query string, plus timing, status, response mode, user agent,
 Cloudflare country/Ray ID, ingress classification, and addressing fields. Cookies,
 authorization, request bodies, query strings, and referrers are never written.

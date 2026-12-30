@@ -14,6 +14,7 @@
  * No Sequelize; no legacy imports.
  */
 import { sql } from 'kysely';
+import { countChat } from '../../realtime/studyChatStats.js';
 import type { Kysely } from 'kysely';
 import type { DB } from '../../../codegen/db.js';
 import type { Resolvers } from '../../../codegen/graphql.js';
@@ -28,6 +29,8 @@ import { addBotToChannel, removeBotFromChannel } from '../../messaging/bots/regi
 import type { ChannelDTO, MessageDTO, UserDTO } from '../../messaging/dto.js';
 import type { Reference, VerseDisplay } from '../../messaging/contentRefs.js';
 import { resolveVerseDisplay } from '../../messaging/contentRefs.js';
+import { userRoom } from '../../messaging/notifications.js';
+import { channelRoom } from '../../realtime/rooms.js';
 import { getBus } from '../../realtime/RealtimeBus.js';
 import { isDuplicateKeyError } from '../../data/errors.js';
 import { loadReadingPlan } from '../../messaging/readingplan.js';
@@ -563,7 +566,8 @@ async function getCuratedFeedChannels(
 ): Promise<ChannelDTO[]> {
   const effectiveLang = (!lang || lang === 'dev') ? 'en' : lang;
   const rows = await ctx.db.selectFrom('messenger_channel_policy as policy')
-    .innerJoin('messenger_channels as channel', 'channel.channel_url', 'policy.channel_url')
+    .innerJoin('messenger_channels as channel', join =>
+      join.on('policy.channel_url', '=', sql<string>`channel.channel_url COLLATE utf8mb4_0900_ai_ci`))
     .select('policy.channel_url')
     .where('policy.enabled', '=', 1)
     .where('policy.visibility', 'in', ['public', 'unlisted'])
@@ -599,7 +603,8 @@ export const communityResolvers: Resolvers = {
 
       const activity = await ctx.db.selectFrom('messenger_messages as message')
         .innerJoin('messenger_channels as channel', 'channel.channel_url', 'message.channel_url')
-        .innerJoin('messenger_channel_policy as policy', 'policy.channel_url', 'message.channel_url')
+        .innerJoin('messenger_channel_policy as policy', join =>
+          join.on('policy.channel_url', '=', sql<string>`message.channel_url COLLATE utf8mb4_0900_ai_ci`))
         .innerJoin('messenger_members as membership', (join) => join
           .onRef('membership.channel_url', '=', 'message.channel_url')
           .onRef('membership.user_id', '=', 'message.user_id'))
@@ -803,6 +808,7 @@ export const communityResolvers: Resolvers = {
      * is the merged messages run through feedAlgorithm.
      */
     homefeed: async (_root, args, ctx: AppContext) => {
+      countChat('feed_request');
       const lang = ctx.lang ?? null;
 
       const myUserId = await resolveMessengerUserId(ctx, args.token as string | null | undefined);
@@ -889,9 +895,9 @@ export const communityResolvers: Resolvers = {
         ]);
         const feed = feedAlgorithm(flatMsgs, myUserId, { unfiltered: true, publicUserIds: publicSet, progressByUserId: progressMap, resolvedVerses });
         return asGql({ groups, feed });
-      } catch (err) {
-        console.error('homefeed error:', err);
-        return asGql({ groups: [], feed: [] });
+      } catch {
+        countChat('feed_server_error');
+        throw new Error('Unable to load discussions');
       }
     },
 
@@ -1106,14 +1112,11 @@ export const communityResolvers: Resolvers = {
         const success = await addUserToChannel(ctx.db, channelUrl, myUserId, 'member');
         if (!success) return asGql({ isSuccess: false, msg: 'Already a member', channel: channelUrl, user: myUserId });
 
+        getBus().joinRoom(myUserId, channelUrl);
         const userDto = await getUser(ctx.db, myUserId);
         const userShape = userDto ? assembleHomeUser(userDto) : null;
-
-        // Room sync first so the joiner's own live sockets hear this channel
-        // from the very first event (no reconnect required).
-        getBus().joinRoom(myUserId, channelUrl);
-        getBus().emit('user_joined', channelUrl, { channelUrl, user: userShape });
-        getBus().emit('membership_changed', channelUrl, { channelUrl, user: myUserId });
+        getBus().emit('user_joined', channelRoom(channelUrl), { channelUrl, user: userShape });
+        getBus().emit('membership_changed', channelRoom(channelUrl), { channelUrl, user: myUserId });
 
         return asGql({ isSuccess: true, msg: 'Joined group', channel: channelUrl, user: myUserId });
       } catch (err) {
@@ -1148,12 +1151,11 @@ export const communityResolvers: Resolvers = {
         const success = await addUserToChannel(ctx.db, url, myUserId, 'member');
         if (!success) return asGql({ isSuccess: false, msg: 'Already a member', channel: url, user: myUserId });
 
+        getBus().joinRoom(myUserId, url);
         const userDto = await getUser(ctx.db, myUserId);
         const userShape = userDto ? assembleHomeUser(userDto) : null;
-
-        getBus().joinRoom(myUserId, url);
-        getBus().emit('user_joined', url, { channelUrl: url, user: userShape });
-        getBus().emit('membership_changed', url, { channelUrl: url, user: myUserId });
+        getBus().emit('user_joined', channelRoom(url), { channelUrl: url, user: userShape });
+        getBus().emit('membership_changed', channelRoom(url), { channelUrl: url, user: myUserId });
 
         return asGql({ isSuccess: true, msg: 'Joined group', channel: url, user: myUserId });
       } catch (err) {
@@ -1212,7 +1214,7 @@ export const communityResolvers: Resolvers = {
           // duplicate-key: already requested or a member — treat as success
         }
 
-        getBus().emit('membership_changed', url, { channelUrl: url, user: myUserId });
+        getBus().emit('membership_changed', channelRoom(url), { channelUrl: url, user: myUserId });
 
         return asGql({ isSuccess: true, msg: 'Request submitted', channel: url, user: myUserId });
       } catch (err) {
@@ -1245,7 +1247,7 @@ export const communityResolvers: Resolvers = {
 
         await deleteMembershipRowInState(ctx.db, url, myUserId, 'requested');
 
-        getBus().emit('membership_changed', url, { channelUrl: url, user: myUserId });
+        getBus().emit('membership_changed', channelRoom(url), { channelUrl: url, user: myUserId });
 
         return asGql({ isSuccess: true, msg: 'Request withdrawn', channel: url, user: myUserId });
       } catch (err) {
@@ -1257,13 +1259,6 @@ export const communityResolvers: Resolvers = {
     /**
      * processRequest — operator grants or denies a pending join request.
      * Caller must be an operator on the channel; target user_id must exist.
-     * grant=true  → addUserToChannel (state=joined) + delete the requested row first
-     *             → fires user_joined + membership_changed
-     * grant=false → delete the requested row → fires membership_changed
-     * Both deletes are scoped WHERE state='requested' (deleteMembershipRowInState):
-     * denying a since-banned user must NOT delete the ban row (deny is not an
-     * unban, spec §2), and a joined/invited row is never collateral either.
-     * Returns Boolean per SDL.
      */
     processRequest: async (_root, args, ctx: AppContext) => {
       const token = args.token as string | null | undefined;
@@ -1286,27 +1281,31 @@ export const communityResolvers: Resolvers = {
         if (!isOperator) return false;
 
         if (grant) {
-          // Re-entry guard (spec §2): never let a grant delete a banned row and
-          // re-admit the user — unban is the only path out of 'banned'.
-          if (await isUserBanned(ctx.db, channelArg, targetUserId)) return false;
-          // Remove the requested row first so addUserToChannel doesn't hit a dup-key
-          await deleteMembershipRowInState(ctx.db, channelArg, targetUserId, 'requested');
-          const added = await addUserToChannel(ctx.db, channelArg, targetUserId, 'member');
-          if (!added) return false;
-
-          const userDto = await getUser(ctx.db, targetUserId);
-          const userShape = userDto ? assembleHomeUser(userDto) : null;
+          const access = await getChannelAccess(ctx.db, channelArg, targetUserId);
+          if (access.customType !== 'public' || !access.canRequestMembership) return false;
+          const updated = await ctx.db.updateTable('messenger_members')
+            .set({ state: 'joined', role: 'member' })
+            .where('channel_url', '=', channelArg)
+            .where('user_id', '=', targetUserId)
+            .where('state', '=', 'requested')
+            .executeTakeFirst();
+          if (!updated.numUpdatedRows) return false;
 
           getBus().joinRoom(targetUserId, channelArg);
-          getBus().emit('user_joined', channelArg, { channelUrl: channelArg, user: userShape });
-          getBus().emit('membership_changed', channelArg, { channelUrl: channelArg, user: targetUserId });
+          const userDto = await getUser(ctx.db, targetUserId);
+          const userShape = userDto ? assembleHomeUser(userDto) : null;
+          getBus().emit('user_joined', channelRoom(channelArg), { channelUrl: channelArg, user: userShape });
+          getBus().emit('membership_changed', channelRoom(channelArg), { channelUrl: channelArg, user: targetUserId });
         } else {
           // Deny: remove the requested membership row ONLY — a banned row must
           // survive (deny of a since-banned user is not an unban).
-          await deleteMembershipRowInState(ctx.db, channelArg, targetUserId, 'requested');
-          getBus().emit('membership_changed', channelArg, { channelUrl: channelArg, user: targetUserId });
+          if (!await deleteMembershipRowInState(ctx.db, channelArg, targetUserId, 'requested')) return false;
+          getBus().emit('membership_changed', channelRoom(channelArg), { channelUrl: channelArg, user: targetUserId });
         }
 
+        getBus().emit('membership_changed', userRoom(targetUserId), {
+          channelUrl: channelArg, userId: targetUserId, state: grant ? 'approved' : 'denied',
+        });
         return true;
       } catch (err) {
         console.error('processRequest error:', err);
@@ -1350,8 +1349,8 @@ export const communityResolvers: Resolvers = {
         getBus().joinRoom(botId, channelArg);
         const botDto = await getUser(ctx.db, botId);
         const botShape = botDto ? assembleHomeUser(botDto) : null;
-        getBus().emit('user_joined', channelArg, { channelUrl: channelArg, user: botShape });
-        getBus().emit('membership_changed', channelArg, { channelUrl: channelArg, user: botId });
+        getBus().emit('user_joined', channelRoom(channelArg), { channelUrl: channelArg, user: botShape });
+        getBus().emit('membership_changed', channelRoom(channelArg), { channelUrl: channelArg, user: botId });
 
         return true;
       } catch (err) {
@@ -1389,7 +1388,7 @@ export const communityResolvers: Resolvers = {
         const success = await removeBotFromChannel(ctx.db, channelArg, botId);
         if (!success) return false;
 
-        getBus().emit('membership_changed', channelArg, { channelUrl: channelArg, user: botId });
+        getBus().emit('membership_changed', channelRoom(channelArg), { channelUrl: channelArg, user: botId });
         getBus().leaveRoom(botId, channelArg);
 
         return true;

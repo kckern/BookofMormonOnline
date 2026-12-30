@@ -11,6 +11,8 @@ import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem, Button } from "re
 // drawer; keeping it out of the header's static imports keeps it out of the
 // entry chunk (ClickUp 14ymvzx7y60).
 const StudyHall = lazyOptional(() => import("src/views/_Common/Study/StudyHall.js"), (m) => m.StudyHall);
+// One-time study-alerts share opt-in (spec 2026-11-30 §5.4); its own chunk.
+const StudyAlertsPrompt = lazyOptional(() => import("src/views/User/StudyAlertsPrompt.js"));
 import { StudyGroupSelect } from "./StudyGroupSelect";
 import "./StudyGroupBar.scss";
 import lazyOptional from "src/utils/lazyOptional";
@@ -61,11 +63,9 @@ const toaster = (appController, src, color, val) => {
 export function StudyGroupBar() {
   const appController = useAppController();
   useEffect(() => {
-    if (appController.states.studyGroup.isDrawerOpen)
-      document.querySelector("body").classList.add("noscroll");
-    else {
-      document.querySelector("body").classList.remove("noscroll");
-    }
+    if (!appController.states.studyGroup.isDrawerOpen) return undefined;
+    document.body.classList.add("noscroll");
+    return () => document.body.classList.remove("noscroll");
   }, [appController.states.studyGroup.isDrawerOpen]);
 
   let isDrawerOpenClass = appController.states.studyGroup.isDrawerOpen
@@ -80,6 +80,14 @@ export function StudyGroupBar() {
         />
       </div>
       <StudyGroupSelect />
+      {appController.states.user?.token ? (
+        <Suspense fallback={null}>
+          <StudyAlertsPrompt
+            token={appController.states.user.token}
+            userId={appController.states.user.social?.user_id || appController.states.user.user}
+          />
+        </Suspense>
+      ) : null}
       <StudyGroupStatus
         onClick={() => {
           appController.functions.openDrawer(
