@@ -146,10 +146,11 @@ function FeedContent({
       );
       if (cancelled) return;
       const page = r?.homefeed?.[0];
-      if (!Array.isArray(page?.groups) || !Array.isArray(page.feed)) throw new Error("Feed unavailable");
-      const groups = page.groups.filter(readable);
+      if (!page || typeof page !== "object" || Array.isArray(page)) throw new Error("Feed unavailable");
+      // The API's stripEmptyDeep omits empty arrays, including a new group's feed.
+      const groups = (page.groups ?? []).filter(readable);
       const allowed = new Set(groups.map(group => group.url));
-      const items = page.feed.filter(item => allowed.has(item.channel_url));
+      const items = (page.feed ?? []).filter(item => allowed.has(item.channel_url));
       let linkedContent = await loadLinkedContent(items);
       if (cancelled) return;
       setLinkedContent(linkedContent);

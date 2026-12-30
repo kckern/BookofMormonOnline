@@ -1,6 +1,10 @@
 # Study Groups monitoring
 
-Run this from the repository with the production SSH alias configured as in
+On the homeserver, run `python3 scripts/study-chat-health.py 1h` from the
+repository. It uses the existing production SSH helper, verifies the host
+key and removes the temporary credentials on exit.
+
+Alternatively, use the production SSH alias configured as in
 [crawler telemetry](crawler-telemetry.md). The script queries loopback only.
 
 ```sh

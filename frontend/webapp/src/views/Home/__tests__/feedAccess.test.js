@@ -58,6 +58,13 @@ function mount(delay, beta = false) {
   } }
 }
 
+it('keeps a discoverable group banner when the API omits its empty feed', async () => {
+  api.mockResolvedValueOnce({ homefeed: [{ groups: [{ url: 'private', name: 'Group with no posts', privacy: 'open' }] }] })
+  const view = mount()
+  expect(await view.findByText('Group with no posts')).toBeVisible()
+  expect(view.getByRole('status')).toHaveTextContent('No discussions to show yet')
+})
+
 it('distinguishes a failed query from an empty discussion and retries it', async () => {
   api.mockResolvedValueOnce({})
   const view = mount()
